@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn>=0.29
+anthropic>=0.40
+httpx>=0.27
+pytest>=8
+# fastapi pulls in opentelemetry; 1.46.0 changed an API fastapi 0.165 still calls
+opentelemetry-api<1.46
+openai
+ollama

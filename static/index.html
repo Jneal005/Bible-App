@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripture · Search &amp; Study (KJV)</title>
+<style>
+  :root { --bg:#faf8f4; --card:#fff; --text:#2a2622; --muted:#7a7268; --line:#e6e0d6; --accent:#8a5a2b; --mark:#ffe9a8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17150f; --card:#201d16; --text:#ece6da; --muted:#9a9184; --line:#352f24; --accent:#d9a566; --mark:#5c4a12; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
+  .wrap { max-width:780px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  h1 { font:600 22px Georgia,serif; margin:0; }
+  h1 small { font:400 13px system-ui; color:var(--muted); margin-left:6px; }
+  nav { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  nav a { padding:8px 14px; color:var(--muted); text-decoration:none; border-bottom:2px solid transparent; }
+  nav a.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  input[type=text], select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  input[type=text] { width:100%; }
+  button { cursor:pointer; } button:hover:not(:disabled) { border-color:var(--accent); } button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .meta { color:var(--muted); font-size:14px; margin:12px 0; }
+  .hint { color:var(--muted); font-size:13px; margin-top:6px; }
+  .verse { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; font-family:Georgia,serif; }
+  .verse a.ref { font:600 14px system-ui; color:var(--accent); text-decoration:none; margin-right:8px; white-space:nowrap; }
+  .verse a.ref:hover { text-decoration:underline; }
+  mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .log { display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+  .msg { padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); white-space:pre-wrap; }
+  .msg.user { background:var(--accent); color:#fff; border-color:var(--accent); align-self:flex-end; max-width:85%; }
+  .msg a.cite { color:var(--accent); font-weight:600; text-decoration:none; } .msg a.cite:hover { text-decoration:underline; }
+  .warn { color:#b3541e; font-size:14px; margin-top:8px; }
+  details { margin-top:10px; white-space:normal; } summary { cursor:pointer; color:var(--muted); font-size:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 16px; }
+  .chip { font-size:14px; padding:6px 12px; border-radius:999px; }
+  .reader { font-family:Georgia,serif; font-size:18px; line-height:1.8; }
+  .reader p { margin:0 0 6px; padding:2px 8px; border-radius:6px; }
+  .reader sup { font:600 11px system-ui; color:var(--accent); margin-right:6px; }
+  .reader p.hl { background:var(--mark); }
+  .reader h2 { font:600 24px Georgia,serif; margin:8px 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .vt { font:22px/1.6 Georgia,serif; margin:8px 0; }
+  #hr a { color:var(--accent); font-weight:600; text-decoration:none; }
+  .steps { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; font-size:14px; color:var(--muted); }
+  .steps .on { color:var(--accent); font-weight:600; }
+  .ctx { font-family:Georgia,serif; margin:4px 0; padding:2px 8px; border-radius:6px; }
+  .ctx sup { font:600 11px system-ui; color:var(--accent); margin-right:6px; } .ctx.hl { background:var(--mark); }
+  .speaking { background:var(--mark); border-radius:6px; }
+  .qb { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .qb textarea { width:100%; margin:8px 0; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .qb .qt { font-weight:600; } .qb a.ref { color:var(--accent); font-weight:600; text-decoration:none; display:block; margin-bottom:4px; }
+  .hist { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; } .hv { margin-bottom:10px; }
+  #devo ul { padding-left:20px; }
+  .tag { display:inline-block; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:0 6px 6px 0; font-size:13px; color:var(--muted); }
+  .tag a { color:var(--muted); text-decoration:none; margin-left:4px; } .why { color:var(--muted); font-size:15px; margin:6px 0 0; }
+  .vq { white-space:normal; border-left:3px solid var(--accent); margin:8px 0; padding:6px 12px; background:var(--bg); font-family:Georgia,serif; }
+  .vq sup { font:600 11px system-ui; color:var(--accent); margin-right:4px; } .vq a { display:block; margin-top:4px; font:600 13px system-ui; }
+  .empty { color:var(--muted); padding:24px 0; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Scripture <small>King James Version</small></h1></header>
+  <nav>
+    <a href="/" class="nav" data-tab="home">Home</a>
+    <a href="/?tab=search" class="nav" data-tab="search">Search</a>
+    <a href="/?tab=ask" class="nav" data-tab="ask">Ask</a>
+    <a href="/read/Genesis/1" class="nav" data-tab="read">Read</a>
+    <a href="/?tab=journal" class="nav" data-tab="journal">Journal</a>
+  </nav>
+
+  <section id="home" hidden>
+    <div class="card" id="dcard"></div>
+    <div class="card" id="pcard" style="margin-top:14px"></div>
+    <div class="meta" style="margin-top:20px">Find a verse for…</div><div class="chips" id="tc"></div>
+    <div class="card" id="tcard" hidden></div><div id="sl"></div>
+  </section>
+
+  <section id="search">
+    <input type="text" id="q" placeholder="Search a word or phrase, e.g. God, love, &quot;in the beginning&quot;" autocomplete="off" autofocus>
+    <div class="hint">Tips: <code>faith OR works</code> · <code>"exact phrase"</code> · <code>lov*</code> for love, loved, loveth…</div>
+    <div class="row meta"><span id="count"></span><span style="flex:1"></span>
+      <label>Sort <select id="sort"><option value="bible">Bible order</option><option value="relevance">Best match</option></select></label></div>
+    <div id="results"></div>
+    <div class="pager" id="pager" hidden>
+      <button id="prev">← Previous</button><span id="pageinfo" class="meta"></span><button id="next">Next →</button>
+    </div>
+  </section>
+
+  <section id="ask" hidden>
+    <div class="chips" id="chips"></div>
+    <div class="log" id="log"></div>
+    <form id="chatform" class="row" style="flex-wrap:nowrap">
+      <input type="text" id="msg" maxlength="500" placeholder="Ask what the Bible says about…" autocomplete="off">
+      <button class="primary" id="send">Ask</button>
+    </form>
+    <div class="hint">Answers are drawn only from verses found in the KJV text. Every citation links to the verse. The AI can misread a passage, so check the verse itself.</div>
+  </section>
+
+  <section id="devo" hidden>
+    <div class="steps" id="dsteps"></div><div class="card" id="dbody"></div>
+    <div class="row" style="margin-top:14px"><button id="dback">← Back</button><span style="flex:1"></span><button class="primary" id="dnext">Next →</button></div>
+  </section>
+
+  <section id="journal" hidden>
+    <h2 style="font:600 22px Georgia,serif;margin:0 0 6px">Your journal</h2>
+    <div class="meta" style="margin-top:0">Your reflections stay in this browser. Edit any answer and every earlier version is kept.</div>
+    <div id="pro"></div><div id="jl"></div>
+  </section>
+
+  <section id="read" hidden>
+    <div class="row" style="margin-bottom:14px">
+      <select id="bookSel"></select><select id="chSel"></select>
+      <span style="flex:1"></span><button id="rprev">←</button><button id="rnext">→</button>
+    </div>
+    <div class="row" style="margin-bottom:14px"><button id="rl" data-listen>🔊 Listen</button>
+      <select id="rate" title="Speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+      <select id="voice" title="Voice"></select><label class="meta"><input type="checkbox" id="cont"> Keep going to the next chapter</label></div>
+    <div class="reader" id="reader"></div>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const readUrl = (book, ch, v) => `/read/${encodeURIComponent(book)}/${ch}${v ? '#verse-' + v : ''}`;
+let books = [], chat = [], current = null;
+
+/* ---------- routing: one page, three panels ---------- */
+function go(url) { history.pushState({}, '', url); route(); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.nav');
+  if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.getAttribute('href')); }
+});
+window.addEventListener('popstate', route);
+window.addEventListener('hashchange', highlightFromHash);
+
+function show(tab) {
+  for (const id of ['home', 'search', 'ask', 'read', 'devo', 'journal']) $('#' + id).hidden = id !== tab;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === (tab === 'devo' ? 'home' : tab)));
+}
+function route() {
+  stopSpeech();
+  const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
+  if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
+  const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
+  if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
+  const t0 = new URLSearchParams(location.search).get('tab');
+  const tab = ['ask', 'search', 'journal'].includes(t0) ? t0 : 'home';
+  show(tab);
+  if (tab === 'home') home();
+  if (tab === 'journal') showJournal();
+  if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
+}
+
+/* ---------- search ---------- */
+let page = 1, timer;
+$('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => doSearch(1, true), 250); });
+$('#sort').addEventListener('change', () => doSearch(1, true));
+$('#prev').onclick = () => doSearch(page - 1, true);
+$('#next').onclick = () => doSearch(page + 1, true);
+
+async function doSearch(p, push) {
+  const q = $('#q').value.trim();
+  page = p;
+  const sp = new URLSearchParams({ tab: 'search' }); if (q) sp.set('q', q); if (p > 1) sp.set('page', p);
+  if (push) history.replaceState({}, '', '/?' + sp);
+  if (!q) { $('#results').innerHTML = '<div class="empty">Type a word to find every verse that contains it.</div>'; $('#count').textContent = ''; $('#pager').hidden = true; return; }
+  const r = await (await fetch(`/api/search?q=${encodeURIComponent(q)}&page=${p}&sort=${$('#sort').value}`)).json();
+  if ($('#q').value.trim() !== q) return;            // a newer search is already running
+  $('#count').textContent = r.total ? `${r.total.toLocaleString()} verse${r.total === 1 ? '' : 's'}` : 'No matches';
+  $('#results').innerHTML = r.results.map(v =>
+    `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${
+      esc(v.highlighted).replace(/⟦/g, '<mark>').replace(/⟧/g, '</mark>')}</div>`).join('');
+  $('#pager').hidden = r.pages <= 1;
+  $('#pageinfo').textContent = `Page ${r.page} of ${r.pages}`;
+  $('#prev').disabled = r.page <= 1; $('#next').disabled = r.page >= r.pages;
+  if (push && p > 1) window.scrollTo({ top: 0 });
+}
+
+/* ---------- reader ---------- */
+async function loadBooks() {
+  books = await (await fetch('/api/books')).json();
+  $('#bookSel').innerHTML = books.map(b => `<option>${esc(b.name)}</option>`).join('');
+}
+function fillChapters(book, ch) {
+  const n = books.find(b => b.name === book)?.chapters || 1;
+  $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">Chapter ${i + 1}</option>`).join('');
+  $('#chSel').value = ch;
+}
+async function loadChapter(book, ch) {
+  if (!books.length) await loadBooks();
+  if (!current || current.book.toLowerCase() !== book.toLowerCase() || current.chapter !== ch) {
+    const res = await fetch(`/api/chapter/${encodeURIComponent(book)}/${ch}`);
+    if (!res.ok) { $('#reader').innerHTML = '<div class="empty">Chapter not found.</div>'; return; }
+    current = await res.json();
+    $('#bookSel').value = current.book; fillChapters(current.book, current.chapter);
+    $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}</h2>` +
+      current.verses.map(v => `<p id="verse-${v.verse}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
+    $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
+    document.title = `${current.book} ${current.chapter} · Scripture`;
+  }
+  highlightFromHash();
+  if (contFlag) { contFlag = false; readChapter(); }
+}
+function highlightFromHash() {
+  document.querySelectorAll('.reader p.hl').forEach(p => p.classList.remove('hl'));
+  const el = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g, ''));
+  if (el && el.closest('.reader')) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); }
+  else window.scrollTo({ top: 0 });
+}
+$('#bookSel').onchange = () => go(readUrl($('#bookSel').value, 1));
+$('#chSel').onchange = () => go(readUrl($('#bookSel').value, +$('#chSel').value));
+$('#rprev').onclick = () => current.prev && go(readUrl(current.prev.book, current.prev.chapter));
+$('#rnext').onclick = () => current.next && go(readUrl(current.next.book, current.next.chapter));
+
+/* ---------- chat ---------- */
+function linkify(text) {                     // link every "Book 3:16" the AI wrote, however it formatted it
+  const names = [...books.map(b => b.name), 'Psalm'].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`(?<![A-Za-z0-9])(${names.join('|')})\\s+(\\d+):(\\d+)(?:\\s*[-\\u2013]\\s*\\d+)?`, 'g');
+  return esc(text).replace(re, (m, book, ch, v) => `<a class="cite nav" href="${readUrl(book === 'Psalm' ? 'Psalms' : book, ch, v)}">${m}</a>`);
+}
+function renderAnswer(text, quotes) {            // [[Ref]] becomes the exact verse text, supplied by the app
+  return text.split(/(\[\[[^\]]+\]\])/).map(part => {
+    const m = part.match(/^\[\[([^\]]+)\]\]$/);
+    if (!m) return linkify(part);
+    const q = (quotes || {})[m[1].trim()]; if (!q) return '';
+    return `<blockquote class="vq">${q.map(v => `<span><sup>${v.verse}</sup>${esc(v.text)}</span>`).join(' ')}<a class="cite nav" href="${q[0].link}">${esc(m[1].trim())}</a></blockquote>`;
+  }).join('');
+}
+function addMsg(role, html) {
+  const d = document.createElement('div'); d.className = 'msg ' + role; d.innerHTML = html;
+  $('#log').appendChild(d); d.scrollIntoView({ block: 'end' }); return d;
+}
+$('#chips').innerHTML = ['What does the Bible say about forgiveness?', 'What does it teach about anxiety?', 'Who was Moses?', 'What is faith?']
+  .map(t => `<button class="chip" type="button">${t}</button>`).join('');
+$('#chips').onclick = e => { if (e.target.classList.contains('chip')) { $('#msg').value = e.target.textContent; $('#chatform').requestSubmit(); } };
+
+$('#chatform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const message = $('#msg').value.trim(); if (!message) return;
+  $('#msg').value = ''; $('#chips').hidden = true; $('#send').disabled = true;
+  addMsg('user', esc(message));
+  const pending = addMsg('bot', 'Searching the text…');
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history: chat.slice(-6) }) });
+    if (!res.ok) throw new Error(res.status === 429 ? 'Too many questions — please wait a minute.' : 'Something went wrong.');
+    const r = await res.json();
+    if (!books.length) await loadBooks();
+    let html = renderAnswer(r.answer, r.quotes);
+    if (r.unverified?.length) html += `<div class="warn">Not verified against the retrieved text: ${esc(r.unverified.join(', '))}</div>`;
+    const list = r.verses.map(v => `<div class="verse" style="margin:6px 0"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`).join('');
+    if (list) html += `<details ${r.mode === 'ai' ? '' : 'open'}><summary>${r.verses.length} passages used</summary>${list}</details>`;
+    pending.innerHTML = html;
+    chat.push({ role: 'user', content: message }, { role: 'assistant', content: r.answer });
+  } catch (err) { pending.innerHTML = `<span class="warn">${esc(err.message)}</span>`; }
+  $('#send').disabled = false; $('#msg').focus();
+});
+
+/* ---------- text to speech (built into the browser, free) ---------- */
+const syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
+const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
+const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.textContent = tts.on ? '\u23f9 Stop' : '\ud83d\udd0a Listen'); }
+function stopSpeech() { tts.gen++; tts.on = false; if (syn) syn.cancel(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
+function speak(items, done) {                       // reads one piece at a time, highlighting each
+  if (!syn) return alert('Your browser does not support read-aloud.');
+  stopSpeech(); const my = tts.gen; tts.on = true; labels(); let i = 0;
+  const next = () => {
+    if (my !== tts.gen) return;                     // stopped or replaced: ignore stale callbacks
+    document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking'));
+    if (i >= items.length) { stopSpeech(); if (done) done(); return; }
+    const it = items[i++]; if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    const u = new SpeechSynthesisUtterance(it.text); u.rate = +ls('rate', 1);
+    const v = syn.getVoices().find(x => x.name === ls('voice', '')); if (v) u.voice = v;
+    u.onend = next; u.onerror = next; syn.speak(u);
+  };
+  next();
+}
+const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
+function fillVoices() { if (!syn) return; $('#voice').innerHTML = '<option value="">Default voice</option>' + syn.getVoices().filter(v => /^en/i.test(v.lang)).map(v => `<option>${esc(v.name)}</option>`).join(''); $('#voice').value = ls('voice', ''); }
+if (syn) { syn.onvoiceschanged = fillVoices; fillVoices(); }
+$('#voice').onchange = () => lset('voice', $('#voice').value); $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
+function readChapter() {
+  if (!current) return;
+  speak([{ text: `${current.book} chapter ${current.chapter}` }, ...current.verses.map(v => ({ text: v.text, el: document.getElementById('verse-' + v.verse) }))],
+    () => { if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } });
+}
+$('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
+
+/* ---------- home: verse of the day + topics ---------- */
+const cur = {}; let off = 0, lastTopic = '';
+const saved = () => { try { return JSON.parse(localStorage.getItem('saved') || '[]'); } catch (e) { return []; } };
+const verseRow = v => `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`;
+const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
+const card = k => `<div class="meta" id="${k}l"></div><div class="vt" id="${k}v" title="Open the daily devotional" style="cursor:pointer"></div><div id="${k}r"></div>
+  <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>\ud83d\udd0a Listen</button><button id="${k}sv"></button>${
+  k === 'd' ? '<span style="flex:1"></span><button id="dp">\u2190</button><button id="db">Today</button><button id="dn">\u2192</button>' : '<button id="ta">Another</button>'}</div>`;
+$('#dcard').innerHTML = card('d'); $('#tcard').innerHTML = card('t');
+$('#tc').innerHTML = ['Peace', 'Strength', 'Hope', 'Wisdom', 'Forgiveness', 'Courage'].map(t => `<button class="chip" type="button">${t}</button>`).join('');
+function drawSaved() {
+  const sv = saved();
+  for (const k of ['d', 't']) if (cur[k]) $('#' + k + 'sv').textContent = sv.some(x => x.reference === cur[k].reference) ? '\u2605 Saved' : '\u2606 Save';
+  $('#sl').innerHTML = sv.length ? '<div class="meta" style="margin-top:20px">Saved verses</div>' + sv.map(verseRow).join('') : '';
+}
+function paint(k, v, lab) {
+  cur[k] = v; $('#' + k + 'l').textContent = lab; $('#' + k + 'v').textContent = '\u201c' + v.text + '\u201d';
+  $('#' + k + 'r').innerHTML = `<a class="nav" href="${v.link}">${esc(v.reference)}</a>`; drawSaved();
+}
+async function home() {
+  drawPersonal(false);
+  const v = await (await fetch('/api/daily?offset=' + off)).json();
+  paint('d', v, off === 0 ? 'Verse of the day' : new Date(Date.now() + off * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
+}
+async function topic(name) { lastTopic = name; $('#tcard').hidden = false; paint('t', await (await fetch('/api/topic/' + name)).json(), name); }
+$('#home').addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if (chip) return topic(chip.textContent);
+  const b = e.target.closest('button, .vt'); if (!b || !b.id) return;
+  const k = b.id[0], act = b.id.slice(1), v = cur[k];
+  if (act === 'v' || act === 'd') go(devoUrl(v.reference));
+  else if (act === 's') listen([{ text: v.reference + '. ' + v.text, el: $('#' + k + 'v') }]);
+  else if (act === 'sv') { let a = saved(); a = a.some(x => x.reference === v.reference) ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
+  else if (act === 'p') { off--; home(); } else if (act === 'n') { off++; home(); } else if (act === 'b') { off = 0; home(); }
+  else if (act === 'a') topic(lastTopic);
+});
+
+/* ---------- journal: answers with version history (kept in this browser) ---------- */
+const J = { get() { try { return JSON.parse(localStorage.getItem('journal') || '{}'); } catch (e) { return {}; } }, set(o) { lset('journal', JSON.stringify(o)); } };
+const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function addVersion(ref, qid, q, text) {
+  text = text.trim(); if (!text) return;
+  const j = J.get(), key = ref + '|' + qid, e = j[key] || { ref, q, versions: [] };
+  if (e.versions.length && e.versions[e.versions.length - 1].text === text) return;   // unchanged: no new version
+  e.versions.push({ text, at: Date.now() }); e.q = q; j[key] = e; J.set(j);
+}
+function qBlock(ref, q, withRef) {
+  const key = ref + '|' + q.id, e = J.get()[key], n = e ? e.versions.length : 0, last = n ? e.versions[n - 1] : null;
+  return `<div class="qb" data-key="${esc(key)}" data-ref="${esc(ref)}" data-qid="${q.id}" data-q="${esc(q.text)}" data-withref="${withRef ? 1 : 0}">
+    ${withRef ? `<a class="nav ref" href="${devoUrl(ref)}">${esc(ref)}</a>` : ''}<div class="qt">${esc(q.text)}</div>
+    <textarea rows="3" placeholder="Optional: write your thoughts\u2026">${last ? esc(last.text) : ''}</textarea>
+    <div class="row"><button class="primary" data-act="save">Save</button>${n ? `<button data-act="hist">History (${n})</button>` : ''}${withRef ? '<button data-act="del">Delete</button>' : ''}
+    <span class="meta" data-st style="margin:0">${last ? 'Last saved ' + when(last.at) : ''}</span></div><div class="hist" hidden></div></div>`;
+}
+function refresh(box, msg) {
+  const t = document.createElement('div'); t.innerHTML = qBlock(box.dataset.ref, { id: box.dataset.qid, text: box.dataset.q }, box.dataset.withref === '1');
+  const nb = t.firstElementChild; box.replaceWith(nb); nb.querySelector('[data-st]').textContent = msg;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#vl')) return listen([{ text: dv.verse.reference + '. ' + dv.verse.text, el: $('#devov') }]);
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const box = b.closest('.qb'), key = box.dataset.key, j = J.get(), ent = j[key], act = b.dataset.act;
+  if (act === 'save') { addVersion(box.dataset.ref, box.dataset.qid, box.dataset.q, box.querySelector('textarea').value); refresh(box, 'Saved \u2713'); }
+  else if (act === 'hist') {
+    const h = box.querySelector('.hist'); h.hidden = !h.hidden;
+    if (!h.hidden) h.innerHTML = ent.versions.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => { const cur_ = i === ent.versions.length - 1;
+      return `<div class="hv"><div class="meta">Version ${i + 1}${cur_ ? ' (current)' : ''} \u00b7 ${when(x.at)}</div><div style="white-space:pre-wrap">${esc(x.text)}</div>${cur_ ? '' : `<button data-act="restore" data-i="${i}">Restore this version</button>`}</div>`; }).join('');
+  }
+  else if (act === 'restore') { addVersion(box.dataset.ref, box.dataset.qid, box.dataset.q, ent.versions[+b.dataset.i].text); refresh(box, 'Restored \u2713'); }
+  else if (act === 'del' && confirm('Delete this entry and all its versions?')) { delete j[key]; J.set(j); box.remove(); }
+});
+function showJournal() {
+  drawProfile();
+  const j = J.get(), keys = Object.keys(j).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
+  $('#jl').innerHTML = keys.length ? keys.map(k => qBlock(j[k].ref, { id: k.split('|')[1], text: j[k].q }, true)).join('')
+    : '<div class="empty">Your reflections will appear here. Start with the daily devotional on the Home tab.</div>';
+}
+
+/* ---------- daily devotional: Read, Understand, Apply, Reflect ---------- */
+const STEPS = ['Read', 'Understand', 'Apply', 'Reflect'];
+const ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+let dv = null, step = 0;
+async function openDevo(ref) {
+  const r = await fetch('/api/devotional?reference=' + encodeURIComponent(ref));
+  if (!r.ok) { $('#dbody').textContent = 'Verse not found.'; return; }
+  dv = await r.json();
+  const pc = pOn() && pCache();           // today's personal verse brings its reflection and question along
+  if (pc && !pc.res.care && pc.res.reflection && pc.res.verse.reference === dv.verse.reference) {
+    dv.reflection = pc.res.reflection; dv.why = pc.res.why;
+    if (pc.res.question) dv.questions = [{ id: 'pq' + todayStr().replace(/-/g, ''), text: pc.res.question }, ...dv.questions];
+  }
+  step = 0; drawDevo();
+}
+function drawDevo() {
+  const v = dv.verse; stopSpeech();
+  $('#dsteps').innerHTML = STEPS.map((s, i) => `<span class="${i === step ? 'on' : ''}">${i + 1}. ${s}</span>`).join('');
+  let h = '';
+  if (step === 0) h = `<div class="meta">Daily devotional</div><div class="vt" id="devov">\u201c${esc(v.text)}\u201d</div><a class="nav" href="${v.link}">${esc(v.reference)}</a>
+    <div class="row" style="margin:12px 0"><button id="vl" data-listen>\ud83d\udd0a Listen</button></div><div class="meta">In context</div>`
+    + dv.context.map(c => `<p class="ctx${c.verse === v.verse ? ' hl' : ''}"><sup>${c.verse}</sup>${esc(c.text)}</p>`).join('')
+    + '<p class="meta">Read it slowly, twice. Let it be quiet for a moment before you move on.</p>';
+  else if (step === 1) h = '<h3>Look closely</h3>' + ul(['Who is speaking, and who is being spoken to?', 'What does this say about God? About people?', 'Is there a promise to hold onto, a command to follow, or a truth to believe?', 'How does it read alongside the verses around it?'])
+    + `<a class="nav" href="${readUrl(v.book, v.chapter, v.verse)}">Read the whole chapter (${esc(v.book)} ${v.chapter}) \u2192</a>` + (dv.reflection ? `<h3>Reflection for you</h3>${dv.why ? `<p class="why">${esc(dv.why)}</p>` : ''}<p>${esc(dv.reflection)}</p>` : '');
+  else if (step === 2) h = '<h3>Bring it into today</h3><p>Think of one place today where this verse meets real life: a conversation, a worry, a decision, or a habit.</p>' + ul(['Because this is true, today I will\u2026', 'I can trust God with\u2026', 'Someone who needs this from me is\u2026']);
+  else h = '<h3>Reflect</h3><div class="meta" style="margin-top:0">These questions are optional. Answer any, all, or none. You can come back and change your answers later.</div>' + dv.questions.map(q => qBlock(v.reference, q, false)).join('');
+  $('#dbody').innerHTML = h; $('#dback').disabled = step === 0; $('#dnext').textContent = step === 3 ? 'Finish' : 'Next \u2192';
+  window.scrollTo({ top: 0 });
+}
+$('#dback').onclick = () => { step--; drawDevo(); };
+$('#dnext').onclick = () => { if (step < 3) { step++; drawDevo(); } else go('/?tab=journal'); };
+
+/* ---------- personalized devotional (opt in; learns from your journal) ---------- */
+const jget = (k, d) => { try { return JSON.parse(ls(k, d)); } catch (e) { return JSON.parse(d); } };
+const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const pOn = () => ls('pOn', '') === '1';
+const jsig = () => Object.values(J.get()).map(e => e.versions.length + ':' + e.versions.at(-1).at).join(',');   // changes whenever any answer is added or edited
+const pCache = () => { const c = jget('pCache', 'null'); return c && c.date === todayStr() ? c : null; };
+const shownThemes = () => { const out = jget('pOut', '[]'); return jget('pThemes', '[]').filter(t => !out.includes(t)); };
+const tags = (ts, x) => ts.map(t => `<span class="tag">${esc(t)}${x ? ` <a href="#" data-theme="${esc(t)}" title="Remove">\u00d7</a>` : ''}</span>`).join('');
+function forgetAll() { ['pOn', 'pCache', 'pThemes', 'pRecent', 'pOut'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); }
+function journalEntries() {                         // latest version of each answer, newest first
+  return Object.values(J.get()).filter(e => e.versions.length).sort((a, b) => b.versions.at(-1).at - a.versions.at(-1).at).slice(0, 8)
+    .map(e => ({ ref: e.ref, q: e.q, text: e.versions.at(-1).text.slice(0, 800) }));
+}
+async function personalize() {
+  const cache = pCache(), recent = jget('pRecent', '[]');
+  const r = await fetch('/api/personal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    entries: journalEntries(), themes: shownThemes().slice(0, 6), exclude: [...recent, ...(cache && cache.res.verse ? [cache.res.verse.reference] : [])].slice(-14) }) });
+  if (!r.ok) throw new Error(r.status === 429 ? 'Too many requests. Please wait a minute.' : 'Something went wrong.');
+  const res = await r.json(); lset('pCache', JSON.stringify({ date: todayStr(), res, sig: jsig() }));
+  if (!res.care) lset('pRecent', JSON.stringify([...recent, res.verse.reference].slice(-7)));
+  const out = jget('pOut', '[]');
+  lset('pThemes', JSON.stringify([...new Set([...res.themes.filter(t => !out.includes(t)), ...jget('pThemes', '[]')])].slice(0, 6)));
+}
+async function drawPersonal(refresh) {
+  const box = $('#pcard'), head = '<div class="meta" style="margin-top:0">A devotional for you</div>';
+  if (!pOn()) { box.innerHTML = head + '<p>Want a verse chosen for you? Turn this on and the app reads your recent journal answers, notices what is on your heart, and picks a verse that fits, with a short reflection. Your answers are sent to the AI this app is connected to, only to do this (if that is an online service, they go to that service), and the server does not keep them. If there are no journal answers yet, or they are just nonsense, the verse is chosen completely at random. Everything else stays in your browser. Turning it off clears what the app has learned.</p><button class="primary" id="pon">Turn on</button>'; return; }
+  let c = pCache();
+  if (!c || refresh || (c.res.mode === 'random' && c.sig !== jsig())) {   // a random pick is redone once journal answers exist
+    box.innerHTML = head + '<p>Reading your journal\u2026</p>';
+    try { await personalize(); } catch (err) { box.innerHTML = head + `<p>${esc(err.message)}</p><button id="pre">Try again</button> <button id="poff">Turn off</button>`; return; }
+    c = pCache();
+  }
+  const res = c.res, v = cur.p = res.verse;
+  if (res.care) { box.innerHTML = `<div class="meta" style="margin-top:0">A note for you</div><p>${esc(res.message)}</p>${verseRow(v)}<button id="poff">Turn off</button>`; return; }
+  box.innerHTML = `<div class="meta" style="margin-top:0">For you today</div><div>${tags(shownThemes().slice(0, 4))}</div><div class="vt" id="pv" style="cursor:pointer">\u201c${esc(v.text)}\u201d</div>
+    <div><a class="nav" href="${v.link}">${esc(v.reference)}</a></div><p class="why">${esc(res.why)}</p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="pd">Personal devotional \u2192</button><button id="ps" data-listen>\ud83d\udd0a Listen</button><button id="pre">Another</button><span style="flex:1"></span><button id="poff">Turn off</button></div>`;
+}
+function drawProfile() {
+  const th = shownThemes();
+  $('#pro').innerHTML = pOn() ? `<div class="card" style="margin-bottom:14px"><div class="meta" style="margin-top:0">What the app has noticed on your heart</div>${
+    th.length ? tags(th, true) : '<div class="meta">Nothing yet. Themes appear after your first personalized devotional.</div>'}
+    <div class="row" style="margin-top:10px"><button id="pup">Update</button><button id="pfg">Turn off and forget what it learned</button></div></div>` : '';
+}
+$('#pcard').addEventListener('click', e => {
+  const b = e.target.closest('button, .vt'); if (!b) return; e.stopPropagation();
+  const v = cur.p;
+  if (b.id === 'pon') { lset('pOn', '1'); drawPersonal(false); }
+  else if (b.id === 'poff') { forgetAll(); drawPersonal(false); }
+  else if (b.id === 'pre') drawPersonal(true);
+  else if (b.id === 'pv' || b.id === 'pd') go(devoUrl(v.reference));
+  else if (b.id === 'ps') listen([{ text: v.reference + '. ' + v.text, el: $('#pv') }]);
+});
+$('#pro').addEventListener('click', async e => {
+  const t = e.target.closest('[data-theme]');
+  if (t) { e.preventDefault(); lset('pOut', JSON.stringify([...jget('pOut', '[]'), t.dataset.theme])); drawProfile(); }
+  else if (e.target.id === 'pup') { e.target.textContent = 'Updating\u2026'; try { await personalize(); } catch (err) {} drawProfile(); }
+  else if (e.target.id === 'pfg') { forgetAll(); drawProfile(); }
+});
+
+route();
+</script>
+</body>
+</html>
