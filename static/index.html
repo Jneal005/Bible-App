@@ -72,6 +72,7 @@
     <a href="/?tab=ask" class="nav" data-tab="ask">Ask</a>
     <a href="/read/Genesis/1" class="nav" data-tab="read">Read</a>
     <a href="/?tab=journal" class="nav" data-tab="journal">Journal</a>
+    <a href="/?tab=trivia" class="nav" data-tab="trivia">Trivia</a>
   </nav>
 
   <section id="home" hidden>
@@ -110,7 +111,16 @@
   <section id="journal" hidden>
     <h2 style="font:600 22px Georgia,serif;margin:0 0 6px">Your journal</h2>
     <div class="meta" style="margin-top:0">Your reflections stay in this browser. Edit any answer and every earlier version is kept.</div>
-    <div id="pro"></div><div id="jl"></div>
+    <div id="pro"></div>
+    <div class="chips" id="jFilters" style="margin:10px 0"></div>
+    <div id="jl"></div>
+  </section>
+
+  <section id="trivia" hidden>
+    <h2 style="font:600 22px Georgia,serif;margin:0 0 6px">Bible trivia</h2>
+    <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
+    <div class="chips" id="trCats"></div>
+    <div id="trGame"></div>
   </section>
 
   <section id="read" hidden>
@@ -141,7 +151,7 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
-  for (const id of ['home', 'search', 'ask', 'read', 'devo', 'journal']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'search', 'ask', 'read', 'devo', 'journal', 'trivia']) $('#' + id).hidden = id !== tab;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === (tab === 'devo' ? 'home' : tab)));
 }
 function route() {
@@ -151,10 +161,11 @@ function route() {
   const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
-  const tab = ['ask', 'search', 'journal'].includes(t0) ? t0 : 'home';
+  const tab = ['ask', 'search', 'journal', 'trivia'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') home();
   if (tab === 'journal') showJournal();
+  if (tab === 'trivia') showTrivia();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
 
@@ -298,7 +309,7 @@ $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
 const cur = {}; let off = 0, lastTopic = '';
 const saved = () => { try { return JSON.parse(localStorage.getItem('saved') || '[]'); } catch (e) { return []; } };
 const verseRow = v => `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`;
-const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
+const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)(?:-\d+)?$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
 const card = k => `<div class="meta" id="${k}l"></div><div class="vt" id="${k}v" title="Open the daily devotional" style="cursor:pointer"></div><div id="${k}r"></div>
   <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>\ud83d\udd0a Listen</button><button id="${k}sv"></button>${
   k === 'd' ? '<span style="flex:1"></span><button id="dp">\u2190</button><button id="db">Today</button><button id="dn">\u2192</button>' : '<button id="ta">Another</button>'}</div>`;
@@ -339,13 +350,18 @@ function addVersion(ref, qid, q, text) {
   if (e.versions.length && e.versions[e.versions.length - 1].text === text) return;   // unchanged: no new version
   e.versions.push({ text, at: Date.now() }); e.q = q; j[key] = e; J.set(j);
 }
+function tagChips(tags) {
+  return (tags || []).map(t => `<span class="chip" style="padding:2px 10px;font-size:13px">${esc(t)}<a href="#" data-act="untag" data-tag="${esc(t)}" style="color:inherit;text-decoration:none;margin-left:6px">\u00d7</a></span>`).join('');
+}
 function qBlock(ref, q, withRef) {
   const key = ref + '|' + q.id, e = J.get()[key], n = e ? e.versions.length : 0, last = n ? e.versions[n - 1] : null;
   return `<div class="qb" data-key="${esc(key)}" data-ref="${esc(ref)}" data-qid="${q.id}" data-q="${esc(q.text)}" data-withref="${withRef ? 1 : 0}">
     ${withRef ? `<a class="nav ref" href="${devoUrl(ref)}">${esc(ref)}</a>` : ''}<div class="qt">${esc(q.text)}</div>
     <textarea rows="3" placeholder="Optional: write your thoughts\u2026">${last ? esc(last.text) : ''}</textarea>
     <div class="row"><button class="primary" data-act="save">Save</button>${n ? `<button data-act="hist">History (${n})</button>` : ''}${withRef ? '<button data-act="del">Delete</button>' : ''}
-    <span class="meta" data-st style="margin:0">${last ? 'Last saved ' + when(last.at) : ''}</span></div><div class="hist" hidden></div></div>`;
+    <span class="meta" data-st style="margin:0">${last ? 'Last saved ' + when(last.at) : ''}</span></div>
+    ${n ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px" data-tagrow>${tagChips(e.tags)}<input type="text" data-tagin placeholder="Add a tag, e.g. Gratitude or Genesis\u2026" style="width:180px;padding:4px 8px;font-size:13px"></div>` : ''}
+    <div class="hist" hidden></div></div>`;
 }
 function refresh(box, msg) {
   const t = document.createElement('div'); t.innerHTML = qBlock(box.dataset.ref, { id: box.dataset.qid, text: box.dataset.q }, box.dataset.withref === '1');
@@ -363,13 +379,92 @@ document.addEventListener('click', e => {
   }
   else if (act === 'restore') { addVersion(box.dataset.ref, box.dataset.qid, box.dataset.q, ent.versions[+b.dataset.i].text); refresh(box, 'Restored \u2713'); }
   else if (act === 'del' && confirm('Delete this entry and all its versions?')) { delete j[key]; J.set(j); box.remove(); }
+  else if (act === 'untag') {
+    e.preventDefault();
+    if (!ent) return;
+    ent.tags = (ent.tags || []).filter(t => t !== b.dataset.tag); J.set(j);
+    box.querySelector('[data-tagrow]').outerHTML = `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px" data-tagrow>${tagChips(ent.tags)}<input type="text" data-tagin placeholder="Add a tag, e.g. Gratitude or Genesis\u2026" style="width:180px;padding:4px 8px;font-size:13px"></div>`;
+    if (location.search.includes('tab=journal')) showJournal();
+  }
 });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('[data-tagin]')) return;
+  const box = e.target.closest('.qb'), key = box.dataset.key, j = J.get(), ent = j[key];
+  if (!ent) return;
+  const tag = e.target.value.trim(); if (!tag) return;
+  ent.tags = ent.tags || [];
+  if (!ent.tags.includes(tag)) ent.tags.push(tag);
+  J.set(j); e.target.value = '';
+  box.querySelector('[data-tagrow]').outerHTML = `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px" data-tagrow>${tagChips(ent.tags)}<input type="text" data-tagin placeholder="Add a tag, e.g. Gratitude or Genesis\u2026" style="width:180px;padding:4px 8px;font-size:13px"></div>`;
+});
+let jFilter = null;
 function showJournal() {
   drawProfile();
-  const j = J.get(), keys = Object.keys(j).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
+  const j = J.get();
+  let keys = Object.keys(j).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
+  const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
+  if (jFilter && !allTags.includes(jFilter)) jFilter = null;
+  if (jFilter) keys = keys.filter(k => (j[k].tags || []).includes(jFilter));
+  $('#jFilters').innerHTML = allTags.length
+    ? allTags.map(t => `<button class="chip" type="button" data-filter="${esc(t)}" style="${t === jFilter ? 'border-color:var(--accent)' : ''}">${esc(t)}</button>`).join('')
+      + (jFilter ? `<button class="chip" type="button" data-filter="">All</button>` : '')
+    : '';
   $('#jl').innerHTML = keys.length ? keys.map(k => qBlock(j[k].ref, { id: k.split('|')[1], text: j[k].q }, true)).join('')
-    : '<div class="empty">Your reflections will appear here. Start with the daily devotional on the Home tab.</div>';
+    : (jFilter ? '<div class="empty">No entries with that tag.</div>' : '<div class="empty">Your reflections will appear here. Start with the daily devotional on the Home tab.</div>');
 }
+$('#jFilters').addEventListener('click', e => {
+  const b = e.target.closest('[data-filter]'); if (!b) return;
+  jFilter = b.dataset.filter || null; showJournal();
+});
+
+/* ---------- trivia ---------- */
+const TR = { cat: null, qs: [], i: 0, score: 0, picked: null };
+async function showTrivia() {
+  if (!$('#trCats').children.length) {
+    const cats = await (await fetch('/api/trivia/categories')).json();
+    $('#trCats').innerHTML = cats.map(c => `<button class="chip" type="button" data-cat="${esc(c.key)}">${esc(c.label)}</button>`).join('');
+  }
+  if (!TR.cat) drawTrivia();
+}
+$('#trCats').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  startTrivia(b.dataset.cat);
+});
+async function startTrivia(cat) {
+  TR.cat = cat; TR.i = 0; TR.score = 0; TR.picked = null;
+  TR.qs = await (await fetch('/api/trivia?category=' + encodeURIComponent(cat) + '&n=8')).json();
+  drawTrivia();
+}
+function drawTrivia() {
+  if (!TR.cat) { $('#trGame').innerHTML = ''; return; }
+  if (!TR.qs.length) { $('#trGame').innerHTML = '<div class="empty">No questions in that category yet.</div>'; return; }
+  if (TR.i >= TR.qs.length) {
+    $('#trGame').innerHTML = `<div class="card"><div class="vt">Score: ${TR.score} of ${TR.qs.length}</div>
+      <div class="row" style="margin-top:14px"><button class="primary" data-act="again">Play again</button><button data-act="change">Change category</button></div></div>`;
+    return;
+  }
+  const q = TR.qs[TR.i], picked = TR.picked;
+  $('#trGame').innerHTML = `<div class="meta">Question ${TR.i + 1} of ${TR.qs.length} \u00b7 Score ${TR.score}</div>
+    <div class="card" style="margin-top:8px"><div class="vt" style="font-style:normal">${esc(q.question)}</div>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:14px">
+      ${q.choices.map((c, i) => {
+        let cls = '';
+        if (picked !== null) { if (i === q.answer) cls = ' style="border-color:var(--accent)"'; else if (i === picked) cls = ' style="opacity:.6;text-decoration:line-through"'; }
+        return `<button data-act="pick" data-i="${i}"${cls}${picked !== null ? ' disabled' : ''}>${esc(c)}</button>`;
+      }).join('')}
+    </div>
+    ${picked !== null ? `<div class="meta" style="margin-top:12px">${picked === q.answer ? 'Correct!' : 'Not quite.'} See <a class="nav" href="${devoUrl(q.reference)}">${esc(q.reference)}</a></div>
+      <div class="row" style="margin-top:14px"><button class="primary" data-act="next">${TR.i + 1 < TR.qs.length ? 'Next question \u2192' : 'See score \u2192'}</button></div>` : ''}
+    </div>`;
+}
+$('#trGame').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'pick' && TR.picked === null) { TR.picked = +b.dataset.i; if (TR.picked === TR.qs[TR.i].answer) TR.score++; drawTrivia(); }
+  else if (act === 'next') { TR.i++; TR.picked = null; drawTrivia(); }
+  else if (act === 'again') { startTrivia(TR.cat); }
+  else if (act === 'change') { TR.cat = null; TR.qs = []; drawTrivia(); }
+});
 
 /* ---------- daily devotional: Read, Understand, Apply, Reflect ---------- */
 const STEPS = ['Read', 'Understand', 'Apply', 'Reflect'];

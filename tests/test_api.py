@@ -404,3 +404,26 @@ def test_unicode_dash_token_resolves():
     v = [{"book": "Hebrews", "chapter": 11, "verse": n, "reference": f"Hebrews 11:{n}", "text": "x"} for n in (24, 25)]
     out, quotes, bad = chat.resolve_quote_tokens(chat.tidy_answer("[[Hebrews 11:24‑25]]"), v)
     assert not bad and quotes
+
+
+def test_trivia_categories_endpoint():
+    r = client.get("/api/trivia/categories")
+    assert r.status_code == 200
+    keys = {c["key"] for c in r.json()}
+    assert "random" in keys and "love" in keys
+
+
+def test_trivia_questions_endpoint():
+    r = client.get("/api/trivia", params={"category": "creation", "n": 3})
+    assert r.status_code == 200
+    qs = r.json()
+    assert len(qs) == 3
+    for q in qs:
+        assert 0 <= q["answer"] < len(q["choices"])
+        assert q["reference"]
+
+
+def test_trivia_random_mixes_categories():
+    from app import trivia
+    qs = trivia.get_questions("random", 20)
+    assert len(qs) == 20

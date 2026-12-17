@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated
 
-from . import chat, home, llm, personal, search
+from . import chat, home, llm, personal, search, trivia
 
 ROOT = Path(__file__).parent.parent
 
@@ -113,6 +113,16 @@ def api_topic(name: str, con=Depends(get_con)):
     if not verse:
         raise HTTPException(404, "Unknown topic")
     return verse
+
+
+@app.get("/api/trivia/categories")
+def api_trivia_categories():
+    return trivia.all_categories()
+
+
+@app.get("/api/trivia")
+def api_trivia(category: str = "random", n: int = Query(8, ge=1, le=20)):
+    return trivia.get_questions(category, n)
 
 
 class ExplainRequest(BaseModel):
