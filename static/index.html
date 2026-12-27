@@ -31,10 +31,14 @@
   #moreBtn[aria-expanded=true], #moreBtn.on { background:var(--soft2); color:var(--text); }
   #hs { margin-left:auto; position:relative; flex:0 1 230px; } #hs .ic { position:absolute; left:14px; top:11px; color:var(--muted); pointer-events:none; }
   #hs input { height:44px; padding:0 16px 0 44px; border-radius:999px; }
+  #acLink { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:999px; background:var(--text); color:var(--bg); font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap; } #acLink.on { background:var(--soft2); color:var(--text); }
+  #top .logo, #acLink { flex:none; } @media (max-width:560px) { #top { gap:10px; } }
+  @media (max-width:560px), (min-width:1021px) and (max-width:1180px) { #acLink { width:44px; padding:0; justify-content:center; } #acLink span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
   #menu { position:fixed; z-index:45; top:calc(var(--top) + 6px); right:max(24px,calc((100vw - 1240px)/2)); width:320px; padding:10px; border-radius:20px; background:var(--card); border:1px solid var(--line); box-shadow:0 18px 50px rgba(0,0,0,.2); }
   #menu a { display:flex; gap:14px; align-items:center; padding:11px 12px; border-radius:12px; text-decoration:none; font-weight:600; } #menu a:hover, #menu a.on { background:var(--soft2); }
   #menu small { display:block; font-size:13px; font-weight:400; color:var(--muted); }
   #tabs { display:none; }
+  @media (min-width:1021px) and (max-width:1100px) { #hs { flex-basis:170px; } }
   @media (max-width:1020px) {
     :root { --foot:calc(64px + env(safe-area-inset-bottom,0px)); --top:60px; } #top { padding:0 16px; } #top nav { display:none; } #hs { flex:0 1 260px; }
     #tabs { position:fixed; inset:auto 0 0; z-index:40; display:grid; grid-template-columns:repeat(5,1fr); height:var(--foot); padding-bottom:env(safe-area-inset-bottom,0px); background:var(--bg); border-top:1px solid var(--line); }
@@ -47,8 +51,8 @@
   main > section { max-width:812px; margin:0 auto; padding:40px 16px 72px; } main > #home { max-width:none; padding:0; }
   main > #stories, main > #picture, main > #verse { max-width:1272px; } main > section:not(#home) { min-height:62vh; }
   .pt { font-size:clamp(30px,4.6vw,44px); line-height:1.08; font-weight:700; margin:0 0 10px; } .pt + .meta { font-size:17px; max-width:62ch; margin-bottom:18px; }
-  input[type=text], input[type=search], input[type=password], select, textarea { font:inherit; color:inherit; background:var(--soft); border:1px solid transparent; border-radius:12px; padding:11px 14px; min-height:44px; }
-  input[type=text], input[type=search], textarea { width:100%; } ::placeholder { color:var(--muted); opacity:1; } input:focus, textarea:focus { border-color:var(--text); outline:0; }
+  input[type=text], input[type=search], input[type=password], input[type=email], select, textarea { font:inherit; color:inherit; background:var(--soft); border:1px solid transparent; border-radius:12px; padding:11px 14px; min-height:44px; }
+  input[type=text], input[type=search], input[type=email], textarea { width:100%; } ::placeholder { color:var(--muted); opacity:1; } input:focus, textarea:focus { border-color:var(--text); outline:0; }
   #q, #msg, #rlQ { border-radius:999px; padding:0 22px; height:54px; font-size:17px; } #send, #rlGo { height:54px; padding-inline:26px; }
   button, .btn { display:inline-block; font:600 15px/1.25 Inter,system-ui,sans-serif; color:var(--text); background:var(--soft2); border:1.5px solid transparent; border-radius:999px; padding:10px 18px; min-height:44px; cursor:pointer; text-decoration:none; }
   .btn { padding-top:12px; } :where(button:hover:not(:disabled)), .btn:hover { filter:brightness(.94); } button:disabled { opacity:.4; cursor:default; }
@@ -144,6 +148,11 @@
   .vq { white-space:normal; margin:10px 0; padding:14px 18px; background:var(--card); border-radius:14px; font-family:"Source Serif 4",Georgia,serif; } .vq sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:4px; } .vq a { display:block; margin-top:6px; font:700 14px Inter,system-ui,sans-serif; }
   .empty { color:var(--muted); padding:32px 0; text-align:center; }
 
+  /* account */
+  #acBox { max-width:480px; margin-top:24px; } #acBox input { background:var(--card); } #acBox .qt { display:block; font-weight:700; font-size:17px; overflow-wrap:anywhere; }
+  .acG { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--card); border-color:var(--line); }
+  .acOr { display:flex; align-items:center; gap:14px; margin:20px 0; color:var(--muted); font-size:14px; } .acOr::before, .acOr::after { content:""; flex:1; border-top:1px solid var(--line); }
+
   /* footer */
   #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
   #foot div.cols { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:32px; } #foot .logo { color:#fff; align-self:start; } #foot b { display:block; margin-bottom:8px; } #foot .cols a:not(.logo) { display:block; padding:7px 0; color:#cfcaca; text-decoration:none; } #foot .cols a:hover { color:#fff; text-decoration:underline; }
@@ -209,6 +218,7 @@
   <symbol id="i-link" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.2.9 3.5 3 3.5 6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.6-4 3.8-6.5 8-6.5s7.4 2.5 8 6.5"/></symbol>
   <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
@@ -227,6 +237,7 @@
     <button type="button" id="moreBtn" data-more aria-expanded="false" aria-controls="menu">More</button>
   </nav>
   <form id="hs" role="search"><svg class="ic" aria-hidden="true"><use href="#i-find"/></svg><input type="search" id="hq" placeholder="Search the Bible" aria-label="Search the Bible" autocomplete="off"></form>
+  <a href="/?tab=account" class="nav" id="acLink" data-tab="account" data-acct hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span data-acct-label>Sign in</span></a>
 </div>
 <div id="menu" hidden>
   <a href="/?tab=picture" class="nav" data-tab="picture"><svg class="ic"><use href="#i-pic"/></svg><span>Picture Book<small>Illustrated stories that move</small></span></a>
@@ -236,6 +247,7 @@
   <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
+  <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
 </div>
 <nav id="tabs" aria-label="Sections">
   <a href="/" class="nav" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Home</a>
@@ -315,7 +327,7 @@
 
   <section id="journal" hidden>
     <h2 class="pt">Your journal</h2>
-    <div class="meta" style="margin-top:0">Your reflections stay in this browser. Edit any answer and every earlier version is kept.</div>
+    <div class="meta" style="margin-top:0">Your reflections stay in <span data-kept>this browser</span>. Edit any answer and every earlier version is kept.</div>
     <div id="pro"></div>
     <div class="chips" id="jFilters" style="margin:10px 0"></div>
     <div id="jl"></div>
@@ -352,6 +364,12 @@
     <div class="hint" style="margin-top:24px"><a href="#" id="cmAdminLink" style="color:var(--muted)">Admin</a></div>
   </section>
 
+  <section id="account" hidden>
+    <h2 class="pt">Your account</h2>
+    <div class="meta">Sign in to keep your journal, highlights, saved verses and previous questions on every device you use.</div>
+    <div id="acBox"></div>
+  </section>
+
   <section id="trivia" hidden>
     <h2 class="pt">Bible trivia</h2>
     <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
@@ -377,7 +395,7 @@
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
-  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a></div></div>
+  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a></div></div>
   <p>King James Version. Related passages from OpenBible.info (CC-BY).</p></footer>
 
 <script src="/static/picturebook-art.js"></script>
@@ -399,7 +417,7 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
@@ -413,7 +431,7 @@ function route() {
   const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community'].includes(t0) ? t0 : 'home';
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') { home(); drawHome(); }
   if (tab === 'verse') { home(); drawWeek(); }
@@ -424,6 +442,7 @@ function route() {
   if (tab === 'journal') showJournal();
   if (tab === 'trivia') showTrivia();
   if (tab === 'community') showCommunity();
+  if (tab === 'account') showAccount();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
 
@@ -472,7 +491,7 @@ async function loadChapter(book, ch) {
     $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}</h2>` + PBK.link(current.book, current.chapter) +
       current.verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    $('#rend').innerHTML = (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') + '<div class="meta">King James Version. Tap a verse to highlight it. Highlights stay in this browser.</div>';
+    $('#rend').innerHTML = (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') + `<div class="meta">King James Version. Tap a verse to highlight it. Highlights stay in ${kept()}.</div>`;
     lset('lastRead', `${current.book} ${current.chapter}`); drawStart();
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
@@ -541,7 +560,7 @@ $('#chatform').addEventListener('submit', async e => {
 /* ---------- text to speech (built into the browser, free) ---------- */
 const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
 const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
-const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { return; } if (KINDS.includes(k)) touched(); };   // account.js sends these to the account
 function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.innerHTML = tts.on ? LISTEN.replace('play', 'stop').replace('Listen', 'Stop') : LISTEN); }
 function stopSpeech() { tts.gen++; tts.on = false; if (syn) syn.cancel(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
 function speak(items, done) {                       // reads one piece at a time, highlighting each
@@ -605,7 +624,7 @@ for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
   else if (act === 'a') topic(lastTopic);
 });
 
-/* ---------- journal: answers with version history (kept in this browser) ---------- */
+/* ---------- journal: answers with version history (kept in this browser, and in the account when signed in) ---------- */
 const J = { get() { try { return JSON.parse(localStorage.getItem('journal') || '{}'); } catch (e) { return {}; } }, set(o) { lset('journal', JSON.stringify(o)); } };
 const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function addVersion(ref, qid, q, text) {
@@ -789,7 +808,7 @@ async function personalize() {
 }
 async function drawPersonal(refresh) {
   const box = $('#pcard'), head = '<div class="meta" style="margin-top:0">A devotional for you</div>';
-  if (!pOn()) { box.innerHTML = head + '<p>Want a verse chosen for you? Turn this on and the app reads your recent journal answers, notices what is on your heart, and picks a verse that fits, with a short reflection. Your answers are sent to the AI this app is connected to, only to do this (if that is an online service, they go to that service), and the server does not keep them. If there are no journal answers yet, or they are just nonsense, the verse is chosen completely at random. Everything else stays in your browser. Turning it off clears what the app has learned.</p><button class="primary" id="pon">Turn on</button>'; return; }
+  if (!pOn()) { box.innerHTML = head + '<p>Want a verse chosen for you? Turn this on and the app reads your recent journal answers, notices what is on your heart, and picks a verse that fits, with a short reflection. Your answers are sent to the AI this app is connected to, only to do this (if that is an online service, they go to that service), and the server does not keep them. If there are no journal answers yet, or they are just nonsense, the verse is chosen completely at random. Everything else stays in ' + kept() + '. Turning it off clears what the app has learned.</p><button class="primary" id="pon">Turn on</button>'; return; }
   let c = pCache();
   if (!c || refresh || (c.res.mode === 'random' && c.sig !== jsig())) {   // a random pick is redone once journal answers exist
     box.innerHTML = head + '<p>Reading your journal\u2026</p>';
@@ -824,7 +843,7 @@ $('#pro').addEventListener('click', async e => {
   else if (e.target.id === 'pfg') { forgetAll(); drawProfile(); }
 });
 
-/* ---------- highlights: tap a verse in the reader, pick a colour (kept in this browser) ---------- */
+/* ---------- highlights: tap a verse in the reader, pick a colour (kept in this browser, and in the account when signed in) ---------- */
 const COLORS = ['yellow', 'green', 'blue', 'pink'];
 const H = { get() { try { return JSON.parse(localStorage.getItem('highlights') || '{}'); } catch (e) { return {}; } }, set(o) { lset('highlights', JSON.stringify(o)); } };
 const hlRef = (book, ch, v) => `${book} ${ch}:${v}`;
@@ -951,7 +970,7 @@ $('#cmAdminLink').onclick = e => { e.preventDefault(); if (sget('adminKey')) ret
 $('#cmAdmin').addEventListener('submit', e => { if (e.target.id !== 'cmKeyForm') return; e.preventDefault(); sset('adminKey', $('#cmKey').value.trim()); showCommunity(); });
 $('#cmAdmin').addEventListener('click', e => { if (e.target.id === 'cmOut') { sset('adminKey', ''); showCommunity(); } });
 
-/* ---------- ask: previous questions with a version history of their answers (kept in this browser) ---------- */
+/* ---------- ask: previous questions with a version history of their answers (kept in this browser, and in the account when signed in) ---------- */
 const ASKED_MAX = 40, ANSWERS_MAX = 5;                  // oldest questions and oldest answers drop off past these
 const A = { get() { try { return JSON.parse(localStorage.getItem('asked') || '{}'); } catch (e) { return {}; } }, set(o) { lset('asked', JSON.stringify(o)); } };
 const askKey = q => q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();      // "What is faith?" and "what is faith" are one question
@@ -971,7 +990,7 @@ function drawAsked() {
   const all = A.get(), keys = Object.keys(all).sort((a, b) => all[b].versions.at(-1).at - all[a].versions.at(-1).at);
   const open = $('#askHist details')?.open;
   $('#askHist').innerHTML = keys.length ? `<details style="margin-top:18px"${open ? ' open' : ''}><summary>Previous questions (${keys.length})</summary>
-    <div class="hint" style="margin:6px 0 10px">Saved in this browser only. Asking a question again keeps the earlier answers as versions.</div>${
+    <div class="hint" style="margin:6px 0 10px">Saved in ${kept()}. Asking a question again keeps the earlier answers as versions.</div>${
     keys.map(k => { const e = all[k], n = e.versions.length;
       return `<div class="verse" style="font-family:inherit;display:flex;gap:10px;align-items:center"><a href="#" data-askq="${esc(k)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(e.q)}</b>
         <div class="meta" style="margin:2px 0 0">${when(e.versions[n - 1].at)} \u00b7 ${n} answer${n === 1 ? '' : 's'}</div></a>
@@ -993,7 +1012,7 @@ $('#askHist').addEventListener('click', async e => {
     $('#chips').hidden = true; addMsg('user', esc(ent.q));
     const d = addMsg('bot', savedHtml(key, ent.versions.length - 1)); d.dataset.key = key;
   } else if (del) { e.preventDefault(); const all = A.get(); delete all[del.dataset.askdel]; A.set(all); drawAsked(); }
-  else if (e.target.id === 'askClear' && confirm('Delete all previous questions and their saved answers from this browser?')) { A.set({}); drawAsked(); }
+  else if (e.target.id === 'askClear' && confirm('Delete all previous questions and their saved answers?')) { A.set({}); drawAsked(); }
 });
 $('#log').addEventListener('click', e => {
   const box = e.target.closest('.msg[data-key]'); if (!box) return;
@@ -1160,8 +1179,10 @@ function readingLook() { document.documentElement.style.setProperty('--rs', ls('
 $('#rset').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) { lset('rsize', Math.max(16, Math.min(32, +ls('rsize', '20') + +b.dataset.size))); readingLook(); } });
 $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); readingLook(); };
 readingLook(); drawStart(); labels();
-
-route();
+</script>
+<script src="/static/account.js"></script>
+<script>
+route(); startAccount();
 </script>
 </body>
 </html>
