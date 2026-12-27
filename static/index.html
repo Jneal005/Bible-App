@@ -4,86 +4,277 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scripture · Search &amp; Study (KJV)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="/static/picturebook.css">
 <style>
-  :root { --bg:#faf8f4; --card:#fff; --text:#2a2622; --muted:#7a7268; --line:#e6e0d6; --accent:#8a5a2b; --mark:#ffe9a8; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#17150f; --card:#201d16; --text:#ece6da; --muted:#9a9184; --line:#352f24; --accent:#d9a566; --mark:#5c4a12; }
+  /* ---------- look: white page, near-black type, rounded grey panels, one red accent; the dark theme is the same idea at night ---------- */
+  :root { color-scheme:light dark; --bg:light-dark(#fff,#121212); --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --line:light-dark(#dddbdb,#353333);
+    --card:light-dark(#fff,#1d1c1c); --soft:light-dark(#f6f4f4,#1f1e1e); --soft2:light-dark(#eae7e7,#2d2b2b); --accent:light-dark(#c9252d,#ff7a80); --mark:light-dark(#ffe58f,#5c4a12);
+    --hc-yellow:light-dark(#fff1a8,#5c4a12); --hc-green:light-dark(#cdf2c4,#234a25); --hc-blue:light-dark(#cfe6ff,#1f3f5e); --hc-pink:light-dark(#ffd6e7,#5a2740);
+    --top:64px; --foot:0px; --rs:20px; }
+  :root[data-theme=light] { color-scheme:light; } :root[data-theme=dark] { color-scheme:dark; }
+  * { box-sizing:border-box; min-width:0; }
+  [hidden] { display:none !important; }   /* flex rows (chips, pagers) would otherwise ignore the hidden attribute */
+  html { scroll-padding-top:calc(var(--top) + 76px); }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; padding-bottom:var(--foot); overflow-x:clip; }
+  h2, h3 { letter-spacing:-.02em; text-wrap:balance; } a { color:inherit; }
+  :focus-visible { outline:3px solid #3b82f6; outline-offset:2px; }
+  .ic { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; vertical-align:-5px; }
+  button .ic { width:19px; height:19px; vertical-align:-4px; }
+
+  /* top bar, More menu, phone tab bar */
+  #top { position:sticky; top:0; z-index:40; height:var(--top); display:flex; align-items:center; gap:20px; padding:0 max(24px,calc((100vw - 1240px)/2)); background:var(--bg); border-bottom:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700; letter-spacing:-.02em; text-decoration:none; color:var(--text); } .logo svg { width:36px; height:36px; flex:none; }
+  #top nav { display:flex; gap:2px; margin-left:12px; }
+  #top nav a, #moreBtn { display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 13px; border:0; border-radius:999px; background:none; font-size:15px; font-weight:600; color:var(--muted); text-decoration:none; white-space:nowrap; }
+  #top nav a:hover, #moreBtn:hover, #top nav a.on { color:var(--text); } #top nav a.on { background:var(--soft2); }
+  #moreBtn[aria-expanded=true], #moreBtn.on { background:var(--soft2); color:var(--text); }
+  #hs { margin-left:auto; position:relative; flex:0 1 230px; } #hs .ic { position:absolute; left:14px; top:11px; color:var(--muted); pointer-events:none; }
+  #hs input { height:44px; padding:0 16px 0 44px; border-radius:999px; }
+  #menu { position:fixed; z-index:45; top:calc(var(--top) + 6px); right:max(24px,calc((100vw - 1240px)/2)); width:320px; padding:10px; border-radius:20px; background:var(--card); border:1px solid var(--line); box-shadow:0 18px 50px rgba(0,0,0,.2); }
+  #menu a { display:flex; gap:14px; align-items:center; padding:11px 12px; border-radius:12px; text-decoration:none; font-weight:600; } #menu a:hover, #menu a.on { background:var(--soft2); }
+  #menu small { display:block; font-size:13px; font-weight:400; color:var(--muted); }
+  #tabs { display:none; }
+  @media (max-width:1020px) {
+    :root { --foot:calc(64px + env(safe-area-inset-bottom,0px)); --top:60px; } #top { padding:0 16px; } #top nav { display:none; } #hs { flex:0 1 260px; }
+    #tabs { position:fixed; inset:auto 0 0; z-index:40; display:grid; grid-template-columns:repeat(5,1fr); height:var(--foot); padding-bottom:env(safe-area-inset-bottom,0px); background:var(--bg); border-top:1px solid var(--line); }
+    #tabs a, #tabs button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:0; border:0; border-radius:0; background:none; font-size:13px; line-height:1.1; font-weight:500; color:var(--muted); text-decoration:none; }
+    #tabs .on { color:var(--text); font-weight:700; } #tabs .on .ic { stroke-width:2.5; } #tabs .ic { width:23px; height:23px; }
+    #menu { top:auto; bottom:calc(var(--foot) + 8px); right:12px; left:12px; width:auto; }
   }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
-  .wrap { max-width:780px; margin:0 auto; padding:20px 16px 60px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
-  h1 { font:600 22px Georgia,serif; margin:0; }
-  h1 small { font:400 13px system-ui; color:var(--muted); margin-left:6px; }
-  nav { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; }
-  nav a { padding:8px 14px; color:var(--muted); text-decoration:none; border-bottom:2px solid transparent; }
-  nav a.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
-  input[type=text], select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
-  input[type=text] { width:100%; }
-  button { cursor:pointer; } button:hover:not(:disabled) { border-color:var(--accent); } button:disabled { opacity:.4; cursor:default; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* pages */
+  main > section { max-width:812px; margin:0 auto; padding:40px 16px 72px; } main > #home { max-width:none; padding:0; }
+  main > #stories, main > #picture, main > #verse { max-width:1272px; } main > section:not(#home) { min-height:62vh; }
+  .pt { font-size:clamp(30px,4.6vw,44px); line-height:1.08; font-weight:700; margin:0 0 10px; } .pt + .meta { font-size:17px; max-width:62ch; margin-bottom:18px; }
+  input[type=text], input[type=search], input[type=password], select, textarea { font:inherit; color:inherit; background:var(--soft); border:1px solid transparent; border-radius:12px; padding:11px 14px; min-height:44px; }
+  input[type=text], input[type=search], textarea { width:100%; } ::placeholder { color:var(--muted); opacity:1; } input:focus, textarea:focus { border-color:var(--text); outline:0; }
+  #q, #msg, #rlQ { border-radius:999px; padding:0 22px; height:54px; font-size:17px; } #send, #rlGo { height:54px; padding-inline:26px; }
+  button, .btn { display:inline-block; font:600 15px/1.25 Inter,system-ui,sans-serif; color:var(--text); background:var(--soft2); border:1.5px solid transparent; border-radius:999px; padding:10px 18px; min-height:44px; cursor:pointer; text-decoration:none; }
+  .btn { padding-top:12px; } :where(button:hover:not(:disabled)), .btn:hover { filter:brightness(.94); } button:disabled { opacity:.4; cursor:default; }
+  button.primary, .btn.primary { background:var(--text); color:var(--bg); } button.primary:hover:not(:disabled), .btn.primary:hover { filter:none; opacity:.85; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .meta { color:var(--muted); font-size:14px; margin:12px 0; }
-  .hint { color:var(--muted); font-size:13px; margin-top:6px; }
-  .verse { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; font-family:Georgia,serif; }
-  .verse a.ref { font:600 14px system-ui; color:var(--accent); text-decoration:none; margin-right:8px; white-space:nowrap; }
-  .verse a.ref:hover { text-decoration:underline; }
+  .meta { color:var(--muted); font-size:14px; margin:12px 0; } .hint { color:var(--muted); font-size:13px; margin-top:10px; }
+  .card, .post, .qb { background:var(--soft); border-radius:20px; padding:24px; } .post, .qb { margin-bottom:14px; }
+  .verse { background:var(--soft); border-radius:16px; padding:16px 20px; margin-bottom:10px; font:17px/1.6 "Source Serif 4",Georgia,serif; }
+  .verse a.ref { display:block; font:700 14px Inter,system-ui,sans-serif; color:var(--text); text-decoration:none; margin-bottom:4px; } .verse a.ref:hover { text-decoration:underline; }
   mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
-  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:18px; }
   .log { display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
-  .msg { padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); white-space:pre-wrap; }
-  .msg.user { background:var(--accent); color:#fff; border-color:var(--accent); align-self:flex-end; max-width:85%; }
+  .msg { padding:16px 20px; border-radius:20px; background:var(--soft); white-space:pre-wrap; } .msg .verse { background:var(--card); }
+  .msg.user { background:var(--text); color:var(--bg); align-self:flex-end; max-width:85%; }
   .msg a.cite { color:var(--accent); font-weight:600; text-decoration:none; } .msg a.cite:hover { text-decoration:underline; }
-  .warn { color:#b3541e; font-size:14px; margin-top:8px; }
-  details { margin-top:10px; white-space:normal; } summary { cursor:pointer; color:var(--muted); font-size:14px; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 16px; }
-  .chip { font-size:14px; padding:6px 12px; border-radius:999px; }
-  .reader { font-family:Georgia,serif; font-size:18px; line-height:1.8; }
-  .reader p { margin:0 0 6px; padding:2px 8px; border-radius:6px; }
-  .reader sup { font:600 11px system-ui; color:var(--accent); margin-right:6px; }
+  .warn { color:var(--accent); font-size:14px; margin-top:8px; }
+  details { margin-top:10px; white-space:normal; } summary { cursor:pointer; color:var(--muted); font-size:15px; font-weight:600; min-height:44px; padding:10px 0; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 20px; }
+  .chip { display:inline-flex; align-items:center; font-size:15px; font-weight:600; padding:8px 18px; min-height:44px; border-radius:999px; background:var(--soft2); text-decoration:none; }
+  .chip[aria-pressed=true] { background:var(--text); color:var(--bg); }
+
+  /* home */
+  .band { padding:clamp(36px,5vw,64px) max(16px,calc((100vw - 1240px)/2)); } .band.soft { background:var(--soft); }
+  .band h2 { font-size:clamp(27px,3.6vw,40px); line-height:1.1; margin:0; font-weight:700; } .band .sub { margin:8px 0 0; color:var(--muted); font-size:17px; max-width:56ch; }
+  .bh { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:24px; } .bh .btn { flex:none; }
+  .hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(24px,5vw,72px); align-items:center; padding-block:clamp(20px,3vw,40px); }
+  .hero h1 { font-size:clamp(42px,6.4vw,80px); line-height:.98; letter-spacing:-.045em; font-weight:700; margin:0; } .hero p { font-size:clamp(18px,1.8vw,22px); color:var(--muted); margin:16px 0 26px; }
+  .pic { position:relative; overflow:hidden; border-radius:28px; background:var(--soft2); } .hero .pic { aspect-ratio:6/5; max-height:500px; width:100%; }
+  .hero .row { gap:10px; } .hero .btn { padding:15px 24px; font-size:16px; }
+  @media (max-width:760px) { .hero { grid-template-columns:minmax(0,1fr); } .hero .pic { aspect-ratio:16/10; order:-1; border-radius:22px; } .hero .btn { flex:1; text-align:center; white-space:nowrap; padding-inline:14px; } }
+  .still .pb-scene *, .still .pb-cam { animation-play-state:paused !important; }
+  #dcard { background:none; padding:0; }
+  .vimg { display:block; position:relative; overflow:hidden; border-radius:28px; min-height:clamp(380px,42vw,500px); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:44px clamp(20px,6vw,90px); background:#20232b; isolation:isolate; }
+  .vimg .pb-scene { z-index:-2; } .vimg::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(12,14,22,.5),rgba(12,14,22,.6)); }
+  .vimg .meta { color:#fff; font-weight:600; font-size:15px; margin:0 0 16px; } .vimg .vt { font:500 clamp(22px,3vw,38px)/1.32 "Source Serif 4",Georgia,serif; margin:0 0 18px; max-width:26em; text-wrap:balance; }
+  .vimg a { color:#fff; font-weight:700; text-underline-offset:4px; } .vimg .speaking { background:rgba(255,255,255,.2); color:#fff; }
+  .topics a { background:var(--card); border:1px solid var(--line); }
+  .stgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:28px 20px; }
+  .story { display:block; color:inherit; text-decoration:none; } .story .art { aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:#223; } .story .art svg { display:block; width:100%; height:100%; transition:transform .35s ease; }
+  .story:hover .art svg { transform:scale(1.05); } .story .st { padding:12px 2px 0; } .story b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.01em; } .story .where { font-size:14px; color:var(--muted); } .story p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--muted); }
+  @media (max-width:620px) { .stgrid { gap:22px 14px; grid-template-columns:repeat(2,minmax(0,1fr)); } .stgrid p { display:none; } .story b { font-size:16px; } .story .art { aspect-ratio:4/3; } }
+  @media (min-width:900px) { #hStories { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .books { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .books .pic { aspect-ratio:16/10; border-radius:18px; } .books a { text-decoration:none; } .books b { display:block; margin-top:12px; font-size:18px; letter-spacing:-.01em; } .books span { font-size:14px; color:var(--muted); }
+  @media (max-width:700px) { .books { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; } .books a { flex:0 0 78%; scroll-snap-align:start; } }
+  .duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; } @media (max-width:760px) { .duo { grid-template-columns:minmax(0,1fr); } }
+  .tile { border-radius:28px; padding:clamp(24px,3.4vw,44px); display:flex; flex-direction:column; align-items:flex-start; min-height:280px; } .tile .btn, .tile form { margin-top:auto; } .tile .sub { margin-bottom:28px; }
+  .tile.dark { background:light-dark(#121212,#2a2828); color:#fff; } .tile.dark .sub { color:#cfcaca; } .tile.dark .btn { background:#fff; color:#121212; }
+  .tile.red { background:#c9252d; color:#fff; } .tile.red .sub { color:#fff; } .tile.red form { display:flex; gap:8px; width:100%; } .tile.red input { background:#fff; color:#121212; border-radius:999px; padding-inline:20px; } .tile.red input::placeholder { color:#636161; } .tile.red button { background:#121212; color:#fff; }
+  #pcard { padding:clamp(24px,3.4vw,44px); border-radius:28px; } #pcard p { max-width:68ch; }
+
+  /* today's verse */
+  #vWeek { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:16px; } #vWeek a { display:flex; flex-direction:column; gap:10px; background:var(--soft); border-radius:20px; padding:22px; text-decoration:none; } #vWeek a:hover { background:var(--soft2); }
+  #vWeek small { font-size:14px; color:var(--muted); } #vWeek q { font:17px/1.5 "Source Serif 4",Georgia,serif; } #vWeek b { margin-top:auto; font-size:15px; } .h3 { font-size:26px; line-height:1.15; font-weight:700; margin:44px 0 18px; }
+
+  /* reader */
+  main > #read { max-width:none; padding:0 0 72px; }
+  #rbar { position:sticky; top:var(--top); z-index:30; display:flex; justify-content:center; align-items:center; gap:8px; padding:10px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
+  #rbar select, #rbar button, .ver { background-color:var(--soft2); border-radius:999px; font-weight:600; font-size:15px; min-height:44px; } .ver { padding:11px 16px; }
+  #rbar select, #rset select { appearance:none; -webkit-appearance:none; padding-right:36px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 15px center; }
+  #bookSel { max-width:190px; }
+  #rset { position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:min(380px,calc(100vw - 24px)); padding:20px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 18px 50px rgba(0,0,0,.2); }
+  #rset label, #rset .sr { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:44px; margin-bottom:8px; font-weight:600; font-size:15px; } #rset select { max-width:200px; } #rset input[type=checkbox] { width:22px; height:22px; accent-color:var(--text); }
+  .reader { max-width:680px; margin:0 auto; padding:36px 24px 0; font:var(--rs)/1.75 "Source Serif 4",Georgia,serif; }
+  .reader h2 { font-size:clamp(34px,5vw,48px); line-height:1.05; text-align:center; font-weight:600; margin:0 0 28px; }
+  .reader p { margin:0 0 .45em; padding:1px 6px; border-radius:6px; cursor:pointer; } .reader sup { font:600 .58em Inter,system-ui,sans-serif; color:var(--muted); margin-right:.45em; }
+  .flow p { display:inline; padding:2px 0; box-decoration-break:clone; -webkit-box-decoration-break:clone; } .flow p::after { content:" "; }
   .reader p.hl { background:var(--mark); }
-  .reader h2 { font:600 24px Georgia,serif; margin:8px 0 14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
-  .vt { font:22px/1.6 Georgia,serif; margin:8px 0; }
-  #hr a { color:var(--accent); font-weight:600; text-decoration:none; }
-  .steps { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; font-size:14px; color:var(--muted); }
-  .steps .on { color:var(--accent); font-weight:600; }
-  .ctx { font-family:Georgia,serif; margin:4px 0; padding:2px 8px; border-radius:6px; }
-  .ctx sup { font:600 11px system-ui; color:var(--accent); margin-right:6px; } .ctx.hl { background:var(--mark); }
+  .reader p.hc-yellow, .sw.hc-yellow { background:var(--hc-yellow); } .reader p.hc-green, .sw.hc-green { background:var(--hc-green); } .reader p.hc-blue, .sw.hc-blue { background:var(--hc-blue); } .reader p.hc-pink, .sw.hc-pink { background:var(--hc-pink); }
+  .reader p.picked { text-decoration:underline dotted 2px; text-underline-offset:6px; } .reader p.speaking { background:var(--mark); }
+  #pbLink { justify-content:center; font-family:inherit; margin-bottom:26px; }
+  .turn { position:fixed; z-index:20; top:52%; width:52px; height:52px; padding:0; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.1); } #rprev { left:max(12px,calc(50vw - 470px)); } #rnext { right:max(12px,calc(50vw - 470px)); } .turn:disabled { visibility:hidden; }
+  #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
+  @media (max-width:860px) { .turn { top:auto; bottom:calc(var(--foot) + 14px); } .reader { padding-top:26px; } #rend { padding-bottom:56px; } }
+  @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span { display:none; } }
+  #hlbar { position:fixed; z-index:35; left:50%; bottom:calc(var(--foot) + 20px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 20px; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 14px 44px rgba(0,0,0,.24); font:600 15px Inter,system-ui,sans-serif; }
+  @media (max-width:560px) { #hlbar .meta { flex:1 0 100%; text-align:center; } #hlbar a { margin-left:4px !important; } }
+  .sw { width:38px; height:38px; min-height:0; border-radius:50%; padding:0; border:1px solid var(--line); } .sw.on { border:3px solid var(--text); }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid var(--line); margin-right:8px; vertical-align:middle; }
+
+  /* community, journal, devotional */
+  .post .body { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 10px; } .post h3 { font-size:20px; margin:0 0 4px; } .post .verse { background:var(--card); } .post .verse:last-child { margin-bottom:0; }
+  .verse sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:3px; } .verse a.more { font:600 14px Inter,system-ui,sans-serif; color:var(--muted); margin-left:8px; white-space:nowrap; }
+  .post.wait { border:1.5px dashed var(--muted); } .note { background:var(--card); padding:12px 16px; margin-top:12px; border-radius:12px; }
+  #cmForm input, #cmForm textarea, .qb textarea, .qb input[type=text] { background:var(--card); } #cmName { margin-top:10px; }
+  .vt { font:500 24px/1.5 "Source Serif 4",Georgia,serif; margin:8px 0; } #dbody .vt { font-size:clamp(24px,3.4vw,32px); line-height:1.38; }
+  #tcard > div > a, #pcard a, #dbody > a, .band .card a { font-weight:700; }
+  .steps { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; font-size:14px; font-weight:600; color:var(--muted); } .steps span { padding:7px 14px; border-radius:999px; background:var(--soft); } .steps .on { background:var(--text); color:var(--bg); }
+  .ctx { font:17px/1.65 "Source Serif 4",Georgia,serif; margin:4px 0; padding:2px 8px; border-radius:6px; } .ctx sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:6px; } .ctx.hl { background:var(--mark); }
   .speaking { background:var(--mark); border-radius:6px; }
-  .qb { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
-  .qb textarea { width:100%; margin:8px 0; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; }
-  .qb .qt { font-weight:600; } .qb a.ref { color:var(--accent); font-weight:600; text-decoration:none; display:block; margin-bottom:4px; }
-  .hist { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; } .hv { margin-bottom:10px; }
-  #devo ul { padding-left:20px; }
-  .tag { display:inline-block; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:0 6px 6px 0; font-size:13px; color:var(--muted); }
-  .tag a { color:var(--muted); text-decoration:none; margin-left:4px; } .why { color:var(--muted); font-size:15px; margin:6px 0 0; }
-  .vq { white-space:normal; border-left:3px solid var(--accent); margin:8px 0; padding:6px 12px; background:var(--bg); font-family:Georgia,serif; }
-  .vq sup { font:600 11px system-ui; color:var(--accent); margin-right:4px; } .vq a { display:block; margin-top:4px; font:600 13px system-ui; }
-  .empty { color:var(--muted); padding:24px 0; text-align:center; }
+  .qb textarea { margin:10px 0; } .qb .qt { font-weight:700; font-size:17px; } .qb a.ref { font-weight:700; text-decoration:none; display:block; margin-bottom:4px; }
+  .hist { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; } .hv { margin-bottom:10px; } .card ul { padding-left:20px; }
+  .tag { display:inline-block; background:var(--card); border-radius:999px; padding:4px 12px; margin:0 6px 6px 0; font-size:14px; color:var(--muted); } .tag a { color:var(--muted); text-decoration:none; margin-left:4px; } .why { color:var(--muted); font-size:15px; margin:6px 0 0; }
+  .vq { white-space:normal; margin:10px 0; padding:14px 18px; background:var(--card); border-radius:14px; font-family:"Source Serif 4",Georgia,serif; } .vq sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:4px; } .vq a { display:block; margin-top:6px; font:700 14px Inter,system-ui,sans-serif; }
+  .empty { color:var(--muted); padding:32px 0; text-align:center; }
+
+  /* footer */
+  #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
+  #foot div.cols { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:32px; } #foot .logo { color:#fff; align-self:start; } #foot b { display:block; margin-bottom:8px; } #foot .cols a:not(.logo) { display:block; padding:7px 0; color:#cfcaca; text-decoration:none; } #foot .cols a:hover { color:#fff; text-decoration:underline; }
+  #foot p { margin:36px 0 0; padding-top:22px; border-top:1px solid #444; font-size:14px; color:#cfcaca; } @media (max-width:760px) { #foot div.cols { grid-template-columns:1fr 1fr; } }
+
+  /* the small moving pictures on the story cards */
+  .art [class^="a-"] { transform-box:fill-box; transform-origin:center; }
+  .a-tw { animation:st-tw 2.6s ease-in-out infinite; } .a-float { animation:st-float 4s ease-in-out infinite; }
+  .a-bob { animation:st-bob 3.6s ease-in-out infinite; } .a-rock { animation:st-bob 1.5s ease-in-out infinite; }
+  .a-flick { animation:st-flick .9s ease-in-out infinite; transform-origin:50% 100%; } .a-pulse { animation:st-pulse 3s ease-in-out infinite; }
+  .a-rain { animation:st-rain 1s linear infinite; } .a-wave { animation:st-wave 3s linear infinite; } .a-wave2 { animation:st-wave 1.2s linear infinite; }
+  .a-orbit { animation:st-spin 16s linear infinite; transform-box:view-box; transform-origin:100px 60px; }
+  .a-sway { animation:st-sway 3s ease-in-out infinite; transform-origin:50% 100%; } .a-pop { animation:st-pop 6s ease-in-out infinite; }
+  .a-grow { animation:st-grow 6s ease-in-out infinite; transform-origin:50% 100%; } .a-drop { animation:st-drop 3s ease-in infinite; }
+  .a-flash { animation:st-flash 4s linear infinite; } .a-blink { animation:st-blink 4s linear infinite; }
+  .a-swim { animation:st-swim 9s ease-in-out infinite; } .a-bub { animation:st-bub 4s ease-in infinite; }
+  .a-ripple { animation:st-ripple 4s ease-out infinite; } .a-dash { animation:st-dash 1.6s linear infinite; }
+  .a-walk { animation:st-walk 8s linear infinite; } .a-hop { animation:st-hop 1.4s ease-in-out infinite; }
+  .a-shake { animation:st-shake 5s linear infinite; } .a-fall { animation:st-fall 5s ease-in infinite; }
+  .a-stone { animation:st-stone 3.4s ease-in-out infinite; } .a-roll { animation:st-roll 7s ease-in-out infinite; }
+  .a-partL { animation:st-partL 7s ease-in-out infinite; } .a-partR { animation:st-partR 7s ease-in-out infinite; }
+  .a-shoot { animation:st-shoot 6s ease-in infinite; } .a-drift { animation:st-drift 14s linear infinite; }
+  @keyframes st-tw { 0%,100% { opacity:.25 } 50% { opacity:1 } }
+  @keyframes st-float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-4px) } }
+  @keyframes st-bob { 0%,100% { transform:translateY(0) rotate(-4deg) } 50% { transform:translateY(-3px) rotate(4deg) } }
+  @keyframes st-flick { 0%,100% { transform:scale(1,1) } 30% { transform:scale(.88,1.14) } 60% { transform:scale(1.08,.9) } }
+  @keyframes st-pulse { 0%,100% { opacity:.45; transform:scale(.92) } 50% { opacity:1; transform:scale(1.08) } }
+  @keyframes st-rain { from { transform:translateY(-30px) } to { transform:translateY(120px) } }
+  @keyframes st-wave { from { transform:translateX(0) } to { transform:translateX(-40px) } }
+  @keyframes st-spin { to { transform:rotate(360deg) } }
+  @keyframes st-sway { 0%,100% { transform:rotate(-5deg) } 50% { transform:rotate(5deg) } }
+  @keyframes st-pop { 0%,8% { transform:scale(0); opacity:0 } 16%,88% { transform:scale(1); opacity:1 } 100% { transform:scale(0); opacity:0 } }
+  @keyframes st-grow { 0%,10% { transform:scaleY(0) } 45%,90% { transform:scaleY(1) } 100% { transform:scaleY(0) } }
+  @keyframes st-drop { 0% { transform:translateY(-34px); opacity:0 } 15% { opacity:1 } 85% { opacity:1 } 100% { transform:translateY(0); opacity:0 } }
+  @keyframes st-flash { 0%,62%,70%,78%,100% { opacity:0 } 64%,72% { opacity:1 } }
+  @keyframes st-blink { 0%,44%,50%,100% { transform:scaleY(1) } 47% { transform:scaleY(.1) } }
+  @keyframes st-swim { 0%,100% { transform:translate(-14px,2px) } 50% { transform:translate(14px,-4px) } }
+  @keyframes st-bub { 0% { transform:translateY(0); opacity:0 } 15% { opacity:.8 } 100% { transform:translateY(-60px); opacity:0 } }
+  @keyframes st-ripple { 0% { transform:scale(.2); opacity:.9 } 70%,100% { transform:scale(1.5); opacity:0 } }
+  @keyframes st-dash { to { stroke-dashoffset:-16 } }
+  @keyframes st-walk { 0% { transform:translateX(0); opacity:0 } 8% { opacity:1 } 85% { transform:translateX(104px); opacity:1 } 100% { transform:translateX(104px); opacity:0 } }
+  @keyframes st-hop { 0%,100% { transform:translateY(0) } 45% { transform:translateY(-9px) rotate(-6deg) } }
+  @keyframes st-shake { 0%,55%,82%,100% { transform:translateX(0) } 58%,66%,74% { transform:translateX(-2px) } 62%,70%,78% { transform:translateX(2px) } }
+  @keyframes st-fall { 0%,70% { transform:translate(0,0) rotate(0); opacity:1 } 92% { transform:translate(8px,46px) rotate(50deg); opacity:1 } 100% { transform:translate(8px,46px) rotate(50deg); opacity:0 } }
+  @keyframes st-stone { 0%,12% { transform:translate(0,0); opacity:0 } 16% { opacity:1 } 45% { transform:translate(48px,-30px) } 76% { transform:translate(96px,-20px); opacity:1 } 82%,100% { transform:translate(96px,-20px); opacity:0 } }
+  @keyframes st-roll { 0%,18% { transform:translateX(0) rotate(0) } 50%,82% { transform:translateX(34px) rotate(200deg) } 100% { transform:translateX(0) rotate(0) } }
+  @keyframes st-partL { 0%,12%,100% { transform:translateX(0) } 45%,80% { transform:translateX(-34px) } }
+  @keyframes st-partR { 0%,12%,100% { transform:translateX(0) } 45%,80% { transform:translateX(34px) } }
+  @keyframes st-shoot { 0%,70% { transform:translate(0,0); opacity:0 } 74% { opacity:1 } 90%,100% { transform:translate(-70px,34px); opacity:0 } }
+  @keyframes st-drift { from { transform:translateX(-60px) } to { transform:translateX(230px) } }
+  @media (prefers-reduced-motion:reduce) { .art [class^="a-"] { animation:none !important; } .story .art svg { transition:none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header><h1>Scripture <small>King James Version</small></h1></header>
-  <nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 4.8 7 4 3 4v14.5c4 0 7 .8 9 2.5 2-1.7 5-2.5 9-2.5V4c-4 0-7 .8-9 2.5zM12 6.5V21"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-pic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5h16v11h-8l-5 4v-4H4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.2.9 3.5 3 3.5 6"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#c9252d"/><path d="M18 11.5C15.5 9.6 12 9 7.5 9v16c4.5 0 8 .7 10.5 2.5C20.5 25.7 24 25 28.5 25V9C24 9 20.5 9.6 18 11.5z" fill="#fff"/><path d="M18 11.5v16" stroke="#c9252d" stroke-width="1.8"/></symbol>
+</defs></svg>
+<div id="top">
+  <a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
+  <nav aria-label="Main">
     <a href="/" class="nav" data-tab="home">Home</a>
-    <a href="/?tab=search" class="nav" data-tab="search">Search</a>
+    <a href="/read/Genesis/1" class="nav" data-tab="read">Bible</a>
+    <a href="/?tab=verse" class="nav" data-tab="verse">Today's Verse</a>
+    <a href="/?tab=stories" class="nav" data-tab="stories">Stories</a>
+    <a href="/?tab=picture" class="nav" data-tab="picture">Picture Book</a>
     <a href="/?tab=ask" class="nav" data-tab="ask">Ask</a>
-    <a href="/read/Genesis/1" class="nav" data-tab="read">Read</a>
-    <a href="/?tab=journal" class="nav" data-tab="journal">Journal</a>
-    <a href="/?tab=trivia" class="nav" data-tab="trivia">Trivia</a>
+    <button type="button" id="moreBtn" data-more aria-expanded="false" aria-controls="menu">More</button>
   </nav>
+  <form id="hs" role="search"><svg class="ic" aria-hidden="true"><use href="#i-find"/></svg><input type="search" id="hq" placeholder="Search the Bible" aria-label="Search the Bible" autocomplete="off"></form>
+</div>
+<div id="menu" hidden>
+  <a href="/?tab=picture" class="nav" data-tab="picture"><svg class="ic"><use href="#i-pic"/></svg><span>Picture Book<small>Illustrated stories that move</small></span></a>
+  <a href="/?tab=ask" class="nav" data-tab="ask"><svg class="ic"><use href="#i-ask"/></svg><span>Ask<small>Questions answered from the text</small></span></a>
+  <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
+  <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
+  <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
+  <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
+  <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
+</div>
+<nav id="tabs" aria-label="Sections">
+  <a href="/" class="nav" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+  <a href="/read/Genesis/1" class="nav" data-tab="read"><svg class="ic"><use href="#i-book"/></svg>Bible</a>
+  <a href="/?tab=verse" class="nav" data-tab="verse"><svg class="ic"><use href="#i-sun"/></svg>Verse</a>
+  <a href="/?tab=stories" class="nav" data-tab="stories"><svg class="ic"><use href="#i-pic"/></svg>Stories</a>
+  <button type="button" data-more aria-expanded="false" aria-controls="menu"><svg class="ic"><use href="#i-more"/></svg>More</button>
+</nav>
 
+<main>
   <section id="home" hidden>
-    <div class="card" id="dcard"></div>
-    <div class="card" id="pcard" style="margin-top:14px"></div>
-    <div class="meta" style="margin-top:20px">Find a verse for…</div><div class="chips" id="tc"></div>
-    <div class="card" id="tcard" hidden></div><div id="sl"></div>
+    <div class="band hero">
+      <div><h1>The Holy Bible</h1><p>Read the King James Bible online</p>
+        <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div></div>
+      <div class="pic" id="heroPic"></div>
+    </div>
+    <div class="band" style="padding-top:8px" id="hslot"><div class="card" id="dcard"></div></div>
+    <div class="band soft">
+      <h2>Bible verses about…</h2><div class="chips" id="tc"></div>
+      <div class="card" id="tcard" style="background:var(--card);margin-bottom:18px" hidden></div>
+      <div class="chips topics" id="tlinks" style="margin-bottom:0"></div>
+    </div>
+    <div class="band"><div class="bh"><div><h2>Picture books</h2><p class="sub">See the Bible in a fresh way.</p></div><a class="btn nav" href="/?tab=picture">See all</a></div><div class="books still" id="hBooks"></div></div>
+    <div class="band" style="padding-top:0"><div class="bh"><div><h2>Bible stories</h2><p class="sub">Faith, failure and hope.</p></div><a class="btn nav" href="/?tab=stories">See all</a></div><div class="stgrid" id="hStories"></div></div>
+    <div class="band duo" style="padding-top:0">
+      <div class="tile dark"><h2>Bible audio</h2><p class="sub">Listen to Scripture throughout your day. Pick a chapter and your device reads it aloud.</p><button type="button" class="btn" id="hlisten2">Try audio</button></div>
+      <div class="tile red"><h2>Ask the Bible</h2><p class="sub">Ask a question and get an answer drawn from the verses themselves.</p><form id="hask"><input type="text" id="haskq" maxlength="500" placeholder="What is faith?" aria-label="Your question" autocomplete="off"><button>Ask</button></form></div>
+    </div>
+    <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
   </section>
 
-  <section id="search">
-    <input type="text" id="q" placeholder="Search a word or phrase, e.g. God, love, &quot;in the beginning&quot;" autocomplete="off" autofocus>
+  <section id="verse" hidden>
+    <h2 class="pt">Verse of the day</h2><div class="meta">A verse for each day, with a short devotional to go with it.</div>
+    <div id="vslot"></div><h3 class="h3">Earlier this week</h3><div id="vWeek"></div>
+  </section>
+
+  <section id="search" hidden>
+    <h2 class="pt">Search the Bible</h2>
+    <input type="text" id="q" placeholder="Search a word or phrase, e.g. God, love, &quot;in the beginning&quot;" autocomplete="off">
     <div class="hint">Tips: <code>faith OR works</code> · <code>"exact phrase"</code> · <code>lov*</code> for love, loved, loveth…</div>
     <div class="row meta"><span id="count"></span><span style="flex:1"></span>
       <label>Sort <select id="sort"><option value="bible">Bible order</option><option value="relevance">Best match</option></select></label></div>
@@ -94,6 +285,7 @@
   </section>
 
   <section id="ask" hidden>
+    <h2 class="pt">Ask the Bible</h2><div class="meta">Ask a question and read the answer beside the verses it came from.</div>
     <div class="chips" id="chips"></div>
     <div class="log" id="log"></div>
     <form id="chatform" class="row" style="flex-wrap:nowrap">
@@ -101,6 +293,19 @@
       <button class="primary" id="send">Ask</button>
     </form>
     <div class="hint">Answers are drawn only from verses found in the KJV text. Every citation links to the verse. The AI can misread a passage, so check the verse itself.</div>
+    <div id="askHist"></div>
+  </section>
+
+  <section id="related" hidden>
+    <h2 class="pt">Script Relate</h2>
+    <div class="meta" style="margin-top:0">Start from a verse or a saying and see the passages that belong with it, side by side.</div>
+    <div class="chips" id="rlChips"></div>
+    <form id="rlForm" class="row" style="flex-wrap:nowrap">
+      <input type="text" id="rlQ" maxlength="200" placeholder="A verse or a saying, like Matthew 7:7" autocomplete="off">
+      <button class="primary" id="rlGo">Find</button>
+    </form>
+    <div id="rlOut" style="margin-top:16px"></div>
+    <div class="hint">Related passages come from the cross-reference list at OpenBible.info (CC-BY) and are shown in the app's own KJV text. Headings and notes are AI-written to help you compare, so weigh them against the verses themselves.</div>
   </section>
 
   <section id="devo" hidden>
@@ -109,32 +314,75 @@
   </section>
 
   <section id="journal" hidden>
-    <h2 style="font:600 22px Georgia,serif;margin:0 0 6px">Your journal</h2>
+    <h2 class="pt">Your journal</h2>
     <div class="meta" style="margin-top:0">Your reflections stay in this browser. Edit any answer and every earlier version is kept.</div>
     <div id="pro"></div>
     <div class="chips" id="jFilters" style="margin:10px 0"></div>
     <div id="jl"></div>
+    <div id="hlList"></div>
+  </section>
+
+  <section id="stories" hidden>
+    <h2 class="pt">Stories</h2>
+    <div class="meta" style="margin-top:0">Pick a story to open the Bible at the place where it begins.</div>
+    <div class="chips" id="stShelves"></div>
+    <div id="stGrid" class="stgrid"></div>
+  </section>
+
+  <section id="picture" hidden>
+    <h2 class="pt">Picture Book</h2>
+    <div class="meta" style="margin-top:0">Open a book and turn the pages. The pictures move, and you can tap the people and animals. The words are the King James text.</div>
+    <div id="pbShelf"></div>
+  </section>
+
+  <section id="community" hidden>
+    <h2 class="pt">Community</h2>
+    <div class="meta" style="margin-top:0">Share what God has done, or ask others to pray with you. Posts are public and reviewed before they appear, so leave out private details such as full names, addresses and phone numbers.</div>
+    <div class="chips" id="cmKinds"><button class="chip" type="button" data-kind="testimony">Testimonies</button><button class="chip" type="button" data-kind="prayer">Prayer requests</button></div>
+    <form id="cmForm" class="qb">
+      <div class="qt" id="cmTitle"></div>
+      <input type="text" id="cmName" maxlength="40" placeholder="Your name (optional)" autocomplete="off">
+      <textarea id="cmBody" rows="4" maxlength="1200"></textarea>
+      <div class="row"><button class="primary" id="cmSend">Share</button><span class="meta" id="cmCount" style="margin:0"></span></div>
+      <div id="cmMsg"></div>
+    </form>
+    <div id="cmAdmin"></div>
+    <div id="cmList"></div>
+    <div class="pager" id="cmPager" hidden><button id="cmPrev">← Newer</button><span id="cmPage" class="meta"></span><button id="cmNext">Older →</button></div>
+    <div class="hint" style="margin-top:24px"><a href="#" id="cmAdminLink" style="color:var(--muted)">Admin</a></div>
   </section>
 
   <section id="trivia" hidden>
-    <h2 style="font:600 22px Georgia,serif;margin:0 0 6px">Bible trivia</h2>
+    <h2 class="pt">Bible trivia</h2>
     <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
     <div class="chips" id="trCats"></div>
     <div id="trGame"></div>
   </section>
 
   <section id="read" hidden>
-    <div class="row" style="margin-bottom:14px">
-      <select id="bookSel"></select><select id="chSel"></select>
-      <span style="flex:1"></span><button id="rprev">←</button><button id="rnext">→</button>
-    </div>
-    <div class="row" style="margin-bottom:14px"><button id="rl" data-listen>🔊 Listen</button>
-      <select id="rate" title="Speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
-      <select id="voice" title="Voice"></select><label class="meta"><input type="checkbox" id="cont"> Keep going to the next chapter</label></div>
+    <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" title="King James Version">KJV</span>
+      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
+      <div id="rset" hidden>
+        <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
+        <label>Each verse on its own line <input type="checkbox" id="lines" checked></label>
+        <label>Reading speed <select id="rate"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
+        <label>Voice <select id="voice"></select></label>
+        <label style="margin:0">Keep going to the next chapter <input type="checkbox" id="cont"></label>
+      </div></div>
+    <button type="button" class="turn" id="rprev" aria-label="Previous chapter"><svg class="ic"><use href="#i-left"/></svg></button><button type="button" class="turn" id="rnext" aria-label="Next chapter"><svg class="ic"><use href="#i-right"/></svg></button>
     <div class="reader" id="reader"></div>
+    <div id="rend"></div>
   </section>
-</div>
+</main>
+<footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
+  <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
+  <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
+  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a></div></div>
+  <p>King James Version. Related passages from OpenBible.info (CC-BY).</p></footer>
 
+<script src="/static/picturebook-art.js"></script>
+<script src="/static/picturebook-stories.js"></script>
+<script src="/static/picturebook.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -151,21 +399,31 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
-  for (const id of ['home', 'search', 'ask', 'read', 'devo', 'journal', 'trivia']) $('#' + id).hidden = id !== tab;
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === (tab === 'devo' ? 'home' : tab)));
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community']) $('#' + id).hidden = id !== tab;
+  if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
+  document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
+  if (tab !== 'read') window.scrollTo({ top: 0 });
 }
 function route() {
   stopSpeech();
+  if (new URLSearchParams(location.search).get('tab') !== 'picture') PBK.close();
   const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
   if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
   const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
-  const tab = ['ask', 'search', 'journal', 'trivia'].includes(t0) ? t0 : 'home';
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community'].includes(t0) ? t0 : 'home';
   show(tab);
-  if (tab === 'home') home();
+  if (tab === 'home') { home(); drawHome(); }
+  if (tab === 'verse') { home(); drawWeek(); }
+  if (tab === 'ask') drawAsked();
+  if (tab === 'related') showRelated();
+  if (tab === 'stories') showStories();
+  if (tab === 'picture') PBK.show();
   if (tab === 'journal') showJournal();
   if (tab === 'trivia') showTrivia();
+  if (tab === 'community') showCommunity();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
 
@@ -201,7 +459,7 @@ async function loadBooks() {
 }
 function fillChapters(book, ch) {
   const n = books.find(b => b.name === book)?.chapters || 1;
-  $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">Chapter ${i + 1}</option>`).join('');
+  $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('#chSel').value = ch;
 }
 async function loadChapter(book, ch) {
@@ -211,9 +469,11 @@ async function loadChapter(book, ch) {
     if (!res.ok) { $('#reader').innerHTML = '<div class="empty">Chapter not found.</div>'; return; }
     current = await res.json();
     $('#bookSel').value = current.book; fillChapters(current.book, current.chapter);
-    $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}</h2>` +
-      current.verses.map(v => `<p id="verse-${v.verse}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
+    $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}</h2>` + PBK.link(current.book, current.chapter) +
+      current.verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
+    $('#rend').innerHTML = (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') + '<div class="meta">King James Version. Tap a verse to highlight it. Highlights stay in this browser.</div>';
+    lset('lastRead', `${current.book} ${current.chapter}`); drawStart();
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
   highlightFromHash();
@@ -244,6 +504,13 @@ function renderAnswer(text, quotes) {            // [[Ref]] becomes the exact ve
     return `<blockquote class="vq">${q.map(v => `<span><sup>${v.verse}</sup>${esc(v.text)}</span>`).join(' ')}<a class="cite nav" href="${q[0].link}">${esc(m[1].trim())}</a></blockquote>`;
   }).join('');
 }
+function answerHtml(r) {
+  let html = renderAnswer(r.answer, r.quotes);
+  if (r.unverified?.length) html += `<div class="warn">Not verified against the retrieved text: ${esc(r.unverified.join(', '))}</div>`;
+  const list = (r.verses || []).map(v => `<div class="verse" style="margin:6px 0"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`).join('');
+  if (list) html += `<details ${r.mode === 'ai' ? '' : 'open'}><summary>${r.verses.length} passages used</summary>${list}</details>`;
+  return html;
+}
 function addMsg(role, html) {
   const d = document.createElement('div'); d.className = 'msg ' + role; d.innerHTML = html;
   $('#log').appendChild(d); d.scrollIntoView({ block: 'end' }); return d;
@@ -264,21 +531,18 @@ $('#chatform').addEventListener('submit', async e => {
     if (!res.ok) throw new Error(res.status === 429 ? 'Too many questions — please wait a minute.' : 'Something went wrong.');
     const r = await res.json();
     if (!books.length) await loadBooks();
-    let html = renderAnswer(r.answer, r.quotes);
-    if (r.unverified?.length) html += `<div class="warn">Not verified against the retrieved text: ${esc(r.unverified.join(', '))}</div>`;
-    const list = r.verses.map(v => `<div class="verse" style="margin:6px 0"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`).join('');
-    if (list) html += `<details ${r.mode === 'ai' ? '' : 'open'}><summary>${r.verses.length} passages used</summary>${list}</details>`;
-    pending.innerHTML = html;
+    pending.innerHTML = answerHtml(r);
     chat.push({ role: 'user', content: message }, { role: 'assistant', content: r.answer });
+    saveAsked(message, r);
   } catch (err) { pending.innerHTML = `<span class="warn">${esc(err.message)}</span>`; }
   $('#send').disabled = false; $('#msg').focus();
 });
 
 /* ---------- text to speech (built into the browser, free) ---------- */
-const syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
+const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
 const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.textContent = tts.on ? '\u23f9 Stop' : '\ud83d\udd0a Listen'); }
+function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.innerHTML = tts.on ? LISTEN.replace('play', 'stop').replace('Listen', 'Stop') : LISTEN); }
 function stopSpeech() { tts.gen++; tts.on = false; if (syn) syn.cancel(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
 function speak(items, done) {                       // reads one piece at a time, highlighting each
   if (!syn) return alert('Your browser does not support read-aloud.');
@@ -311,27 +575,27 @@ const saved = () => { try { return JSON.parse(localStorage.getItem('saved') || '
 const verseRow = v => `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`;
 const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)(?:-\d+)?$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
 const card = k => `<div class="meta" id="${k}l"></div><div class="vt" id="${k}v" title="Open the daily devotional" style="cursor:pointer"></div><div id="${k}r"></div>
-  <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>\ud83d\udd0a Listen</button><button id="${k}sv"></button>${
+  <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>${LISTEN}</button><button id="${k}sv"></button>${
   k === 'd' ? '<span style="flex:1"></span><button id="dp">\u2190</button><button id="db">Today</button><button id="dn">\u2192</button>' : '<button id="ta">Another</button>'}</div>`;
-$('#dcard').innerHTML = card('d'); $('#tcard').innerHTML = card('t');
+$('#dcard').innerHTML = card('d').replace(/^(.*<div id="dr"><\/div>)/s, '<div class="vimg still"><div id="dpic"></div>$1</div>').replace('id="dp">\u2190', 'id="dp" aria-label="Previous day">\u2190').replace('id="dn">\u2192', 'id="dn" aria-label="Next day">\u2192'); $('#tcard').innerHTML = card('t');
 $('#tc').innerHTML = ['Peace', 'Strength', 'Hope', 'Wisdom', 'Forgiveness', 'Courage'].map(t => `<button class="chip" type="button">${t}</button>`).join('');
 function drawSaved() {
   const sv = saved();
   for (const k of ['d', 't']) if (cur[k]) $('#' + k + 'sv').textContent = sv.some(x => x.reference === cur[k].reference) ? '\u2605 Saved' : '\u2606 Save';
-  $('#sl').innerHTML = sv.length ? '<div class="meta" style="margin-top:20px">Saved verses</div>' + sv.map(verseRow).join('') : '';
+  $('#sl').innerHTML = sv.length ? '<h3 class="h3">Saved verses</h3>' + sv.map(verseRow).join('') : '';
 }
 function paint(k, v, lab) {
   cur[k] = v; $('#' + k + 'l').textContent = lab; $('#' + k + 'v').textContent = '\u201c' + v.text + '\u201d';
   $('#' + k + 'r').innerHTML = `<a class="nav" href="${v.link}">${esc(v.reference)}</a>`; drawSaved();
 }
 async function home() {
-  drawPersonal(false);
+  versePic(); drawPersonal(false);
   const v = await (await fetch('/api/daily?offset=' + off)).json();
   paint('d', v, off === 0 ? 'Verse of the day' : new Date(Date.now() + off * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
 }
 async function topic(name) { lastTopic = name; $('#tcard').hidden = false; paint('t', await (await fetch('/api/topic/' + name)).json(), name); }
-$('#home').addEventListener('click', e => {
-  const chip = e.target.closest('.chip'); if (chip) return topic(chip.textContent);
+for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
+  const chip = e.target.closest('button.chip'); if (chip) return topic(chip.textContent);
   const b = e.target.closest('button, .vt'); if (!b || !b.id) return;
   const k = b.id[0], act = b.id.slice(1), v = cur[k];
   if (act === 'v' || act === 'd') go(devoUrl(v.reference));
@@ -370,7 +634,8 @@ function refresh(box, msg) {
 document.addEventListener('click', e => {
   if (e.target.closest('#vl')) return listen([{ text: dv.verse.reference + '. ' + dv.verse.text, el: $('#devov') }]);
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const box = b.closest('.qb'), key = box.dataset.key, j = J.get(), ent = j[key], act = b.dataset.act;
+  const box = b.closest('.qb'); if (!box) return;      // trivia buttons use data-act too
+  const key = box.dataset.key, j = J.get(), ent = j[key], act = b.dataset.act;
   if (act === 'save') { addVersion(box.dataset.ref, box.dataset.qid, box.dataset.q, box.querySelector('textarea').value); refresh(box, 'Saved \u2713'); }
   else if (act === 'hist') {
     const h = box.querySelector('.hist'); h.hidden = !h.hidden;
@@ -399,14 +664,14 @@ document.addEventListener('keydown', e => {
 });
 let jFilter = null;
 function showJournal() {
-  drawProfile();
+  drawProfile(); drawHighlights();
   const j = J.get();
   let keys = Object.keys(j).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
   const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
   if (jFilter && !allTags.includes(jFilter)) jFilter = null;
   if (jFilter) keys = keys.filter(k => (j[k].tags || []).includes(jFilter));
   $('#jFilters').innerHTML = allTags.length
-    ? allTags.map(t => `<button class="chip" type="button" data-filter="${esc(t)}" style="${t === jFilter ? 'border-color:var(--accent)' : ''}">${esc(t)}</button>`).join('')
+    ? allTags.map(t => `<button class="chip" type="button" data-filter="${esc(t)}" aria-pressed="${t === jFilter}">${esc(t)}</button>`).join('')
       + (jFilter ? `<button class="chip" type="button" data-filter="">All</button>` : '')
     : '';
   $('#jl').innerHTML = keys.length ? keys.map(k => qBlock(j[k].ref, { id: k.split('|')[1], text: j[k].q }, true)).join('')
@@ -486,7 +751,7 @@ function drawDevo() {
   $('#dsteps').innerHTML = STEPS.map((s, i) => `<span class="${i === step ? 'on' : ''}">${i + 1}. ${s}</span>`).join('');
   let h = '';
   if (step === 0) h = `<div class="meta">Daily devotional</div><div class="vt" id="devov">\u201c${esc(v.text)}\u201d</div><a class="nav" href="${v.link}">${esc(v.reference)}</a>
-    <div class="row" style="margin:12px 0"><button id="vl" data-listen>\ud83d\udd0a Listen</button></div><div class="meta">In context</div>`
+    <div class="row" style="margin:12px 0"><button id="vl" data-listen>${LISTEN}</button></div><div class="meta">In context</div>`
     + dv.context.map(c => `<p class="ctx${c.verse === v.verse ? ' hl' : ''}"><sup>${c.verse}</sup>${esc(c.text)}</p>`).join('')
     + '<p class="meta">Read it slowly, twice. Let it be quiet for a moment before you move on.</p>';
   else if (step === 1) h = '<h3>Look closely</h3>' + ul(['Who is speaking, and who is being spoken to?', 'What does this say about God? About people?', 'Is there a promise to hold onto, a command to follow, or a truth to believe?', 'How does it read alongside the verses around it?'])
@@ -535,7 +800,7 @@ async function drawPersonal(refresh) {
   if (res.care) { box.innerHTML = `<div class="meta" style="margin-top:0">A note for you</div><p>${esc(res.message)}</p>${verseRow(v)}<button id="poff">Turn off</button>`; return; }
   box.innerHTML = `<div class="meta" style="margin-top:0">For you today</div><div>${tags(shownThemes().slice(0, 4))}</div><div class="vt" id="pv" style="cursor:pointer">\u201c${esc(v.text)}\u201d</div>
     <div><a class="nav" href="${v.link}">${esc(v.reference)}</a></div><p class="why">${esc(res.why)}</p>
-    <div class="row" style="margin-top:12px"><button class="primary" id="pd">Personal devotional \u2192</button><button id="ps" data-listen>\ud83d\udd0a Listen</button><button id="pre">Another</button><span style="flex:1"></span><button id="poff">Turn off</button></div>`;
+    <div class="row" style="margin-top:12px"><button class="primary" id="pd">Personal devotional \u2192</button><button id="ps" data-listen>${LISTEN}</button><button id="pre">Another</button><span style="flex:1"></span><button id="poff">Turn off</button></div>`;
 }
 function drawProfile() {
   const th = shownThemes();
@@ -558,6 +823,343 @@ $('#pro').addEventListener('click', async e => {
   else if (e.target.id === 'pup') { e.target.textContent = 'Updating\u2026'; try { await personalize(); } catch (err) {} drawProfile(); }
   else if (e.target.id === 'pfg') { forgetAll(); drawProfile(); }
 });
+
+/* ---------- highlights: tap a verse in the reader, pick a colour (kept in this browser) ---------- */
+const COLORS = ['yellow', 'green', 'blue', 'pink'];
+const H = { get() { try { return JSON.parse(localStorage.getItem('highlights') || '{}'); } catch (e) { return {}; } }, set(o) { lset('highlights', JSON.stringify(o)); } };
+const hlRef = (book, ch, v) => `${book} ${ch}:${v}`;
+function hlClass(book, ch, v) { const h = H.get()[hlRef(book, ch, v)]; return h && COLORS.includes(h.color) ? 'hc-' + h.color : ''; }
+function closeHlBar() { document.getElementById('hlbar')?.remove(); document.querySelectorAll('.reader p.picked').forEach(p => p.classList.remove('picked')); }
+$('#reader').addEventListener('click', e => {
+  const sw = e.target.closest('#hlbar [data-color]');
+  if (sw) {                                           // a colour (or "Remove") was chosen for the picked verse
+    const p = document.querySelector('.reader p.picked'); if (!p || !current) return;
+    const v = +p.dataset.v, ref = hlRef(current.book, current.chapter, v), all = H.get(), color = sw.dataset.color;
+    COLORS.forEach(c => p.classList.remove('hc-' + c));
+    if (color) { all[ref] = { color, text: current.verses.find(x => x.verse === v).text, link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
+    else delete all[ref];
+    H.set(all); closeHlBar(); return;
+  }
+  if (e.target.closest('#hlbar')) return;
+  const p = e.target.closest('p[data-v]');
+  if (!p || String(window.getSelection()).trim()) return;      // selecting text to copy is not a tap
+  const was = p.classList.contains('picked'); closeHlBar(); if (was) return;
+  p.classList.add('picked');
+  const mine = H.get()[hlRef(current.book, current.chapter, +p.dataset.v)];
+  const bar = document.createElement('div'); bar.id = 'hlbar';
+  bar.innerHTML = `<span class="meta" style="margin:0">Highlight ${esc(current.book)} ${current.chapter}:${p.dataset.v}</span>` +
+    COLORS.map(c => `<button type="button" class="sw hc-${c}${mine && mine.color === c ? ' on' : ''}" data-color="${c}" title="${c}" aria-label="Highlight ${c}"></button>`).join('') +
+    (mine ? '<button type="button" data-color="">Remove</button>' : '') +
+    `<a class="nav" href="${relUrl(`${current.book} ${current.chapter}:${p.dataset.v}`)}" style="color:var(--accent);font-weight:600;text-decoration:none;margin-left:auto">Related verses</a>`;
+  p.after(bar);
+});
+function drawHighlights() {
+  const all = H.get(), refs = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
+  $('#hlList').innerHTML = refs.length ? `<h2 class="h3">Your highlights</h2>` + refs.map(r =>
+    `<div class="verse"><span class="dot hc-${esc(all[r].color)} sw" style="width:12px;height:12px"></span><a class="ref nav" href="${esc(all[r].link)}">${esc(r)}</a>${esc(all[r].text)}
+     <a href="#" data-unhl="${esc(r)}" title="Remove highlight" style="color:var(--muted);text-decoration:none;margin-left:8px">\u00d7</a></div>`).join('') : '';
+}
+$('#hlList').addEventListener('click', e => {
+  const a = e.target.closest('[data-unhl]'); if (!a) return;
+  e.preventDefault(); const all = H.get(); delete all[a.dataset.unhl]; H.set(all); current = null; drawHighlights();
+});
+
+/* ---------- community: shared testimonies and prayer requests (stored on the server) ---------- */
+const CM = { kind: 'testimony', page: 1, pending: null };
+const CMT = { testimony: { title: 'Share a testimony', ph: 'What has God done in your life?', empty: 'No testimonies yet. Be the first to share one.' },
+              prayer: { title: 'Ask for prayer', ph: 'What would you like others to pray for?', empty: 'No prayer requests yet.' } };
+const sget = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const sset = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} };
+const prayedIds = () => jget('prayed', '[]');
+const ago = t => { const s = Date.now() / 1000 - t; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' hr ago' : s < 86400 * 7 ? Math.round(s / 86400) + ' d ago' : new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+async function api(url, opt = {}) {                  // JSON call; errors carry the server's own message
+  const res = await fetch(url, { ...opt, headers: { 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(typeof data.detail === 'string' ? data.detail : 'Something went wrong. Please try again.'); err.status = res.status; throw err; }
+  return data;
+}
+const adminCall = (url, method = 'GET') => api(url, { method, headers: { 'X-Admin-Key': sget('adminKey') } });
+function postCard(p, waiting) {
+  const done = prayedIds().includes(p.id);
+  return `<div class="post${waiting ? ' wait' : ''}" data-id="${p.id}"><div class="row"><b>${esc(p.name)}</b><span class="meta" style="margin:0">${ago(p.created_at)}${
+    waiting ? ' \u00b7 ' + (p.kind === 'prayer' ? 'Prayer request' : 'Testimony') : ''}</span></div>
+    <div class="body">${esc(p.body)}</div>${waiting && p.note ? `<div class="meta" style="margin:0 0 10px">Held because: ${esc(p.note)}</div>` : ''}
+    <div class="row">${!waiting && p.kind === 'prayer' ? `<button type="button" data-pray="${p.id}"${done ? ' disabled' : ''}>\ud83d\ude4f ${done ? 'Prayed' : 'I prayed'} <span>${p.prayed ? '\u00b7 ' + p.prayed : ''}</span></button>` : ''}
+    ${waiting ? `<button type="button" class="primary" data-approve="${p.id}">Approve</button>` : ''}${sget('adminKey') ? `<button type="button" data-del="${p.id}">Delete</button>` : ''}</div></div>`;
+}
+async function showCommunity() {
+  const k = new URLSearchParams(location.search).get('kind'); CM.kind = k === 'prayer' ? 'prayer' : 'testimony';
+  CM.page = +new URLSearchParams(location.search).get('page') || 1;
+  document.querySelectorAll('#cmKinds .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === CM.kind));
+  $('#cmTitle').textContent = CMT[CM.kind].title; $('#cmBody').placeholder = CMT[CM.kind].ph; countChars();
+  drawAdmin();
+  try {
+    const r = await api(`/api/community?kind=${CM.kind}&page=${CM.page}`);
+    $('#cmList').innerHTML = r.posts.length ? r.posts.map(p => postCard(p)).join('') : `<div class="empty">${CMT[CM.kind].empty}</div>`;
+    $('#cmPager').hidden = r.pages <= 1; $('#cmPage').textContent = `Page ${r.page} of ${r.pages}`;
+    $('#cmPrev').disabled = r.page <= 1; $('#cmNext').disabled = r.page >= r.pages;
+  } catch (err) { $('#cmList').innerHTML = `<div class="empty">Posts could not be loaded right now.</div>`; $('#cmPager').hidden = true; }
+}
+const cmUrl = (kind, page) => '/?tab=community' + (kind === 'prayer' ? '&kind=prayer' : '') + (page > 1 ? '&page=' + page : '');
+function countChars() { $('#cmCount').textContent = `${$('#cmBody').value.length} / 1200`; }
+$('#cmBody').addEventListener('input', countChars);
+$('#cmKinds').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { $('#cmMsg').innerHTML = ''; go(cmUrl(b.dataset.kind, 1)); } });
+$('#cmPrev').onclick = () => go(cmUrl(CM.kind, CM.page - 1)); $('#cmNext').onclick = () => go(cmUrl(CM.kind, CM.page + 1));
+$('#cmForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('#cmBody').value.trim(); if (!body) return;
+  $('#cmSend').disabled = true; $('#cmMsg').innerHTML = '<div class="note">Reviewing your post\u2026</div>';
+  try {
+    const r = await api('/api/community', { method: 'POST', body: JSON.stringify({ kind: CM.kind, name: $('#cmName').value, body }) });
+    $('#cmMsg').innerHTML = `<div class="note${r.status === 'denied' ? ' warn' : ''}">${esc(r.message)}</div>`;
+    if (r.status !== 'denied') { $('#cmBody').value = ''; countChars(); }     // a turned-back post stays in the box so it can be reworded
+    if (r.status === 'approved') { if (CM.page === 1) { $('#cmList').querySelector('.empty')?.remove(); $('#cmList').insertAdjacentHTML('afterbegin', postCard(r.post)); } else go(cmUrl(CM.kind, 1)); }
+    if (r.status === 'pending' && sget('adminKey')) drawAdmin();
+  } catch (err) { $('#cmMsg').innerHTML = `<div class="note warn">${esc(err.message)}</div>`; }
+  $('#cmSend').disabled = false;
+});
+$('#community').addEventListener('click', async e => {
+  const pray = e.target.closest('[data-pray]'), del = e.target.closest('[data-del]'), ok = e.target.closest('[data-approve]');
+  try {
+    if (pray) {
+      pray.disabled = true;
+      const r = await api(`/api/community/${pray.dataset.pray}/pray`, { method: 'POST' });
+      lset('prayed', JSON.stringify([...prayedIds(), +pray.dataset.pray].slice(-500)));
+      pray.innerHTML = `\ud83d\ude4f Prayed <span>\u00b7 ${r.prayed}</span>`;
+    } else if (del && confirm('Delete this post for everyone? This cannot be undone.')) {
+      await adminCall('/api/community/admin/' + del.dataset.del, 'DELETE'); del.closest('.post').remove();
+    } else if (ok) { await adminCall(`/api/community/admin/${ok.dataset.approve}/approve`, 'POST'); showCommunity(); }
+  } catch (err) { if (pray) pray.disabled = false; alert(err.message); }
+});
+async function drawAdmin(msg) {
+  const box = $('#cmAdmin');
+  if (!sget('adminKey')) { if (!box.dataset.open) box.innerHTML = ''; return; }
+  delete box.dataset.open;
+  try {
+    const waiting = await adminCall('/api/community/admin/pending');
+    box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row"><b>Admin</b><span class="meta" style="margin:0">${waiting.length} waiting for review</span><span style="flex:1"></span><button type="button" id="cmOut">Sign out</button></div>
+      <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>`;
+  } catch (err) { sset('adminKey', ''); adminForm(err.message); }
+}
+function adminForm(msg) {
+  const box = $('#cmAdmin'); box.dataset.open = '1';
+  box.innerHTML = `<form class="card" id="cmKeyForm" style="margin-bottom:14px"><div class="qt">Admin sign-in</div>
+    <div class="row" style="margin-top:8px"><input type="password" id="cmKey" placeholder="Admin key" autocomplete="off" style="flex:1;min-width:160px"><button class="primary">Open</button></div>
+    ${msg ? `<div class="warn">${esc(msg)}</div>` : ''}</form>`;
+}
+$('#cmAdminLink').onclick = e => { e.preventDefault(); if (sget('adminKey')) return; const box = $('#cmAdmin'); if (box.dataset.open) { delete box.dataset.open; box.innerHTML = ''; } else { adminForm(); $('#cmKey').focus(); } };
+$('#cmAdmin').addEventListener('submit', e => { if (e.target.id !== 'cmKeyForm') return; e.preventDefault(); sset('adminKey', $('#cmKey').value.trim()); showCommunity(); });
+$('#cmAdmin').addEventListener('click', e => { if (e.target.id === 'cmOut') { sset('adminKey', ''); showCommunity(); } });
+
+/* ---------- ask: previous questions with a version history of their answers (kept in this browser) ---------- */
+const ASKED_MAX = 40, ANSWERS_MAX = 5;                  // oldest questions and oldest answers drop off past these
+const A = { get() { try { return JSON.parse(localStorage.getItem('asked') || '{}'); } catch (e) { return {}; } }, set(o) { lset('asked', JSON.stringify(o)); } };
+const askKey = q => q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();      // "What is faith?" and "what is faith" are one question
+function saveAsked(q, r) {
+  const all = A.get(), key = askKey(q); if (!key) return;
+  const e = all[key] || { q, versions: [] }, last = e.versions[e.versions.length - 1];
+  const v = { answer: r.answer, quotes: r.quotes || {}, verses: (r.verses || []).map(x => ({ reference: x.reference, text: x.text, link: x.link })),
+              unverified: r.unverified || [], mode: r.mode, at: Date.now() };
+  if (last && last.answer === v.answer) last.at = v.at;                       // same answer again: no new version
+  else e.versions = [...e.versions, v].slice(-ANSWERS_MAX);
+  e.q = q; all[key] = e;
+  const keep = Object.keys(all).sort((a, b) => all[b].versions.at(-1).at - all[a].versions.at(-1).at).slice(0, ASKED_MAX);
+  A.set(Object.fromEntries(keep.map(k => [k, all[k]])));
+  drawAsked();
+}
+function drawAsked() {
+  const all = A.get(), keys = Object.keys(all).sort((a, b) => all[b].versions.at(-1).at - all[a].versions.at(-1).at);
+  const open = $('#askHist details')?.open;
+  $('#askHist').innerHTML = keys.length ? `<details style="margin-top:18px"${open ? ' open' : ''}><summary>Previous questions (${keys.length})</summary>
+    <div class="hint" style="margin:6px 0 10px">Saved in this browser only. Asking a question again keeps the earlier answers as versions.</div>${
+    keys.map(k => { const e = all[k], n = e.versions.length;
+      return `<div class="verse" style="font-family:inherit;display:flex;gap:10px;align-items:center"><a href="#" data-askq="${esc(k)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(e.q)}</b>
+        <div class="meta" style="margin:2px 0 0">${when(e.versions[n - 1].at)} \u00b7 ${n} answer${n === 1 ? '' : 's'}</div></a>
+        <a href="#" data-askdel="${esc(k)}" title="Delete this question" style="color:var(--muted);text-decoration:none;padding:4px 8px">\u00d7</a></div>`; }).join('')}
+    <button type="button" id="askClear" style="margin-top:6px">Clear all</button></details>` : '';
+}
+function savedHtml(key, i) {                           // one saved answer, with arrows to step through its versions
+  const e = A.get()[key]; if (!e) return '<span class="meta">This saved question was deleted.</span>';
+  const n = e.versions.length; i = Math.max(0, Math.min(i, n - 1)); const v = e.versions[i];
+  return `<div class="row meta" style="margin:0 0 8px;white-space:normal"><span>Saved answer \u00b7 ${n > 1 ? `Version ${i + 1} of ${n}${i === n - 1 ? ' (latest)' : ''} \u00b7 ` : ''}${when(v.at)}</span><span style="flex:1"></span>${
+    n > 1 ? `<button type="button" data-askv="${i - 1}" ${i === 0 ? 'disabled' : ''} title="Older answer">\u2190</button><button type="button" data-askv="${i + 1}" ${i === n - 1 ? 'disabled' : ''} title="Newer answer">\u2192</button>` : ''}
+    <button type="button" data-askagain>Ask again</button></div>` + answerHtml(v);
+}
+$('#askHist').addEventListener('click', async e => {
+  const q = e.target.closest('[data-askq]'), del = e.target.closest('[data-askdel]');
+  if (q) {
+    e.preventDefault(); const key = q.dataset.askq, ent = A.get()[key]; if (!ent) return;
+    if (!books.length) await loadBooks();
+    $('#chips').hidden = true; addMsg('user', esc(ent.q));
+    const d = addMsg('bot', savedHtml(key, ent.versions.length - 1)); d.dataset.key = key;
+  } else if (del) { e.preventDefault(); const all = A.get(); delete all[del.dataset.askdel]; A.set(all); drawAsked(); }
+  else if (e.target.id === 'askClear' && confirm('Delete all previous questions and their saved answers from this browser?')) { A.set({}); drawAsked(); }
+});
+$('#log').addEventListener('click', e => {
+  const box = e.target.closest('.msg[data-key]'); if (!box) return;
+  const ver = e.target.closest('[data-askv]');
+  if (ver) box.innerHTML = savedHtml(box.dataset.key, +ver.dataset.askv);
+  else if (e.target.closest('[data-askagain]')) { const ent = A.get()[box.dataset.key]; if (ent) { $('#msg').value = ent.q; $('#chatform').requestSubmit(); } }
+});
+
+/* ---------- related scripture: one starting verse with the passages that belong beside it ---------- */
+const relUrl = q => '/?tab=related&q=' + encodeURIComponent(q);
+let relShown = null;
+const relText = p => p.verses.map(v => (p.verses.length > 1 ? `<sup>${v.verse}</sup>` : '') + esc(v.text)).join(' ');
+$('#rlChips').innerHTML = ['Ask, and it shall be given you', 'Faith without works is dead', 'Love your enemies', 'Be still and know', 'John 3:16']
+  .map(t => `<button class="chip" type="button">${t}</button>`).join('');
+$('#rlChips').onclick = e => { if (e.target.classList.contains('chip')) go(relUrl(e.target.textContent)); };
+$('#rlForm').addEventListener('submit', e => { e.preventDefault(); const q = $('#rlQ').value.trim(); if (q.length > 1) { relShown = null; go(relUrl(q)); } });
+async function showRelated() {
+  const q = (new URLSearchParams(location.search).get('q') || '').trim();
+  if (!q) { relShown = null; $('#rlOut').innerHTML = ''; $('#rlChips').hidden = false; return; }
+  if (q === relShown) return;
+  relShown = q; $('#rlQ').value = q; $('#rlChips').hidden = true; $('#rlGo').disabled = true;
+  $('#rlOut').innerHTML = '<div class="empty">Gathering related passages\u2026</div>';
+  try {
+    const r = await api('/api/related', { method: 'POST', body: JSON.stringify({ query: q }) });
+    if (q !== relShown) return;                                   // a newer lookup has started
+    if (!r.start) { $('#rlOut').innerHTML = `<div class="empty">No verse matched \u201c${esc(q)}\u201d. Try a reference such as James 1:5, or a few words from the verse.</div>`; }
+    else {
+      const others = r.others.length ? `<div class="meta" style="margin:14px 0 6px">Or start from</div><div class="chips" style="margin-top:0">${
+        r.others.map(o => `<a class="chip nav" href="${relUrl(o.reference)}" style="background:var(--card)" title="${esc(o.verses[0].text)}">${esc(o.reference)}</a>`).join('')}</div>` : '';
+      const groups = r.groups.map(g => `<div class="post"><h3>${esc(g.title)}</h3>${g.note ? `<div class="meta" style="margin:0 0 10px">${esc(g.note)}</div>` : '<div style="height:6px"></div>'}${
+        g.passages.map(p => `<div class="verse"><a class="ref nav" href="${p.link}">${esc(p.reference)}</a>${relText(p)}<a class="more nav" href="${relUrl(p.reference)}" title="See what relates to this passage">Start here \u2192</a></div>`).join('')}</div>`).join('');
+      $('#rlOut').innerHTML = `<div class="card" style="margin-bottom:14px"><div class="meta" style="margin:0 0 6px">Starting verse</div>
+        <blockquote class="vq" style="margin:0">${relText(r.start)}<a class="nav" href="${r.start.link}" style="color:var(--accent);text-decoration:none">${esc(r.start.reference)}</a></blockquote>
+        ${r.summary ? `<p style="margin:14px 0 0">${esc(r.summary)}</p>` : ''}${others}</div>` +
+        (r.mode === 'no_results' ? '<div class="empty">No related passages were found for this verse.</div>' : '') +
+        (r.mode === 'list' ? '<div class="hint" style="margin:0 0 10px">AI grouping isn\u2019t available right now, so these are listed with the strongest links first.</div>' : '') + groups;
+    }
+  } catch (err) { if (q === relShown) { relShown = null; $('#rlOut').innerHTML = `<div class="empty">${esc(err.message)}</div>`; } }
+  $('#rlGo').disabled = false;
+}
+
+/* ---------- stories: postcards that open the Bible where each story begins ---------- */
+// Each picture is drawn in a 200 x 120 box from simple shapes; the a-... classes (see the CSS) make the parts move.
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const stars = (n, seed = 7) => many(n, i => `<circle class="a-tw" style="animation-delay:-${(i * 0.37) % 2.6}s" cx="${(i * 53 + seed * 17) % 196 + 2}" cy="${(i * 29 + seed * 11) % 62 + 4}" r="${i % 3 ? 1 : 1.6}" fill="#fff"/>`);
+const rain = (n, color = '#cfe3f5') => many(n, i => `<line class="a-rain" style="animation-delay:-${(i * 0.13) % 1}s" x1="${i * (200 / n) + 4}" y1="0" x2="${i * (200 / n)}" y2="12" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`);
+const waves = (y, color, cls = 'a-wave') => `<path class="${cls}" fill="${color}" d="M-40 ${y} q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-40z"/>`;
+const flame = (x, y, h, d = 0, c1 = '#f97316', c2 = '#fde047') => `<g class="a-flick" style="animation-delay:-${d}s"><path fill="${c1}" d="M${x} ${y} q-${h * .5} -${h * .45} 0 -${h} q${h * .5} ${h * .55} 0 ${h}z"/><path fill="${c2}" d="M${x} ${y} q-${h * .25} -${h * .3} 0 -${h * .6} q${h * .25} ${h * .3} 0 ${h * .6}z"/></g>`;
+const person = (x, y, c = '#3b2f2f', s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-15" r="3.6" fill="${c}"/><path d="M-4 0 L-2.6 -11 h5.2 L4 0z" fill="${c}"/></g>`;
+const ART = {
+  creation: `<rect width="200" height="120" fill="#0f1b3d"/>${stars(22, 3)}<g class="a-orbit"><circle cx="100" cy="14" r="9" fill="#fde047"/><circle cx="100" cy="108" r="5" fill="#e5e7eb"/></g>
+    <circle cx="100" cy="60" r="24" fill="#2f7fd1"/><path fill="#4ade80" d="M84 50 q8 -10 18 -4 q-2 8 -10 9 q-6 6 -8 -5z M104 66 q10 -4 14 4 q-4 10 -12 8z"/><circle class="a-pulse" cx="100" cy="60" r="28" fill="none" stroke="#93c5fd" stroke-width="1.5"/>`,
+  garden: `<rect width="200" height="120" fill="#bfe8c4"/><circle class="a-pulse" cx="168" cy="24" r="13" fill="#fef08a"/><ellipse cx="100" cy="118" rx="130" ry="24" fill="#5fae64"/>
+    <rect x="92" y="62" width="16" height="44" rx="4" fill="#7a4b22"/><circle cx="100" cy="46" r="30" fill="#2f8f46"/><circle cx="76" cy="56" r="17" fill="#37a352"/><circle cx="124" cy="56" r="17" fill="#37a352"/>
+    ${[[84, 44, 0], [112, 36, 1.1], [100, 60, 2], [122, 58, .5], [78, 60, 1.6]].map(([x, y, d]) => `<circle class="a-float" style="animation-delay:-${d}s" cx="${x}" cy="${y}" r="4.2" fill="#dc2626"/>`).join('')}
+    <path class="a-sway" fill="none" stroke="#a3b310" stroke-width="4" stroke-linecap="round" d="M104 104 q-14 -8 -2 -16 q12 -8 0 -16 q-10 -7 2 -13"/><circle cx="104" cy="58" r="1.2" fill="#111"/>`,
+  ark: `<rect width="200" height="120" fill="#5d7388"/><path class="a-pulse" fill="none" stroke-width="3" d="M40 70 A60 60 0 0 1 160 70" stroke="#fca5a5"/><path class="a-pulse" fill="none" stroke-width="3" d="M46 70 A54 54 0 0 1 154 70" stroke="#fde68a"/><path class="a-pulse" fill="none" stroke-width="3" d="M52 70 A48 48 0 0 1 148 70" stroke="#93c5fd"/>
+    ${rain(16)}<g class="a-bob"><path fill="#7a4b22" d="M62 72 h76 l-10 18 h-56z"/><rect x="80" y="56" width="40" height="16" fill="#9a6a3a"/><path fill="#5b3716" d="M76 56 l24 -10 l24 10z"/><rect x="96" y="61" width="8" height="8" fill="#fde68a"/></g>${waves(88, '#2c5d8a')}${waves(98, '#1f4b74', 'a-wave2')}`,
+  tower: `<rect width="200" height="120" fill="#f3d9a4"/><g class="a-drift"><ellipse cx="20" cy="22" rx="18" ry="7" fill="#fff" opacity=".8"/></g><g class="a-drift" style="animation-delay:-7s"><ellipse cx="10" cy="40" rx="14" ry="5" fill="#fff" opacity=".7"/></g>
+    <rect y="104" width="200" height="16" fill="#c99b5a"/>${[[60, 88, 80], [68, 72, 64], [76, 56, 48], [84, 40, 32], [91, 24, 18]].map(([x, y, w], i) => `<g class="a-pop" style="animation-delay:${i * 0.5}s;transform-origin:50% 100%"><rect x="${x}" y="${y}" width="${w}" height="16" fill="${i % 2 ? '#b0703a' : '#9a5f2e'}"/>${many(Math.floor(w / 16), k => `<rect x="${x + 5 + k * 16}" y="${y + 5}" width="5" height="8" fill="#5b3716"/>`)}</g>`).join('')}`,
+  stars: `<rect width="200" height="120" fill="#111a3a"/>${stars(38, 5)}<circle class="a-shoot" cx="170" cy="16" r="2" fill="#fff"/><path fill="#1c2a1f" d="M0 120 V96 q50 -22 100 -6 q50 14 100 -8 V120z"/>${person(58, 100, '#0b1220', 1.2)}`,
+  coat: `<rect width="200" height="120" fill="#f6e3c5"/><circle class="a-pulse" cx="100" cy="62" r="50" fill="#fff6dc"/><g class="a-float">
+    ${['#dc2626', '#f97316', '#facc15', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7'].map((c, i) => `<path class="a-tw" style="animation-delay:-${i * 0.35}s;animation-duration:2.4s" fill="${c}" d="M${72 + i * 8} 30 h8 v66 h-8z"/>`).join('')}
+    <path fill="#f6e3c5" d="M60 20 h80 v10 h-12 l-6 8 h-44 l-6 -8 h-12z M60 100 h80 v8 h-80z"/><path fill="none" stroke="#7a4b22" stroke-width="2" d="M72 30 h56 v66 h-56z"/>
+    <path fill="#f97316" stroke="#7a4b22" stroke-width="2" d="M72 32 l-22 26 l10 8 l12 -12z"/><path fill="#6366f1" stroke="#7a4b22" stroke-width="2" d="M128 32 l22 26 l-10 8 l-12 -12z"/><path fill="#f6e3c5" stroke="#7a4b22" stroke-width="2" d="M90 30 q10 12 20 0z"/></g>`,
+  bush: `<rect width="200" height="120" fill="#4a2f52"/><path fill="#6b4a3a" d="M0 120 V84 q40 -30 90 -10 q50 -22 110 -4 V120z"/><rect y="100" width="200" height="20" fill="#c9965a"/><circle class="a-pulse" cx="100" cy="70" r="42" fill="#fdba74" opacity=".5"/>
+    ${flame(84, 92, 34, .2)}${flame(100, 90, 50, 0)}${flame(116, 92, 36, .5)}${flame(92, 94, 24, .7, '#ef4444')}${flame(109, 94, 26, .35, '#ef4444')}
+    <circle cx="86" cy="94" r="11" fill="#2f7a3d"/><circle cx="100" cy="90" r="13" fill="#37913f"/><circle cx="115" cy="94" r="11" fill="#2f7a3d"/><rect x="97" y="98" width="6" height="10" fill="#5b3716"/>`,
+  sea: `<rect width="200" height="120" fill="#f4c98a"/><circle cx="100" cy="26" r="16" fill="#fff3c4"/><path fill="#e3b877" d="M84 120 L96 52 h8 L116 120z"/>
+    <g class="a-partL"><path fill="#1d6fa5" d="M-40 44 q30 -10 60 -2 q40 6 80 -2 V120 H-40z"/><path fill="none" stroke="#bfe3f7" stroke-width="2" d="M-36 52 q30 -8 60 0 q36 6 72 -2"/></g>
+    <g class="a-partR"><path fill="#1d6fa5" d="M240 44 q-30 -10 -60 -2 q-40 6 -80 -2 V120 H240z"/><path fill="none" stroke="#bfe3f7" stroke-width="2" d="M236 52 q-30 -8 -60 0 q-36 6 -72 -2"/></g>`,
+  tablets: `<rect width="200" height="120" fill="#2b2140"/><path fill="#4a3b63" d="M0 120 L70 34 L104 70 L132 46 L200 120z"/><polyline class="a-flash" fill="none" stroke="#fde047" stroke-width="3" points="150,0 138,26 150,26 136,52"/><polyline class="a-flash" style="animation-delay:-1.7s" fill="none" stroke="#fde047" stroke-width="2.5" points="40,0 50,20 40,20 52,40"/>
+    <circle class="a-pulse" cx="100" cy="76" r="36" fill="#fde68a" opacity=".35"/>${[[70, 0], [102, 0]].map(([x]) => `<path fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" d="M${x} 104 V62 a14 14 0 0 1 28 0 V104z"/>${many(5, i => `<line x1="${x + 6}" x2="${x + 22}" y1="${66 + i * 7}" y2="${66 + i * 7}" stroke="#64748b" stroke-width="1.6"/>`)}`).join('')}`,
+  walls: `<rect width="200" height="120" fill="#f7d08a"/><circle cx="34" cy="26" r="13" fill="#fff3c4"/><rect y="104" width="200" height="16" fill="#c99b5a"/>
+    <g class="a-shake">${many(4, r => many(8, c => `<rect ${r === 0 ? `class="a-fall" style="animation-delay:${c * 0.06}s"` : ''} x="${36 + c * 16 + (r % 2 ? 0 : 0)}" y="${44 + r * 15}" width="15" height="14" fill="${(r + c) % 2 ? '#b0703a' : '#9a5f2e'}"/>`))}</g>
+    ${many(4, i => `<circle class="a-bub" style="animation-delay:-${i}s" cx="${14 + i * 5}" cy="${98 - i * 3}" r="2.4" fill="#7a4b22"/>`)}<path fill="#d4a017" d="M6 100 l14 -4 v8z"/>`,
+  sling: `<rect width="200" height="120" fill="#cfe8f7"/><ellipse cx="100" cy="124" rx="140" ry="30" fill="#8fbf6a"/>${person(46, 104, '#7a4b22', 1.1)}<path fill="none" stroke="#3b2f2f" stroke-width="1.4" d="M50 92 q6 -8 10 -2"/>
+    <g transform="translate(150 106) scale(2.6)"><circle cx="0" cy="-15" r="3.6" fill="#374151"/><path d="M-5 0 L-3.4 -11 h6.8 L5 0z" fill="#374151"/></g><line x1="166" y1="106" x2="166" y2="40" stroke="#374151" stroke-width="2.4"/><path fill="#9ca3af" d="M166 34 l-4 10 h8z"/>
+    <circle class="a-stone" cx="56" cy="88" r="3" fill="#57534e"/>`,
+  lions: `<rect width="200" height="120" fill="#1b1410"/><path fill="#fde68a" opacity=".22" class="a-pulse" d="M88 0 h24 l22 120 h-68z"/>${person(100, 104, '#e7d7b5', 1.1)}
+    ${[[30, 70], [58, 40], [150, 46], [172, 78], [132, 92], [26, 100]].map(([x, y], i) => `<g class="a-blink" style="animation-delay:-${i * 0.7}s"><ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.2" fill="#fbbf24"/><ellipse cx="${x + 11}" cy="${y}" rx="3.4" ry="2.2" fill="#fbbf24"/><circle cx="${x}" cy="${y}" r="1" fill="#111"/><circle cx="${x + 11}" cy="${y}" r="1" fill="#111"/></g>`).join('')}`,
+  fish: `<rect width="200" height="120" fill="#0b3b63"/>${waves(10, '#11578c')}<g class="a-swim"><path fill="#4b86b4" d="M52 66 q44 -40 92 0 q-48 40 -92 0z"/><path fill="#3a6f99" d="M144 66 l24 -18 v36z"/><path fill="#dbeafe" d="M62 70 q30 18 60 4 q-30 26 -60 -4z"/><circle cx="72" cy="60" r="3.4" fill="#fff"/><circle cx="71" cy="60" r="1.5" fill="#111"/></g>
+    ${many(6, i => `<circle class="a-bub" style="animation-delay:-${i * 0.7}s" cx="${40 + (i * 13) % 30}" cy="${88 - (i * 7) % 18}" r="${2 + i % 2}" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>`)}`,
+  manger: `<rect width="200" height="120" fill="#0f1b3d"/>${stars(18, 9)}<g class="a-pulse"><path fill="#fde047" d="M100 2 l4 14 l14 4 l-14 4 l-4 14 l-4 -14 l-14 -4 l14 -4z"/></g><path class="a-tw" fill="#fde047" opacity=".5" d="M97 30 h6 l8 44 h-22z"/>
+    <path fill="#22301f" d="M0 120 V100 q100 -16 200 0 V120z"/><path fill="#5b3716" d="M58 74 L100 50 L142 74z"/><rect x="66" y="74" width="5" height="34" fill="#7a4b22"/><rect x="129" y="74" width="5" height="34" fill="#7a4b22"/>
+    <circle class="a-pulse" cx="100" cy="96" r="13" fill="#fde68a" opacity=".7"/><path fill="#9a6a3a" d="M86 96 h28 l-5 10 h-18z"/><ellipse cx="100" cy="95" rx="9" ry="3.4" fill="#fff7d6"/>`,
+  storm: `<rect width="200" height="120" fill="#1f2937"/><ellipse cx="60" cy="18" rx="46" ry="14" fill="#374151"/><ellipse cx="140" cy="24" rx="52" ry="15" fill="#3f4a5a"/><polyline class="a-flash" fill="none" stroke="#fde047" stroke-width="3" points="128,30 116,54 128,54 112,80"/>
+    ${rain(18, '#9fb3c8')}<g class="a-rock"><path fill="#7a4b22" d="M68 78 h64 l-10 14 h-44z"/><line x1="100" y1="78" x2="100" y2="40" stroke="#5b3716" stroke-width="2.4"/><path fill="#f3f4f6" d="M102 44 l22 30 h-22z"/></g>${waves(90, '#1e4a6b', 'a-wave2')}${waves(100, '#163a55')}`,
+  loaves: `<rect width="200" height="120" fill="#f5e3bd"/><ellipse cx="100" cy="112" rx="120" ry="20" fill="#a9c77c"/><path fill="#a8703a" d="M52 76 h96 l-12 32 h-72z"/><path fill="none" stroke="#7a4b22" stroke-width="2" d="M56 84 h88 M60 94 h80"/>
+    ${[[72, 70], [100, 64], [128, 70], [86, 56], [114, 56]].map(([x, y], i) => `<g class="a-pop" style="animation-delay:${i * 0.45}s"><ellipse cx="${x}" cy="${y}" rx="13" ry="8" fill="#d9a05b"/><path fill="none" stroke="#a8703a" stroke-width="1.4" d="M${x - 6} ${y - 3} l3 5 M${x} ${y - 4} l3 6"/></g>`).join('')}
+    ${[[40, 44], [160, 44]].map(([x, y], i) => `<g class="a-pop" style="animation-delay:${2.4 + i * 0.45}s"><path fill="#6ea8c9" d="M${x - 12} ${y} q12 -10 24 0 q-12 10 -24 0z M${x + 12} ${y} l8 -6 v12z"/><circle cx="${x - 6}" cy="${y - 1}" r="1.2" fill="#111"/></g>`).join('')}`,
+  water: `<rect width="200" height="120" fill="#10233f"/>${stars(12, 2)}<circle cx="160" cy="22" r="12" fill="#f1f5f9"/><rect y="70" width="200" height="50" fill="#16466e"/><path fill="#f1f5f9" opacity=".25" d="M150 70 h20 l14 50 h-48z"/>
+    ${[[60, 104, 0], [84, 96, 1], [106, 100, 2], [126, 92, 3]].map(([x, y, d]) => `<ellipse class="a-ripple" style="animation-delay:-${4 - d}s" cx="${x}" cy="${y}" rx="14" ry="4" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>`).join('')}<g class="a-float">${person(112, 88, '#f8fafc', 1.2)}</g>`,
+  tomb: `<rect width="200" height="120" fill="#fbcf8f"/><rect width="200" height="56" fill="#f9a96b"/><circle class="a-pulse" cx="40" cy="62" r="24" fill="#fff3c4"/><path fill="#8a8f7a" d="M0 120 V74 q60 -40 130 -22 q40 10 70 30 V120z"/>
+    <circle cx="112" cy="88" r="22" fill="#1c1917"/><circle class="a-pulse" cx="112" cy="88" r="16" fill="#fde68a" opacity=".75"/><g class="a-roll"><circle cx="112" cy="90" r="22" fill="#a8a29e"/><path fill="none" stroke="#78716c" stroke-width="2" d="M100 82 q10 6 4 16 M118 78 q8 8 2 18"/></g>`,
+  sower: `<rect width="200" height="120" fill="#cfe8f7"/><circle class="a-pulse" cx="166" cy="24" r="14" fill="#fde047"/><rect y="92" width="200" height="28" fill="#6b4423"/><path fill="none" stroke="#573519" stroke-width="2" d="M0 100 h200 M0 110 h200"/>
+    ${many(7, i => `<circle class="a-drop" style="animation-delay:-${(i * 0.45) % 3}s" cx="${22 + i * 26}" cy="92" r="2" fill="#a16207"/>`)}
+    ${many(6, i => `<g class="a-grow" style="animation-delay:${i * 0.35}s"><path fill="none" stroke="#2f8f46" stroke-width="2.4" stroke-linecap="round" d="M${30 + i * 28} 94 v-${16 + (i % 3) * 7}"/><path fill="#3fae57" d="M${30 + i * 28} ${84 - (i % 3) * 4} q9 -7 12 2 q-8 4 -12 -2z M${30 + i * 28} ${88 - (i % 3) * 4} q-9 -7 -12 2 q8 4 12 -2z"/></g>`)}`,
+  road: `<rect width="200" height="120" fill="#f8dfae"/><circle cx="160" cy="26" r="15" fill="#fbbf24"/><path fill="#c9a36a" d="M0 120 V80 q50 -26 110 -8 q50 12 90 -10 V120z"/><path fill="#8d7355" d="M70 120 q10 -40 50 -46 q30 -4 34 -18 h10 q0 22 -36 28 q-30 6 -30 36z"/>
+    <path class="a-dash" fill="none" stroke="#f8dfae" stroke-width="2" stroke-dasharray="8 8" d="M84 120 q8 -34 44 -40 q28 -5 31 -22"/>${person(52, 100, '#7c2d12', 1.15)}<path fill="#57534e" d="M60 100 h24 v-5 h-24z"/><circle cx="87" cy="96" r="3.4" fill="#57534e"/>
+    <path class="a-pulse" fill="#ef4444" d="M62 70 q-7 -9 0 -13 q4 -2 6 3 q2 -5 6 -3 q7 4 0 13 l-6 6z"/>`,
+  sheep: `<rect width="200" height="120" fill="#bfe3f7"/><g class="a-drift"><ellipse cx="20" cy="20" rx="18" ry="6" fill="#fff"/></g><path fill="#79b45c" d="M0 120 V80 q50 -30 100 -6 q50 22 100 -10 V120z"/>
+    ${[[130, 86], [150, 94], [166, 82], [144, 76], [176, 98]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="6" fill="#fff"/><circle cx="${x - 9}" cy="${y - 2}" r="3.4" fill="#44403c"/>`).join('')}
+    <g class="a-hop"><ellipse cx="40" cy="96" rx="11" ry="7.5" fill="#fff"/><circle cx="29" cy="93" r="4.2" fill="#44403c"/><path stroke="#44403c" stroke-width="2" d="M36 102 v6 M45 102 v6"/></g>
+    ${person(84, 100, '#7c2d12', 1.2)}<path fill="none" stroke="#7a4b22" stroke-width="2" stroke-linecap="round" d="M92 102 V74 q0 -6 6 -6"/>`,
+  home: `<rect width="200" height="120" fill="#f7a66b"/><rect width="200" height="50" fill="#f9c58a"/><circle cx="46" cy="50" r="18" fill="#fff0c2"/><path fill="#7fa659" d="M0 120 V78 q60 -18 120 -4 q40 -18 80 -22 V120z"/>
+    <path fill="none" stroke="#e8d3a6" stroke-width="6" stroke-linecap="round" d="M4 110 q60 -14 100 -10 q30 2 46 -20"/><rect x="146" y="52" width="34" height="28" fill="#9a5f2e"/><path fill="#5b3716" d="M140 54 l23 -18 l23 18z"/><rect class="a-pulse" x="158" y="62" width="10" height="12" fill="#fde047"/>
+    ${person(142, 86, '#3b2f2f', 1)}<g class="a-walk">${person(14, 106, '#3b2f2f', 1)}</g>`,
+  coins: `<rect width="200" height="120" fill="#27412f"/><rect y="98" width="200" height="22" fill="#5b3716"/>
+    ${[[50, 5], [100, 2], [150, 1]].map(([x, n], s) => many(n, i => `<g class="a-pop" style="animation-delay:${s * 0.9 + i * 0.3}s"><ellipse cx="${x}" cy="${96 - i * 9}" rx="20" ry="6.5" fill="#b7791f"/><ellipse cx="${x}" cy="${93 - i * 9}" rx="20" ry="6.5" fill="#f6c343"/><ellipse cx="${x}" cy="${93 - i * 9}" rx="12" ry="3.4" fill="none" stroke="#b7791f" stroke-width="1.2"/></g>`)).join('')}
+    ${[[30, 30], [74, 20], [120, 46], [170, 60], [140, 22]].map(([x, y], i) => `<path class="a-tw" style="animation-delay:-${i * 0.5}s" fill="#fde68a" d="M${x} ${y - 5} l1.6 3.4 l3.4 1.6 l-3.4 1.6 l-1.6 3.4 l-1.6 -3.4 l-3.4 -1.6 l3.4 -1.6z"/>`).join('')}`,
+  flames: `<rect width="200" height="120" fill="#1e1b4b"/><path class="a-dash" fill="none" stroke="#a5b4fc" stroke-width="1.6" stroke-dasharray="10 6" opacity=".7" d="M0 20 q50 -12 100 0 t100 0 M0 38 q50 12 100 0 t100 0"/>
+    ${many(6, i => `<g class="a-float" style="animation-delay:-${i * 0.6}s">${flame(30 + i * 28, 78, 22, i * 0.15)}</g><circle cx="${30 + i * 28}" cy="92" r="8" fill="#c7a17a"/><path fill="#4338ca" d="M${18 + i * 28} 120 q12 -26 24 0z"/>`)}`,
+  light: `<rect width="200" height="120" fill="#3b2a55"/><path fill="#6d4f3a" d="M0 120 V84 q100 -18 200 0 V120z"/><path fill="#8d7355" d="M60 120 L92 80 h16 L140 120z"/><path class="a-dash" fill="none" stroke="#e8d3a6" stroke-width="2" stroke-dasharray="8 8" d="M100 120 V82"/>
+    <path class="a-pulse" fill="#fff7c2" opacity=".85" d="M90 0 h20 l34 104 h-88z"/><path class="a-flash" fill="#fff" d="M94 0 h12 l20 104 h-52z"/><g transform="rotate(72 100 100)">${person(100, 104, '#1c1917', 1.1)}</g>`,
+};
+let STORIES = null, stShelf = 'All';
+async function showStories() {
+  if (!STORIES) { try { STORIES = await api('/api/stories'); } catch (err) { $('#stGrid').innerHTML = '<div class="empty">Stories could not be loaded right now.</div>'; return; } }
+  $('#stShelves').innerHTML = ['All', ...STORIES.shelves].map(n => `<button class="chip" type="button" data-shelf="${esc(n)}" aria-pressed="${n === stShelf}">${esc(n)}</button>`).join('');
+  $('#stGrid').innerHTML = STORIES.stories.filter(t => stShelf === 'All' || t.shelf === stShelf).map(storyCard).join('');
+}
+const storyCard = t =>
+    `<a class="story nav" href="${t.link}" title="Opens ${esc(t.passage)}"><div class="art"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[t.art] || ''}</svg></div>
+     <div class="st"><b>${esc(t.title)}</b><span class="where">${esc(t.passage)}</span><p>${esc(t.blurb)}</p></div></a>`;
+$('#stShelves').onclick = e => { const b = e.target.closest('[data-shelf]'); if (b) { stShelf = b.dataset.shelf; showStories(); } };
+
+/* ---------- layout: the menu, the header search, the front page and the verse page ---------- */
+function menu(open) { $('#menu').hidden = !open; document.querySelectorAll('[data-more]').forEach(b => b.setAttribute('aria-expanded', open)); }
+function settings(open) { $('#rset').hidden = !open; $('#rsetBtn').setAttribute('aria-expanded', open); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-more]')) menu($('#menu').hidden); else if (!e.target.closest('#menu') || e.target.closest('a')) menu(false);
+  if (e.target.closest('#rsetBtn')) settings($('#rset').hidden); else if (!e.target.closest('#rset')) settings(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu(false); settings(false); } });
+$('#hs').addEventListener('submit', e => { e.preventDefault(); const q = $('#hq').value.trim(); if (q) { $('#hq').value = ''; $('#hq').blur(); go('/?tab=search&q=' + encodeURIComponent(q)); } });
+$('#hask').addEventListener('submit', e => { e.preventDefault(); const q = $('#haskq').value.trim(); go('/?tab=ask'); if (q) { $('#haskq').value = ''; $('#msg').value = q; $('#chatform').requestSubmit(); } });
+const lastRead = () => { const m = ls('lastRead', '').match(/^(.+) (\d+)$/); return m ? { book: m[1], chapter: +m[2] } : null; };
+function drawStart() {                                  // "Bible" and "Start reading" open where this reader left off
+  const l = lastRead(), url = l ? readUrl(l.book, l.chapter) : '/read/Genesis/1';
+  document.querySelectorAll('[data-start], a[data-tab=read]').forEach(a => a.setAttribute('href', url));
+  $('[data-start]').textContent = l ? `Continue ${l.book} ${l.chapter}` : 'Start reading';
+}
+$('#hlisten').onclick = $('#hlisten2').onclick = () => { contFlag = true; go($('[data-start]').getAttribute('href')); };
+$('#tlinks').innerHTML = ['Love', 'Healing', 'Anger', 'Life', 'Faith', 'Friend', 'Death', 'Family', 'Marriage', 'Thanks', 'Mercy', 'Joy'].map(t => `<a class="chip nav" href="/?tab=search&q=${t}">${t}</a>`).join('');
+const VPICS = [['creation', 8], ['creation', 2], ['nativity', 7], ['creation', 3], ['noah', 3], ['creation', 4], ['creation', 0]];   // the picture behind the verse changes with the day
+function versePic() { const d = Math.floor(Date.now() / 864e5) + off, [id, pg] = VPICS[((d % 7) + 7) % 7]; $('#dpic').innerHTML = PBK.scene(id, pg); }
+async function drawHome() {
+  if (!$('#heroPic').children.length) {
+    $('#heroPic').innerHTML = PBK.scene('noah', 5);
+    $('#hBooks').innerHTML = PB_STORIES.slice(0, 3).map(s => `<a class="nav" href="/?tab=picture&book=${s.id}"><div class="pic">${PBK.scene(s.id, s.cover)}</div><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></a>`).join('');
+  }
+  if ($('#hStories').children.length) return;
+  try { STORIES = STORIES || await api('/api/stories'); } catch (err) { return; }
+  const pick = ['The Birth of Jesus', 'Adam and Eve', "Noah's Ark", 'David and Goliath', 'The Prodigal Son', 'The Good Samaritan'];
+  $('#hStories').innerHTML = pick.map(n => STORIES.stories.find(s => s.title === n)).filter(Boolean).map(storyCard).join('');
+}
+async function drawWeek() {
+  if ($('#vWeek').children.length) return;
+  const days = await Promise.all([1, 2, 3, 4, 5, 6].map(async n => ({ n, v: await (await fetch('/api/daily?offset=-' + n)).json() })));
+  $('#vWeek').innerHTML = days.map(({ n, v }) => `<a class="nav" href="${devoUrl(v.reference)}"><small>${n === 1 ? 'Yesterday' : new Date(Date.now() - n * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small><q>${esc(v.text)}</q><b>${esc(v.reference)}</b></a>`).join('');
+}
+function readingLook() { document.documentElement.style.setProperty('--rs', ls('rsize', '20') + 'px'); $('#lines').checked = ls('rflow', '') !== '1'; $('#reader').classList.toggle('flow', ls('rflow', '') === '1'); }
+$('#rset').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) { lset('rsize', Math.max(16, Math.min(32, +ls('rsize', '20') + +b.dataset.size))); readingLook(); } });
+$('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); readingLook(); };
+readingLook(); drawStart(); labels();
 
 route();
 </script>

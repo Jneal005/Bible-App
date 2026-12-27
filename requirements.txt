@@ -7,3 +7,5 @@ pytest>=8
 opentelemetry-api<1.46
 openai
 ollama
+# only used when DATABASE_URL is set (shared posts in Postgres, e.g. Supabase)
+psycopg[binary]>=3.1

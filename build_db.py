@@ -1,4 +1,5 @@
 """Step 1: load the KJV into SQLite and build a full-text search index.
+Step 2: load cross-references (which verses point to which) for the Script Relate tab.
 
 Run:  python build_db.py
 Makes: data/bible.db
@@ -13,6 +14,14 @@ DATA = Path(__file__).parent / "data"
 SOURCE = DATA / "en_kjv.json"
 DB_PATH = DATA / "bible.db"
 SOURCE_URL = "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json"
+
+# Cross-references from OpenBible.info (CC-BY). Each line: a verse, a verse or range it relates to, and votes
+# from readers on how helpful the link is, e.g.  "Matt.7.7 <tab> Jas.1.5-Jas.1.6 <tab> 64".
+XREF_SOURCE = DATA / "cross_references.txt"
+XREF_URL = "https://raw.githubusercontent.com/scrollmapper/bible_databases/master/sources/extras/cross_references.txt"
+OSIS = """Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer
+Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt Mark Luke John Acts Rom 1Cor 2Cor Gal Eph
+Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1John 2John 3John Jude Rev""".split()   # books 1..66
 
 
 def clean(text: str) -> str:
@@ -84,8 +93,50 @@ def build():
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('optimize')")
 
     con.commit()
-    con.close()
     print(f"Built {DB_PATH.name}: {len(books)} books, {verse_count} verses")
+    build_xrefs(con)
+    con.close()
+
+
+def build_xrefs(con):
+    """Store each link as verse ids: from one verse to a verse (or a short range, to_id..to_end).
+    If the file can't be downloaded the app still works: the Script Relate tab falls back to word matching."""
+    try:
+        if not XREF_SOURCE.exists():
+            print("Downloading cross-references...")
+            urllib.request.urlretrieve(XREF_URL, XREF_SOURCE)
+        lines = XREF_SOURCE.read_text(encoding="utf-8").splitlines()[1:]
+    except Exception as e:
+        print(f"Skipping cross-references ({type(e).__name__}: {e})")
+        return
+    ids = {(b, c, v): i for i, b, c, v in con.execute("SELECT id, book_id, chapter, verse FROM verses")}
+    book_no = {code: n for n, code in enumerate(OSIS, start=1)}
+
+    def verse_id(osis: str):
+        book, ch, v = osis.split(".")
+        return ids.get((book_no.get(book), int(ch), int(v)))
+
+    rows = {}
+    for line in lines:
+        parts = line.split("\t")
+        if len(parts) < 3 or int(parts[2]) <= 0:          # readers voted this link unhelpful
+            continue
+        start, _, end = parts[1].partition("-")
+        a, b, c = verse_id(parts[0]), verse_id(start), verse_id(end or start)
+        if a and b and c and a != b and 0 <= c - b <= 5:  # skip links our KJV numbering lacks, and long ranges
+            rows[(a, b)] = (a, b, c, int(parts[2]))
+    con.executescript("""
+        DROP TABLE IF EXISTS xrefs;
+        CREATE TABLE xrefs (
+            from_id INTEGER NOT NULL,      -- verses.id of the verse you start from
+            to_id   INTEGER NOT NULL,      -- first related verse
+            to_end  INTEGER NOT NULL,      -- last related verse (same as to_id for a single verse)
+            votes   INTEGER NOT NULL,      -- higher = more readers found the link helpful
+            PRIMARY KEY (from_id, to_id)
+        ) WITHOUT ROWID;""")
+    con.executemany("INSERT INTO xrefs VALUES (?, ?, ?, ?)", rows.values())
+    con.commit()
+    print(f"Loaded {len(rows)} cross-references")
 
 
 if __name__ == "__main__":
