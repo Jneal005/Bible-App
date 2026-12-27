@@ -697,4 +697,184 @@ def test_page_assets_load_from_any_address(page):
     import re
     html = client.get(page).text
     assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', html)
-    assert len(assets) == 4 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+    assert len(assets) == 5 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+
+
+# ---- accounts ----
+class FakeNeonAuth:
+    """Stands in for the hosted sign-in service: one mailbox, one Google account."""
+    def __init__(self):
+        self.codes, self.calls, self.down, self.verified = {}, [], False, True
+
+    def user(self, email):
+        return {"id": "id-" + email, "email": email, "name": "", "emailVerified": self.verified}
+
+    def __call__(self, method, url, headers, timeout, json=None, params=None):
+        import httpx
+        path = url.split("/auth/")[1]
+        self.calls.append((path, headers))
+        if self.down:
+            raise httpx.ConnectError("no route")
+        if path == "email-otp/send-verification-otp":
+            self.codes[json["email"]] = "123456"
+            return httpx.Response(200, json={"success": True})
+        if path == "sign-in/email-otp":
+            if self.codes.get(json["email"]) != json["otp"]:
+                return httpx.Response(400, json={"code": "INVALID_OTP", "message": "Invalid OTP"})
+            return httpx.Response(200, json={"token": "t", "user": self.user(json["email"])})
+        if path == "sign-in/social":
+            return httpx.Response(200, json={"url": "https://accounts.google.com/x", "redirect": True},
+                                  headers=[("set-cookie", "__Secure-neon-auth.session_challange=abc%3D; Path=/; Secure; HttpOnly"),
+                                           ("set-cookie", "other=1; Path=/")])
+        if path == "get-session":
+            ok = headers.get("Cookie") == "__Secure-neon-auth.session_challange=abc%3D" and params == {"neon_auth_session_verifier": "v1"}
+            return httpx.Response(200, json={"session": {}, "user": self.user("ruth@example.com")} if ok else None)
+        raise AssertionError(path)
+
+
+@pytest.fixture
+def auth(board, monkeypatch):
+    from app import accounts
+    fake = FakeNeonAuth()
+    monkeypatch.setenv("NEON_AUTH_URL", "https://ep-x.neonauth.example/neondb/auth/")
+    monkeypatch.setattr(accounts.httpx, "request", fake)
+    return fake
+
+
+def device():
+    return TestClient(main.app)
+
+
+def sign_in(email="ruth@example.com"):
+    main._hits.clear()
+    d = device()
+    assert d.post("/api/account/code", json={"email": email}).status_code == 200
+    assert d.post("/api/account/verify", json={"email": email, "code": "123456"}).status_code == 200
+    return d
+
+
+def push(d, *changes, cursor=0):
+    r = d.post("/api/account/sync", json={"cursor": cursor, "changes": [dict(zip(("kind", "key", "value", "first"), c)) for c in changes]})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_accounts_are_off_until_configured(board, monkeypatch):
+    monkeypatch.delenv("NEON_AUTH_URL", raising=False)
+    assert client.get("/api/account").json() == {"enabled": False, "user": None}
+    assert client.post("/api/account/code", json={"email": "a@b.co"}).status_code == 503
+
+
+def test_email_code_sign_in_and_out(auth):
+    d = sign_in("Ruth@Example.com")
+    assert d.get("/api/account").json()["user"]["email"] == "ruth@example.com"
+    token = d.cookies["session"]
+    d.post("/api/account/signout")
+    assert d.get("/api/account").json()["user"] is None
+    assert device().get("/api/account", headers={"Cookie": f"session={token}"}).json()["user"] is None    # ended on the server too
+
+
+def test_session_token_is_not_stored(auth):
+    from app import db
+    token = sign_in().cookies["session"]
+    assert token not in str(db.run("SELECT * FROM account_sessions"))
+
+
+def test_wrong_code_and_unproven_email_do_not_sign_in(auth):
+    d = device()
+    d.post("/api/account/code", json={"email": "ruth@example.com"})
+    r = d.post("/api/account/verify", json={"email": "ruth@example.com", "code": "000000"})
+    assert r.status_code == 400 and "match" in r.json()["detail"] and "session" not in d.cookies
+    auth.verified = False
+    assert d.post("/api/account/verify", json={"email": "ruth@example.com", "code": "123456"}).status_code == 400
+
+
+def test_code_guessing_and_inbox_flooding_are_limited(auth):
+    d = device()
+    sent = [d.post("/api/account/code", json={"email": "ruth@example.com"}).status_code for _ in range(5)]
+    assert sent == [200] * 4 + [429]
+    tries = [d.post("/api/account/verify", json={"email": "ruth@example.com", "code": "000000"}).status_code for _ in range(11)]
+    assert tries == [400] * 10 + [429]
+
+
+def test_sign_in_service_down_is_explained(auth):
+    auth.down = True
+    r = device().post("/api/account/code", json={"email": "ruth@example.com"})
+    assert r.status_code == 502 and "try again" in r.json()["detail"]
+
+
+def test_google_sign_in_needs_the_same_browser(auth, monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://bible.example")
+    d = TestClient(main.app, base_url="https://bible.example")
+    r = d.get("/api/account/google", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "https://accounts.google.com/x"
+    assert auth.calls[-1][1]["Origin"] == "https://bible.example"
+    done = "/api/account/google/done?neon_auth_session_verifier=v1"
+    stranger = TestClient(main.app, base_url="https://bible.example").get(done, follow_redirects=False)
+    assert "signin=failed" in stranger.headers["location"] and "session=" not in stranger.headers.get("set-cookie", "")
+    r = d.get(done, follow_redirects=False)
+    cookie = next(c for c in r.headers.get_list("set-cookie") if c.startswith("session="))
+    assert r.headers["location"] == "/?tab=account" and "HttpOnly" in cookie and "Secure" in cookie and "samesite=lax" in cookie.lower()
+    assert d.get("/api/account").json()["user"]["email"] == "ruth@example.com"
+    assert "signin=failed" in d.get("/api/account/google/done?error=access_denied", follow_redirects=False).headers["location"]
+
+
+def entry(*versions, tags=None):
+    return {"ref": "John 3:16", "q": "What stands out?", "versions": [{"text": t, "at": at} for t, at in versions], **({"tags": tags} if tags else {})}
+
+
+def test_things_follow_the_person_and_nobody_else(auth):
+    phone, laptop, other = sign_in(), sign_in(), sign_in("boaz@example.com")
+    push(phone, ("highlights", "John 3:16", {"color": "yellow", "at": 5}, True))
+    assert push(laptop)["items"] == [{"kind": "highlights", "key": "John 3:16", "value": {"color": "yellow", "at": 5}}]
+    assert push(other)["items"] == []
+    assert device().post("/api/account/sync", json={}).status_code == 401
+
+
+def test_journal_versions_from_two_devices_are_both_kept(auth):
+    phone, laptop = sign_in(), sign_in()
+    push(phone, ("journal", "k", entry(("one", 1), ("phone", 3), tags=["Hope"]), True))
+    out = push(laptop, ("journal", "k", entry(("one", 1), ("laptop", 2), tags=["Faith"]), True))["items"][0]["value"]
+    assert [v["text"] for v in out["versions"]] == ["one", "laptop", "phone"] and out["tags"] == ["Hope", "Faith"]
+    out = push(laptop, ("journal", "k", entry(("one", 1), tags=["Faith"]), False))["items"][0]["value"]
+    assert len(out["versions"]) == 3 and out["tags"] == ["Faith"]           # a tag taken off stays off
+
+
+def test_deleting_reaches_other_devices_and_cursor_skips_old_news(auth):
+    phone, laptop = sign_in(), sign_in()
+    push(phone, ("saved", "John 3:16", {"reference": "John 3:16"}, True), ("saved", "Mark 1:1", {"reference": "Mark 1:1"}, True))
+    seen = push(laptop)
+    push(phone, ("saved", "John 3:16", None, False))
+    news = push(laptop, cursor=seen["cursor"])
+    assert news["items"] == [{"kind": "saved", "key": "John 3:16", "value": None}]
+    assert push(laptop, cursor=news["cursor"])["items"] == []
+
+
+def test_newer_highlight_wins_and_answers_stay_capped(auth):
+    d = sign_in()
+    push(d, ("highlights", "John 1:1", {"color": "blue", "at": 9}, True))
+    assert push(d, ("highlights", "John 1:1", {"color": "pink", "at": 4}, True))["items"][0]["value"]["color"] == "blue"
+    many = {"q": "What is faith?", "versions": [{"answer": f"a{i}", "at": i} for i in range(1, 5)]}
+    more = {"q": "What is faith?", "versions": [{"answer": "a4", "at": 8}, {"answer": "b", "at": 9}, {"answer": "c", "at": 10}]}
+    push(d, ("asked", "what is faith", many, True))
+    out = push(d, ("asked", "what is faith", more, True))["items"][-1]["value"]["versions"]
+    assert [v["answer"] for v in out] == ["a2", "a3", "a4", "b", "c"]
+
+
+def test_bad_or_oversized_items_are_refused_whole(auth):
+    d = sign_in()
+    bad = [{"kind": "journal", "key": "k", "value": {"versions": []}}, {"kind": "posts", "key": "k", "value": {}}]
+    for change in bad:
+        assert d.post("/api/account/sync", json={"changes": [change]}).status_code == 422
+    big = {"kind": "saved", "key": "big", "value": {"text": "x" * 200_001}}
+    assert d.post("/api/account/sync", json={"changes": [{"kind": "saved", "key": "ok", "value": {}}, big]}).status_code == 413
+    assert push(d)["items"] == []
+
+
+def test_deleting_the_account_removes_everything(auth):
+    from app import db
+    phone, laptop = sign_in(), sign_in()
+    push(phone, ("journal", "k", entry(("private", 1)), True))
+    assert phone.delete("/api/account").status_code == 200
+    assert laptop.get("/api/account").json()["user"] is None
+    assert all(db.run(f"SELECT COUNT(*) FROM {t}")[0][0] == 0 for t in ("accounts", "account_sessions", "account_items"))

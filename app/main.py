@@ -5,13 +5,13 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from typing import Annotated
 
-from . import chat, community, home, llm, personal, related, search, stories, trivia
+from . import accounts, chat, community, home, llm, personal, related, search, stories, trivia
 
 ROOT = Path(__file__).parent.parent
 
@@ -56,7 +56,11 @@ def rate_limit(request: Request, limit: int = 10, window: int = 60, bucket: str 
     """Tiny per-IP limiter so a public chat can't run up your API bill.
     A bucket name gives one kind of action (for example posting) its own separate count."""
     ip = request.client.host if request.client else "unknown"
-    q, now = _hits[f"{bucket}|{ip}" if bucket else ip], time.time()
+    count_hit(f"{bucket}|{ip}" if bucket else ip, limit, window, message)
+
+
+def count_hit(key: str, limit: int, window: int, message: str):
+    q, now = _hits[key], time.time()
     while q and now - q[0] > window:
         q.popleft()
     if len(q) >= limit:
@@ -246,6 +250,141 @@ def api_admin_delete(post_id: int):
     if not community.delete(post_id):
         raise HTTPException(404, "Post not found")
     return {"ok": True}
+
+
+# ---- accounts: sign in, and keep the journal and highlights on every device ----
+COOKIE, GOOGLE_COOKIE = "session", "google_ticket"
+
+
+@app.exception_handler(accounts.SignInError)
+def sign_in_error(request: Request, e: accounts.SignInError):
+    return JSONResponse({"detail": e.message}, status_code=e.status)
+
+
+def site(request: Request) -> str:
+    """This site's own address. Render supplies RENDER_EXTERNAL_URL; set SITE_URL if you add your own domain."""
+    return (os.environ.get("SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or str(request.base_url)).rstrip("/")
+
+
+def accounts_on():
+    if not accounts.enabled():
+        raise HTTPException(503, "Accounts are not switched on for this site.")
+
+
+def signed_in(request: Request) -> dict:
+    user = accounts.session_user(request.cookies.get(COOKIE))
+    if not user:
+        raise HTTPException(401, "Please sign in again.")
+    return user
+
+
+def start_session(response, request: Request, user: dict) -> None:
+    # httponly: page scripts can't read it. samesite=lax: other websites can't act as you.
+    response.set_cookie(COOKIE, accounts.open_session(user), max_age=accounts.SESSION_DAYS * 86400, path="/",
+                        httponly=True, samesite="lax", secure=site(request).startswith("https://"))
+
+
+Email = Annotated[str, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+
+
+class CodeRequest(BaseModel):
+    email: Email
+
+
+class VerifyRequest(BaseModel):
+    email: Email
+    code: str = Field(pattern=r"^\d{4,10}$")
+
+
+@app.get("/api/account")
+def api_account(request: Request):
+    user = accounts.session_user(request.cookies.get(COOKIE))
+    return JSONResponse({"enabled": accounts.enabled(), "user": user}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/account/code", dependencies=[Depends(accounts_on)])
+def api_account_code(req: CodeRequest, request: Request):
+    slow = "You've asked for a few codes just now. Please wait a few minutes."
+    email = req.email.lower()
+    rate_limit(request, limit=8, window=600, bucket="code", message=slow)
+    count_hit(f"code-to|{email}", 4, 600, slow)            # nobody can flood someone else's inbox
+    accounts.send_code(email, site(request))
+    return {"ok": True}
+
+
+@app.post("/api/account/verify", dependencies=[Depends(accounts_on)])
+def api_account_verify(req: VerifyRequest, request: Request):
+    slow = "Too many tries. Please wait a few minutes."
+    email = req.email.lower()
+    rate_limit(request, limit=20, window=600, bucket="verify", message=slow)
+    count_hit(f"verify-of|{email}", 10, 600, slow)
+    user = accounts.check_code(email, req.code, site(request))
+    response = JSONResponse({"user": user})
+    start_session(response, request, user)
+    return response
+
+
+@app.get("/api/account/google", dependencies=[Depends(accounts_on)])
+def api_account_google(request: Request):
+    try:
+        rate_limit(request, limit=10, window=600, bucket="google")
+        url, ticket = accounts.google_start(site(request), site(request) + "/api/account/google/done")
+    except (accounts.SignInError, HTTPException):
+        return RedirectResponse("/?tab=account&signin=unavailable", 303)
+    response = RedirectResponse(url, 303)
+    response.set_cookie(GOOGLE_COOKIE, ticket, max_age=600, path="/api/account/google", httponly=True, samesite="lax",
+                        secure=site(request).startswith("https://"))
+    return response
+
+
+@app.get("/api/account/google/done", dependencies=[Depends(accounts_on)])
+def api_account_google_done(request: Request):
+    try:
+        user = accounts.google_finish(request.query_params.get(accounts.VERIFIER, ""),
+                                      request.cookies.get(GOOGLE_COOKIE, ""), site(request))
+        response = RedirectResponse("/?tab=account", 303)
+        start_session(response, request, user)
+    except accounts.SignInError:
+        response = RedirectResponse("/?tab=account&signin=failed", 303)
+    response.delete_cookie(GOOGLE_COOKIE, path="/api/account/google")
+    return response
+
+
+class Change(BaseModel):
+    kind: str = Field(pattern=f"^({'|'.join(accounts.KINDS)})$")
+    key: str = Field(min_length=1, max_length=accounts.KEY_MAX, pattern=r"^[^\x00]+$")
+    value: dict | None = None                               # nothing: it was deleted
+    first: bool = False
+
+
+class SyncRequest(BaseModel):
+    cursor: int = Field(default=0, ge=0)
+    changes: list[Change] = Field(default=[], max_length=accounts.CHANGES_MAX)
+
+
+@app.post("/api/account/sync")
+def api_account_sync(req: SyncRequest, request: Request, user=Depends(signed_in)):
+    count_hit(f"sync|{user['id']}", 120, 60, "Saving a little too often. It will catch up in a minute.")
+    changes = [c.model_dump() for c in req.changes]
+    if not all(accounts.valid(c["kind"], c["value"]) for c in changes):
+        raise HTTPException(422, "Something in this list isn't in the right shape.")
+    return {"user_id": user["id"], **accounts.sync(user["id"], req.cursor, changes)}
+
+
+@app.post("/api/account/signout")
+def api_account_signout(request: Request):
+    accounts.close_session(request.cookies.get(COOKIE))
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(COOKIE, path="/")
+    return response
+
+
+@app.delete("/api/account")
+def api_account_delete(user=Depends(signed_in)):
+    accounts.delete_account(user["id"])
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(COOKIE, path="/")
+    return response
 
 
 @app.get("/")

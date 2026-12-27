@@ -10,10 +10,11 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Previous questions**: every question you ask is saved in your browser with its answer. Ask it again and the earlier answers are kept as versions you can step through.
 - **Home**: verse of the day at the top, topic buttons (Peace, Strength, Hope...) below it with their own random verse. Click any verse to start the **Daily Devotional**.
 - **Daily Devotional**: Read (with the surrounding passage), Understand, Apply, then optional follow-up questions.
-- **Journal**: answers are saved in your browser, can be edited any time, and every earlier version is kept with a restore button.
-- **Personalized devotional** (opt in): reads your recent journal answers, notices themes, and has the AI choose one real KJV verse from a vetted candidate list, with a short reflection and a question. See what it learned in the Journal tab, remove any theme, or turn it off to forget everything. With no journal answers (or answers that are only nonsense), the verse is chosen completely at random from the whole Bible. Journal text is sent to the configured AI for that one request and is never stored by the server. If that AI is an online service, it goes to that service.
-- **Highlights**: tap any verse in the reader and pick a colour. Highlights stay in your browser and are listed in the Journal tab.
+- **Journal**: answers are saved in your browser (and in your account when you sign in), can be edited any time, and every earlier version is kept with a restore button.
+- **Personalized devotional** (opt in): reads your recent journal answers, notices themes, and has the AI choose one real KJV verse from a vetted candidate list, with a short reflection and a question. See what it learned in the Journal tab, remove any theme, or turn it off to forget everything. With no journal answers (or answers that are only nonsense), the verse is chosen completely at random from the whole Bible. Journal text is sent to the configured AI for that one request, and that request is never stored. If that AI is an online service, it goes to that service.
+- **Highlights**: tap any verse in the reader and pick a colour. Highlights stay in your browser, or your account when signed in, and are listed in the Journal tab.
 - **Community**: share a testimony or a prayer request, and tap "I prayed" on someone else's. Every post is reviewed before anyone sees it: simple rules turn back links and contact details, then the AI approves it, denies it, or sends it to the admin. With no AI configured, every post waits for the admin. Denied posts are never saved.
+- **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
 - **Stories**: 25 well-known Bible stories as animated postcards, each opening the reader where the story begins.
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
 - **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"), using the browser's built-in voices.
@@ -32,6 +33,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Safe search | `app/search.py` | User text is rebuilt into a valid FTS5 query so it can't crash or inject |
 | Retrieval + chat | `app/chat.py` | BM25-ranked retrieval, grounded prompt, citation verification |
 | API | `app/main.py` | `/api/search`, `/api/chapter/{book}/{n}`, `/api/books`, `/api/chat` |
+| Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | UI | `static/index.html` | Single page, no build step |
 
 ## Run it
@@ -64,10 +66,15 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
 - **Public on the internet:** push the project to GitHub and deploy the included `Dockerfile` on a host such as Render (set the service type to Docker). The image builds the Bible database itself.
   Set these environment variables on the host (never commit keys to GitHub): `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. Ollama cannot run on a small free server, so use a hosted option from the table above (for example Groq). Without them, everything except AI answers still works.
 - **Community settings:** set `ADMIN_KEY` (12+ characters, keep it secret) to turn on the Admin link at the bottom of the Community tab, where you approve or delete posts. Shared posts are saved in `data/community.db` by default, which a host without a persistent disk wipes on every redeploy. Set `DATABASE_URL` to a Postgres address (for example a free Supabase project's connection string) and posts are kept there instead.
-- Chat and personalization are rate-limited to 10 requests/minute per visitor. Each visitor's journal and saved verses live in their own browser, not on your server.
+- **Accounts settings:** accounts are off until `NEON_AUTH_URL` is set.
+  1. In your Neon project, turn on Better Auth for the branch that `DATABASE_URL` points to, set the application name, and require email verification.
+  2. Add your site's address (for example `https://your-app.onrender.com`) as a trusted domain, then turn off "Allow Localhost".
+  3. Set `NEON_AUTH_URL` on the host to the Auth URL Neon shows. On Render the site knows its own address; elsewhere, or with your own domain, also set `SITE_URL`.
+  4. Before opening it to the public, replace two of Neon's test-only defaults in its Better Auth settings: add your own Google client ID and secret (redirect address: `<NEON_AUTH_URL>/callback/google`), and your own email sender (SMTP).
+- Chat and personalization are rate-limited to 10 requests/minute per visitor. Without an account, a visitor's journal and saved verses live only in their own browser. With one, they are also in your database.
 
 ## Roadmap
-Cross-references, more translations (WEB), bookmarks and notes, reading plans, topical index, accounts
+Cross-references, more translations (WEB), bookmarks and notes, reading plans, topical index
 
 ## Text source
 KJV (public domain) via github.com/thiagobodruk/bible.

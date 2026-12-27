@@ -3,8 +3,7 @@
 Unlike the journal (which stays in each person's browser), shared posts must live in ONE place that
 every visitor's browser can read, so they are stored on the server:
 
-  STORE    SQLite file by default (data/community.db). Set DATABASE_URL to a Postgres address
-           (for example Supabase) and the same code uses that instead, so posts survive redeploys.
+  STORE    see db.py: a SQLite file, or Postgres when DATABASE_URL is set
   REVIEW   every post is checked before anyone else sees it:
              1. simple rules   links and contact details are turned back; crisis wording is held
              2. the AI         approve, deny, or send to the admin
@@ -14,10 +13,9 @@ every visitor's browser can read, so they are stored on the server:
 import hmac
 import os
 import re
-import sqlite3
 import time
-from pathlib import Path
 
+from . import db
 from .llm import log_failure
 from .personal import CARE_RE, parse_json
 
@@ -25,7 +23,7 @@ KINDS = ("testimony", "prayer")
 PER_PAGE = 20
 NAME_MAX, BODY_MIN, BODY_MAX = 40, 10, 1200
 
-SCHEMA = """CREATE TABLE IF NOT EXISTS posts (
+db.register("""CREATE TABLE IF NOT EXISTS posts (
     id         {id},
     kind       TEXT    NOT NULL,
     name       TEXT    NOT NULL,
@@ -34,46 +32,8 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS posts (
     note       TEXT    NOT NULL DEFAULT '',   -- why it is waiting (shown to the admin only)
     prayed     INTEGER NOT NULL DEFAULT 0,
     created_at BIGINT  NOT NULL
-)"""
+)""", "CREATE INDEX IF NOT EXISTS posts_feed ON posts (status, kind, id)")
 COLUMNS = "id, kind, name, body, status, note, prayed, created_at"
-
-
-# ---------- storage: the same few SQL statements work on SQLite and Postgres ----------
-def _target() -> tuple[str, str]:
-    url = os.environ.get("DATABASE_URL", "").strip()
-    if url:
-        return "pg", url
-    return "sqlite", os.environ.get("COMMUNITY_DB") or str(Path(__file__).parent.parent / "data" / "community.db")
-
-
-_ready: set[tuple[str, str]] = set()
-
-
-def _connect():
-    kind, where = _target()
-    if kind == "pg":
-        import psycopg
-        # prepare_threshold=None keeps this working behind connection poolers such as Supabase's
-        con = psycopg.connect(where, autocommit=True, prepare_threshold=None, connect_timeout=10)
-    else:
-        Path(where).parent.mkdir(parents=True, exist_ok=True)
-        con = sqlite3.connect(where, isolation_level=None)
-    if (kind, where) not in _ready:
-        con.execute(SCHEMA.format(id="BIGSERIAL PRIMARY KEY" if kind == "pg" else "INTEGER PRIMARY KEY AUTOINCREMENT"))
-        con.execute("CREATE INDEX IF NOT EXISTS posts_feed ON posts (status, kind, id)")
-        _ready.add((kind, where))
-    return kind, con
-
-
-def _run(sql: str, params: tuple = ()) -> list[tuple]:
-    """Run one statement and return its rows. SQL is written with ? and translated for Postgres.
-    Values always travel as parameters, never inside the SQL text, so a post can't inject SQL."""
-    kind, con = _connect()
-    try:
-        cur = con.execute(sql.replace("?", "%s") if kind == "pg" else sql, params)
-        return [tuple(r) for r in cur.fetchall()] if cur.description else []
-    finally:
-        con.close()
 
 
 def _post(row: tuple, admin: bool = False) -> dict:
@@ -84,14 +44,14 @@ def _post(row: tuple, admin: bool = False) -> dict:
 
 
 def list_posts(kind: str, page: int = 1) -> dict:
-    total = _run("SELECT COUNT(*) FROM posts WHERE status = 'approved' AND kind = ?", (kind,))[0][0]
-    rows = _run(f"SELECT {COLUMNS} FROM posts WHERE status = 'approved' AND kind = ? ORDER BY id DESC LIMIT ? OFFSET ?",
+    total = db.run("SELECT COUNT(*) FROM posts WHERE status = 'approved' AND kind = ?", (kind,))[0][0]
+    rows = db.run(f"SELECT {COLUMNS} FROM posts WHERE status = 'approved' AND kind = ? ORDER BY id DESC LIMIT ? OFFSET ?",
                 (kind, PER_PAGE, (page - 1) * PER_PAGE))
     return {"kind": kind, "page": page, "pages": -(-total // PER_PAGE), "total": total, "posts": [_post(r) for r in rows]}
 
 
 def add_prayer(post_id: int) -> int | None:
-    rows = _run("UPDATE posts SET prayed = prayed + 1 WHERE id = ? AND kind = 'prayer' AND status = 'approved' RETURNING prayed",
+    rows = db.run("UPDATE posts SET prayed = prayed + 1 WHERE id = ? AND kind = 'prayer' AND status = 'approved' RETURNING prayed",
                 (post_id,))
     return rows[0][0] if rows else None
 
@@ -181,7 +141,7 @@ def submit(llm, kind: str, name: str, body: str) -> dict:
         return {"status": "denied", "message": verdict.get("reason") or "This post doesn't fit the community page. "
                 "Please share a testimony or a prayer request in your own words."}
     status = "approved" if verdict["decision"] == "approve" else "pending"
-    row = _run(f"INSERT INTO posts (kind, name, body, status, note, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING {COLUMNS}",
+    row = db.run(f"INSERT INTO posts (kind, name, body, status, note, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING {COLUMNS}",
                (kind, name, body, status, verdict.get("note", ""), int(time.time())))[0]
     if verdict.get("care"):
         return {"status": "pending", "care": True, "message": CARE_NOTE}
@@ -200,12 +160,12 @@ def admin_ok(key: str | None) -> bool | None:
 
 
 def pending_posts() -> list[dict]:
-    return [_post(r, admin=True) for r in _run(f"SELECT {COLUMNS} FROM posts WHERE status = 'pending' ORDER BY id LIMIT 200")]
+    return [_post(r, admin=True) for r in db.run(f"SELECT {COLUMNS} FROM posts WHERE status = 'pending' ORDER BY id LIMIT 200")]
 
 
 def approve(post_id: int) -> bool:
-    return bool(_run("UPDATE posts SET status = 'approved', note = '' WHERE id = ? AND status = 'pending' RETURNING id", (post_id,)))
+    return bool(db.run("UPDATE posts SET status = 'approved', note = '' WHERE id = ? AND status = 'pending' RETURNING id", (post_id,)))
 
 
 def delete(post_id: int) -> bool:
-    return bool(_run("DELETE FROM posts WHERE id = ? RETURNING id", (post_id,)))
+    return bool(db.run("DELETE FROM posts WHERE id = ? RETURNING id", (post_id,)))
