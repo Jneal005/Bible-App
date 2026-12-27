@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated
 
-from . import chat, home, llm, personal, search, trivia
+from . import chat, community, home, llm, personal, related, search, stories, trivia
 
 ROOT = Path(__file__).parent.parent
 
@@ -51,14 +51,16 @@ def get_llm():
 _hits: dict[str, deque] = defaultdict(deque)
 
 
-def rate_limit(request: Request, limit: int = 10, window: int = 60):
-    """Tiny per-IP limiter so a public chat can't run up your API bill."""
+def rate_limit(request: Request, limit: int = 10, window: int = 60, bucket: str = "",
+               message: str = "Too many questions. Please wait a minute."):
+    """Tiny per-IP limiter so a public chat can't run up your API bill.
+    A bucket name gives one kind of action (for example posting) its own separate count."""
     ip = request.client.host if request.client else "unknown"
-    q, now = _hits[ip], time.time()
+    q, now = _hits[f"{bucket}|{ip}" if bucket else ip], time.time()
     while q and now - q[0] > window:
         q.popleft()
     if len(q) >= limit:
-        raise HTTPException(429, "Too many questions. Please wait a minute.")
+        raise HTTPException(429, message)
     q.append(now)
 
 
@@ -100,6 +102,21 @@ class ChatRequest(BaseModel):
 def api_chat(req: ChatRequest, request: Request, con=Depends(get_con), ai=Depends(get_llm)):
     rate_limit(request)
     return chat.answer_question(con, ai, req.message, [t.model_dump() for t in req.history])
+
+
+@app.get("/api/stories")
+def api_stories(con=Depends(get_con)):
+    return {"shelves": stories.SHELVES, "stories": stories.stories(con)}
+
+
+class RelatedRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=200)
+
+
+@app.post("/api/related")
+def api_related(req: RelatedRequest, request: Request, con=Depends(get_con), ai=Depends(get_llm)):
+    rate_limit(request)
+    return related.related(con, ai, req.query)
 
 
 @app.get("/api/daily")
@@ -170,6 +187,65 @@ def api_personal(req: PersonalRequest, request: Request, con=Depends(get_con), a
     """Journal text is used for this one request only: it is never written to disk or logged."""
     rate_limit(request)
     return personal.personalize(con, ai, [e.model_dump() for e in req.entries], req.themes, req.exclude)
+
+
+# ---- community: shared testimonies and prayer requests ----
+KIND = "^(testimony|prayer)$"
+
+
+class PostRequest(BaseModel):
+    kind: str = Field(pattern=KIND)
+    name: str = Field(default="", max_length=community.NAME_MAX)
+    body: str = Field(min_length=1, max_length=community.BODY_MAX)
+
+
+@app.get("/api/community")
+def api_community(kind: str = Query("testimony", pattern=KIND), page: int = Query(1, ge=1, le=500)):
+    return community.list_posts(kind, page)
+
+
+@app.post("/api/community")
+def api_community_post(req: PostRequest, request: Request, ai=Depends(get_llm)):
+    rate_limit(request, limit=5, window=600, bucket="post", message="You've shared a few posts just now. Please try again in a few minutes.")
+    return community.submit(ai, req.kind, req.name, req.body)
+
+
+@app.post("/api/community/{post_id}/pray")
+def api_community_pray(post_id: int, request: Request):
+    rate_limit(request, limit=30, window=60, bucket="pray", message="Please slow down a little.")
+    prayed = community.add_prayer(post_id)
+    if prayed is None:
+        raise HTTPException(404, "Prayer request not found")
+    return {"prayed": prayed}
+
+
+def admin(request: Request):
+    """The admin key travels in a header (never in the address bar) and wrong guesses are rate-limited."""
+    ok = community.admin_ok(request.headers.get("X-Admin-Key"))
+    if ok is None:
+        raise HTTPException(503, "The admin page is off. Set ADMIN_KEY (12+ characters) on the server to turn it on.")
+    if not ok:
+        rate_limit(request, limit=5, window=300, bucket="admin", message="Too many wrong keys. Please wait a few minutes.")
+        raise HTTPException(401, "Wrong admin key")
+
+
+@app.get("/api/community/admin/pending", dependencies=[Depends(admin)])
+def api_admin_pending():
+    return community.pending_posts()
+
+
+@app.post("/api/community/admin/{post_id}/approve", dependencies=[Depends(admin)])
+def api_admin_approve(post_id: int):
+    if not community.approve(post_id):
+        raise HTTPException(404, "No waiting post with that id")
+    return {"ok": True}
+
+
+@app.delete("/api/community/admin/{post_id}", dependencies=[Depends(admin)])
+def api_admin_delete(post_id: int):
+    if not community.delete(post_id):
+        raise HTTPException(404, "Post not found")
+    return {"ok": True}
 
 
 @app.get("/")
