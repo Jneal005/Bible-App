@@ -8,6 +8,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Ask**: a chat that retrieves relevant verses first, then has Claude answer using only those verses. Every citation is checked against the retrieved text, and anything unverifiable is flagged.
 - **Script Relate** (related scripture): start from a verse or a saying ("Ask, and it shall be given you") and see the passages that belong with it, such as asking in faith and asking according to God's will. The passages come from OpenBible.info's cross-references (CC-BY), loaded into SQLite by `build_db.py`; the AI only sorts them under headings, and every verse shown is the app's own KJV text. Without AI you get the same passages as one list. Tap a verse in the reader and choose "Related verses" to start from it.
 - **Previous questions**: every question you ask is saved in your browser with its answer. Ask it again and the earlier answers are kept as versions you can step through.
+- **Other translations** (optional): read chapters in the ESV or NIV with the picker next to the chapter number. For reading only: search, Ask, devotionals, highlights and read-aloud stay on the KJV, because the publishers do not allow their text to be used with AI.
 - **Home**: verse of the day at the top, topic buttons (Peace, Strength, Hope...) below it with their own random verse. Click any verse to start the **Daily Devotional**.
 - **Daily Devotional**: Read (with the surrounding passage), Understand, Apply, then optional follow-up questions.
 - **Journal**: answers are saved in your browser (and in your account when you sign in), can be edited any time, and every earlier version is kept with a restore button.
@@ -34,6 +35,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Retrieval + chat | `app/chat.py` | BM25-ranked retrieval, grounded prompt, citation verification |
 | API | `app/main.py` | `/api/search`, `/api/chapter/{book}/{n}`, `/api/books`, `/api/chat` |
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
+| Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
 | UI | `static/index.html` | Single page, no build step |
 
 ## Run it
@@ -71,10 +73,14 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
   2. Add your site's address (for example `https://your-app.onrender.com`) as a trusted domain, then turn off "Allow Localhost".
   3. Set `NEON_AUTH_URL` on the host to the Auth URL Neon shows. On Render the site knows its own address; elsewhere, or with your own domain, also set `SITE_URL`.
   4. Before opening it to the public, replace two of Neon's test-only defaults in its Better Auth settings: add your own Google client ID and secret (redirect address: `<NEON_AUTH_URL>/callback/google`), and your own email sender (SMTP).
+- **Translation settings:** each one is off until its key is set, and removing the key takes it off the site again.
+  - `ESV_API_KEY`: a free key from https://api.esv.org. The site must be free to use and not mainly sell something.
+  - `API_BIBLE_KEY`: a free Starter key from https://api.bible, with the NIV added to your app there. No ads, sales, subscriptions or sponsorships. 5,000 requests a month; the app keeps each chapter for 14 days in its database, so it stays under that. (`NIV_BIBLE_ID` overrides the built-in id if API.Bible changes it.)
+  - If the site ever earns money, remove both keys first and ask the publishers about a licence.
 - Chat and personalization are rate-limited to 10 requests/minute per visitor. Without an account, a visitor's journal and saved verses live only in their own browser. With one, they are also in your database.
 
 ## Roadmap
-Cross-references, more translations (WEB), bookmarks and notes, reading plans, topical index
+Cross-references, more translations (WEB, GOD'S WORD if permission is given), bookmarks and notes, reading plans, topical index
 
 ## Text source
 KJV (public domain) via github.com/thiagobodruk/bible.

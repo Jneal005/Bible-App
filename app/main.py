@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated
 
-from . import accounts, chat, community, home, llm, personal, related, search, stories, trivia
+from . import accounts, chat, community, home, llm, personal, related, search, stories, translations, trivia
 
 ROOT = Path(__file__).parent.parent
 
@@ -90,6 +90,29 @@ def api_chapter(book: str, chapter: int, con=Depends(get_con)):
     if not data:
         raise HTTPException(404, "Chapter not found")
     return data
+
+
+@app.get("/api/translations")
+def api_translations():
+    """The extra translations that are switched on, with the notices their publishers require."""
+    translations.forget_removed()
+    return translations.available()
+
+
+@app.get("/api/translation/{version}/{book}/{chapter}")
+def api_translation(version: str, book: str, chapter: int, request: Request, part: int = Query(1, ge=1, le=9), con=Depends(get_con)):
+    slow = "That translation is busy right now."
+    rate_limit(request, limit=40, window=60, bucket="translation", message=slow)
+    if version == "ESV":                                    # Crossway's limits for the whole site, kept just under
+        for limit, window in ((55, 60), (950, 3600), (4900, 86400)):
+            count_hit(f"esv|{window}", limit, window, slow)
+    try:
+        data = translations.chapter(con, version, book, chapter, part)
+    except translations.Unavailable:
+        raise HTTPException(503, "That translation can't be reached right now.")
+    if not data:
+        raise HTTPException(404, "Chapter not found")
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})      # browsers must not build up a copy
 
 
 class Turn(BaseModel):

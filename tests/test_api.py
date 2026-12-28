@@ -878,3 +878,103 @@ def test_deleting_the_account_removes_everything(auth):
     assert phone.delete("/api/account").status_code == 200
     assert laptop.get("/api/account").json()["user"] is None
     assert all(db.run(f"SELECT COUNT(*) FROM {t}")[0][0] == 0 for t in ("accounts", "account_sessions", "account_items"))
+
+
+# ---- other translations (all text below is made up; the real ones are never copied into this repo) ----
+from app import translations
+
+
+@pytest.fixture
+def shelf(board, monkeypatch):
+    """Both translations on, with a stand-in for the publishers' services that records each request."""
+    monkeypatch.setenv("ESV_API_KEY", "esv-secret")
+    monkeypatch.setenv("API_BIBLE_KEY", "niv-secret")
+    translations._forgotten.clear()
+    seen = SimpleNamespace(calls=[], fail=False)
+
+    def text(verse, words):
+        return {"type": "text", "text": words, "attrs": {"verseId": verse}}
+
+    def get(url, headers, params, timeout):
+        seen.calls.append((url, headers, params))
+        if seen.fail:
+            raise translations.httpx.ConnectError("down")
+        if "esv" in url:
+            body = {"passages": ["A made-up title\n\n[1] First  line\n    second line. [2] Another [odd] verse.\n\n"]}
+        else:
+            number = {"name": "verse", "type": "tag", "attrs": {"number": "1"}, "items": [{"type": "text", "text": "1"}]}
+            body = {"meta": {"fumsToken": "tok"}, "data": {"content": [
+                {"name": "para", "type": "tag", "items": [{"type": "text", "text": "A title"}]},
+                {"name": "para", "type": "tag", "items": [number, text("PSA.3.1", "First the "),
+                    {"name": "char", "type": "tag", "items": [text("PSA.3.1", "Name")]}, text("PSA.3.1", ",")]},
+                {"name": "para", "type": "tag", "items": [text("PSA.3.1", "second line."), text("PSA.3.2", "Next.")]}]}}
+        return translations.httpx.Response(200, json=body, request=translations.httpx.Request("GET", url))
+
+    monkeypatch.setattr(translations.httpx, "get", get)
+    return seen
+
+
+def test_translations_are_off_until_a_key_is_set(shelf, monkeypatch):
+    listed = client.get("/api/translations").json()
+    assert [t["id"] for t in listed] == ["ESV", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
+    monkeypatch.delenv("ESV_API_KEY")
+    assert [t["id"] for t in client.get("/api/translations").json()] == ["NIV"]
+    assert client.get("/api/translation/ESV/John/3").status_code == 404
+    assert shelf.calls == []
+
+
+def test_esv_chapter(shelf):
+    r = client.get("/api/translation/ESV/Psalms/3")
+    d = r.json()
+    assert d["intro"] == "A made-up title" and d["parts"] == 1
+    assert d["verses"] == [{"verse": 1, "text": "First line second line."}, {"verse": 2, "text": "Another [odd] verse."}]
+    assert r.headers["cache-control"] == "no-store"
+    url, headers, params = shelf.calls[0]
+    assert headers["Authorization"] == "Token esv-secret" and params["q"] == "Psalms 3"
+    client.get("/api/translation/ESV/Psalms/3")
+    assert len(shelf.calls) == 2                            # nothing is kept, so each view asks again
+
+
+def test_esv_never_shows_more_than_half_a_book(shelf):
+    con = main.search.connect()
+    split = []
+    for b in main.search.list_books(con):
+        total = con.execute("SELECT COUNT(*) FROM verses WHERE book_id = ?", (b["id"],)).fetchone()[0]
+        for ch in range(1, b["chapters"] + 1):
+            ranges = translations.spans(con, b, ch)
+            if ranges:
+                split.append(f"{b['name']} {ch}")
+                assert all(last - first + 1 <= (total + 1) // 2 for first, last in ranges)
+    con.close()
+    assert split == ["Obadiah 1", "Haggai 2", "Philemon 1", "2 John 1", "3 John 1", "Jude 1"]
+    assert client.get("/api/translation/ESV/Jude/1", params={"part": 2}).json()["parts"] == 3
+    assert shelf.calls[-1][2]["q"] == "Jude 1:13-24"
+
+
+def test_niv_is_kept_then_refreshed_and_removed_with_the_key(shelf, monkeypatch):
+    d = client.get("/api/translation/NIV/Psalms/3").json()
+    assert d["intro"] == "A title" and d["token"] == "tok"
+    assert d["verses"] == [{"verse": 1, "text": "First the Name, second line."}, {"verse": 2, "text": "Next."}]
+    assert shelf.calls[0][0].endswith("/chapters/PSA.3") and shelf.calls[0][1] == {"api-key": "niv-secret"}
+    client.get("/api/translation/NIV/Psalms/3")
+    assert len(shelf.calls) == 1                            # served from the kept copy
+
+    real, days = translations.time.time, 15
+    monkeypatch.setattr(translations.time, "time", lambda: real() + days * 86400)
+    shelf.fail = True
+    assert client.get("/api/translation/NIV/Psalms/3").status_code == 200    # service down: the copy is still in date
+    assert len(shelf.calls) == 2
+    days = 30
+    assert client.get("/api/translation/NIV/Psalms/3").status_code == 503    # too old to show
+
+    monkeypatch.delenv("API_BIBLE_KEY")
+    client.get("/api/translations")
+    assert translations.db.run("SELECT COUNT(*) FROM translation_chapters") == [(0,)]
+
+
+def test_translation_errors(shelf):
+    assert client.get("/api/translation/NIV/Psalms/151").status_code == 404
+    assert client.get("/api/translation/XYZ/Psalms/3").status_code == 404
+    shelf.fail = True
+    r = client.get("/api/translation/ESV/Psalms/3")
+    assert r.status_code == 503 and "secret" not in r.text
