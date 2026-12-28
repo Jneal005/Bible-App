@@ -878,3 +878,9 @@ def test_deleting_the_account_removes_everything(auth):
     assert phone.delete("/api/account").status_code == 200
     assert laptop.get("/api/account").json()["user"] is None
     assert all(db.run(f"SELECT COUNT(*) FROM {t}")[0][0] == 0 for t in ("accounts", "account_sessions", "account_items"))
+
+
+def test_privacy_policy_is_public_and_linked():
+    r = client.get("/privacy")
+    assert r.status_code == 200 and "Privacy policy" in r.text
+    assert 'href="/privacy"' in client.get("/").text
