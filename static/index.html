@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scripture · Search &amp; Study (KJV)</title>
+<link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
 <style>
@@ -155,6 +156,10 @@
   .acG { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--card); border-color:var(--line); }
   .acOr { display:flex; align-items:center; gap:14px; margin:20px 0; color:var(--muted); font-size:14px; } .acOr::before, .acOr::after { content:""; flex:1; border-top:1px solid var(--line); }
 
+  /* notifications */
+  #ntBox { max-width:560px; margin-top:24px; } .ntRow { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); } .ntRow label { flex:1; display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
+  .ntRow input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .ntRow small { display:block; color:var(--muted); font-size:14px; } #ntBox .qt { font-weight:700; font-size:17px; } #ntBox ol { padding-left:22px; margin:10px 0; } #ntBox li { margin-bottom:6px; }
+
   /* footer */
   #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
   #foot div.cols { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:32px; } #foot .logo { color:#fff; align-self:start; } #foot b { display:block; margin-bottom:8px; } #foot .cols a:not(.logo) { display:block; padding:7px 0; color:#cfcaca; text-decoration:none; } #foot .cols a:hover { color:#fff; text-decoration:underline; }
@@ -225,6 +230,7 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V10.5a6 6 0 0 1 12 0V16l1.5 2h-15zM10 21h4"/></symbol>
   <symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#c9252d"/><path d="M18 11.5C15.5 9.6 12 9 7.5 9v16c4.5 0 8 .7 10.5 2.5C20.5 25.7 24 25 28.5 25V9C24 9 20.5 9.6 18 11.5z" fill="#fff"/><path d="M18 11.5v16" stroke="#c9252d" stroke-width="1.8"/></symbol>
 </defs></svg>
 <div id="top">
@@ -249,6 +255,7 @@
   <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
+  <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
 </div>
 <nav id="tabs" aria-label="Sections">
@@ -283,7 +290,7 @@
 
   <section id="verse" hidden>
     <h2 class="pt">Verse of the day</h2><div class="meta">A verse for each day, with a short devotional to go with it.</div>
-    <div id="vslot"></div><h3 class="h3">Earlier this week</h3><div id="vWeek"></div>
+    <div id="vslot"></div><p data-nt-invite hidden><a class="btn nav" href="/?tab=notify"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg> Get this verse every day</a></p><h3 class="h3">Earlier this week</h3><div id="vWeek"></div>
   </section>
 
   <section id="search" hidden>
@@ -377,6 +384,12 @@
     <div id="crBox"></div>
   </section>
 
+  <section id="notify" hidden>
+    <h2 class="pt">Notifications</h2>
+    <div class="meta">A verse for your day, a reminder to read, and news from the community. You choose what you get and when.</div>
+    <div id="ntBox"></div>
+  </section>
+
   <section id="trivia" hidden>
     <h2 class="pt">Bible trivia</h2>
     <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
@@ -402,7 +415,7 @@
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
-  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a></div></div>
+  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a></div></div>
   <p>King James Version. Related passages from OpenBible.info (CC-BY). <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
@@ -424,7 +437,7 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'copyright']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
@@ -438,7 +451,8 @@ function route() {
   const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'copyright'].includes(t0) ? t0 : 'home';
+  if (t0 === 'continue') { drawStart(); history.replaceState({}, '', $('[data-start]').getAttribute('href')); route(); return; }      // from the reading reminder
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') { home(); drawHome(); }
   if (tab === 'verse') { home(); drawWeek(); }
@@ -451,6 +465,7 @@ function route() {
   if (tab === 'community') showCommunity();
   if (tab === 'account') showAccount();
   if (tab === 'copyright') showCopyright();
+  if (tab === 'notify') NT.show();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
 
@@ -1235,8 +1250,9 @@ $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); re
 readingLook(); drawStart(); labels();
 </script>
 <script src="/static/account.js"></script>
+<script src="/static/notify.js"></script>
 <script>
-route(); startAccount();
+route(); startAccount(); NT.start();
 </script>
 </body>
 </html>

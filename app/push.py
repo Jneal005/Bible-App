@@ -1,0 +1,252 @@
+"""Push notifications: a daily verse, a nudge to keep reading, and news from the community.
+
+  SIGNING UP    the browser makes an address (endpoint) and two keys for this site; we keep those with the hours the
+                person picked. It belongs to the device, not to an account, so it works signed out too.
+  THE CLOCK     a free host sleeps when nobody visits, so the app can't watch the clock itself. Something outside
+                calls POST /api/push/send every hour (see clock/). send_due() works out who is due by their own
+                clock, and marks each notice as sent first, so calling it twice never sends anything twice.
+  OUR KEY       push services want every message signed by the same sender. The key is made once and kept in the
+                database beside the sign-ups, because neither is any use without the other.
+"""
+import base64
+import json
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from urllib.parse import quote, urlsplit
+from zoneinfo import ZoneInfo
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from py_vapid import Vapid02
+from pywebpush import WebPusher
+
+from . import db, home
+from .llm import log
+
+KINDS = ("verse", "reading", "community")
+OFF = -1                    # stored in place of an hour
+LATE = 3                    # hours after the chosen one in which a missed notice is still worth sending
+KEEP = 6 * 3600             # seconds a push service may hold a notice for a phone that is switched off
+
+# Browsers hand us the address we post to, so only the real push services are accepted: otherwise anyone could make
+# this server call any address they like.
+SERVICES = ("fcm.googleapis.com", ".push.apple.com", ".push.services.mozilla.com", ".notify.windows.com")
+
+NUDGES = ["Take a few quiet minutes with God. Your place in the Bible is saved.",
+          "Before the day ends, spend a little time in the Word.",
+          "One chapter is enough for today. Pick up where you left off.",
+          "Come and read for a while. Your Bible is open where you left it."]
+
+db.register(
+    """CREATE TABLE IF NOT EXISTS push_devices (
+        endpoint      TEXT    PRIMARY KEY,         -- the browser's own address; nobody else can guess it
+        p256dh        TEXT    NOT NULL,
+        auth          TEXT    NOT NULL,
+        tz            TEXT    NOT NULL,
+        verse         INTEGER NOT NULL,            -- the hour on this person's clock, or -1 for off
+        reading       INTEGER NOT NULL,
+        community     INTEGER NOT NULL,
+        verse_day     TEXT    NOT NULL DEFAULT '', -- the last day (on their clock) each one was sent
+        reading_day   TEXT    NOT NULL DEFAULT '',
+        community_day TEXT    NOT NULL DEFAULT '',
+        seen_day      TEXT    NOT NULL,            -- the last day the app was opened: no nudge is needed that day
+        posts_told    INTEGER NOT NULL,            -- how many community posts there were when we last said so
+        created_at    BIGINT  NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS push_key (
+        id      INTEGER PRIMARY KEY,               -- always 1
+        private TEXT    NOT NULL
+    )""",
+)
+
+
+# ---------- our key ----------
+_signed: dict[tuple[str, str], tuple[float, dict]] = {}
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _key() -> Vapid02:
+    rows = db.run("SELECT private FROM push_key WHERE id = 1")
+    if not rows:
+        fresh = Vapid02()
+        fresh.generate_keys()
+        raw = fresh.private_key.private_numbers().private_value.to_bytes(32, "big")
+        db.run("INSERT INTO push_key (id, private) VALUES (1, ?) ON CONFLICT (id) DO NOTHING", (_b64(raw),))
+        rows = db.run("SELECT private FROM push_key WHERE id = 1")     # if two visitors were first, one key won
+    return Vapid02.from_raw(rows[0][0].encode())
+
+
+def _public(key: Vapid02) -> str:
+    return _b64(key.public_key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
+
+
+def public_key() -> str:
+    return _public(_key())
+
+
+def _signature(key: Vapid02, endpoint: str, site: str) -> dict:
+    """Apple asks senders not to sign afresh more than once an hour, so each push service's signature is reused."""
+    u = urlsplit(endpoint)
+    who, now = (f"{u.scheme}://{u.netloc}", _public(key)), time.time()
+    if who not in _signed or _signed[who][0] < now:
+        _signed[who] = (now + 6 * 3600, key.sign({"aud": who[0], "exp": int(now) + 12 * 3600, "sub": site}))
+    return _signed[who][1]
+
+
+# ---------- signing up ----------
+def valid_endpoint(url: str) -> bool:
+    try:
+        u = urlsplit(url)
+        port = u.port
+    except ValueError:
+        return False
+    host = u.hostname or ""
+    return (u.scheme == "https" and port in (None, 443) and "@" not in u.netloc and re.fullmatch(r"[a-z0-9.-]+", host) is not None
+            and any(host.endswith(s) if s[0] == "." else host == s for s in SERVICES))
+
+
+def valid_keys(p256dh: str, auth: str) -> bool:
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), _unb64(p256dh))
+        return len(_unb64(auth)) == 16
+    except ValueError:
+        return False
+
+
+def zone(name: str) -> ZoneInfo | None:
+    try:
+        return ZoneInfo(name)
+    except (KeyError, ValueError, OSError):        # unknown, or not a zone name at all
+        return None
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _posts(con) -> int:
+    return con.run("SELECT COUNT(*) FROM posts WHERE status = 'approved'")[0][0]
+
+
+def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int]) -> None:
+    """Called when someone turns notices on or changes them, and whenever a device that has them opens the app."""
+    local = _now().astimezone(zone(tz))
+    today = local.date().isoformat()
+    with db.transaction() as con:
+        rows = con.run("SELECT verse, reading, community, verse_day, reading_day, community_day, posts_told "
+                       "FROM push_devices WHERE endpoint = ?", (endpoint,))
+        old = rows[0] if rows else (OFF, OFF, OFF, "", "", "", 0)
+        # an hour picked after it has already passed starts tomorrow, not a moment from now
+        days = [today if hours[k] != old[i] and local.hour >= hours[k] else old[i + 3] for i, k in enumerate(KINDS)]
+        told = _posts(con) if old[2] == OFF else old[6]
+        con.run("INSERT INTO push_devices (endpoint, p256dh, auth, tz, verse, reading, community, verse_day, reading_day, "
+                "community_day, seen_day, posts_told, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, tz = excluded.tz, "
+                "verse = excluded.verse, reading = excluded.reading, community = excluded.community, "
+                "verse_day = excluded.verse_day, reading_day = excluded.reading_day, community_day = excluded.community_day, "
+                "seen_day = excluded.seen_day, posts_told = excluded.posts_told",
+                (endpoint, p256dh, auth, tz, *(hours[k] for k in KINDS), *days, today, told, int(time.time())))
+
+
+def forget(endpoint: str) -> None:
+    db.run("DELETE FROM push_devices WHERE endpoint = ?", (endpoint,))
+
+
+# ---------- sending ----------
+def verse_notice(bible) -> dict:
+    v = home.daily(bible)
+    return {"title": v["reference"], "body": v["text"], "tag": "verse",
+            "url": f"/devotional/{quote(v['book'])}/{v['chapter']}/{v['verse']}"}
+
+
+def _reading_notice(day: int) -> dict:
+    return {"title": "Time to read", "body": NUDGES[day % len(NUDGES)], "tag": "reading", "url": "/?tab=continue"}
+
+
+def _community_notice(new: int) -> dict:
+    return {"title": "New in the community", "tag": "community", "url": "/?tab=community&kind=prayer",
+            "body": f"{'Someone has' if new == 1 else f'{new} people have'} shared since we last told you. Come and read, and pray with them."}
+
+
+def deliver(key: Vapid02, site: str, device: tuple[str, str, str], notice: dict) -> str:
+    """Returns 'sent', 'gone' (that browser has unsubscribed), 'later' (worth another try) or 'refused'."""
+    endpoint, p256dh, auth = device
+    host = urlsplit(endpoint).hostname
+    try:
+        r = WebPusher({"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}).send(
+            json.dumps(notice), headers=dict(_signature(key, endpoint, site)), ttl=KEEP, timeout=10)
+    except Exception as e:                          # one unreachable service must not stop everyone else's
+        log.warning("Push to %s failed: %s", host, type(e).__name__)
+        return "later"
+    if r.status_code < 300:
+        return "sent"
+    if r.status_code in (404, 410):
+        return "gone"
+    log.warning("Push to %s refused: %s %s", host, r.status_code, r.text[:200])
+    return "later" if r.status_code == 429 or r.status_code >= 500 else "refused"
+
+
+def send_test(bible, endpoint: str, site: str) -> str:
+    rows = db.run("SELECT endpoint, p256dh, auth FROM push_devices WHERE endpoint = ?", (endpoint,))
+    if not rows:
+        return "gone"
+    result = deliver(_key(), site, rows[0], verse_notice(bible))
+    if result == "gone":
+        forget(endpoint)
+    return result
+
+
+def _due(con, verse: dict) -> list[tuple]:
+    """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before)."""
+    out, now, posts = [], _now(), _posts(con)
+    rows = con.run("SELECT endpoint, p256dh, auth, tz, verse, reading, community, verse_day, reading_day, community_day, "
+                   "seen_day, posts_told FROM push_devices")
+    for row in rows:
+        device, tz, hours, days, seen, told = row[:3], zone(row[3]), row[4:7], row[7:10], row[10], row[11]
+        if not tz:
+            continue
+        local = now.astimezone(tz)
+        today = local.date().isoformat()
+        if posts < told:                            # posts were removed: count new ones from here
+            con.run("UPDATE push_devices SET posts_told = ? WHERE endpoint = ?", (posts, device[0]))
+            told = posts
+        for kind, hour, day in zip(KINDS, hours, days):
+            if hour == OFF or day == today or not hour <= local.hour <= hour + LATE:
+                continue
+            if (kind == "reading" and seen == today) or (kind == "community" and posts == told):
+                continue
+            new_told = posts if kind == "community" else told
+            if con.run(f"UPDATE push_devices SET {kind}_day = ?, posts_told = ? WHERE endpoint = ? AND {kind}_day = ? "
+                       "RETURNING endpoint", (today, new_told, device[0], day)):
+                notice = verse if kind == "verse" else _reading_notice(local.toordinal()) if kind == "reading" else _community_notice(posts - told)
+                out.append((device, kind, notice, told))
+    return out
+
+
+def send_due(bible, site: str) -> dict[str, int]:
+    with db.connect() as con:
+        due = _due(con, verse_notice(bible))
+    if not due:
+        return {}
+    key, counts = _key(), {}
+    with ThreadPoolExecutor(16) as pool:
+        results = list(pool.map(lambda d: deliver(key, site, d[0], d[2]), due))
+    with db.connect() as con:
+        for (device, kind, _, told), result in zip(due, results):
+            counts[result] = counts.get(result, 0) + 1
+            if result == "gone":
+                con.run("DELETE FROM push_devices WHERE endpoint = ?", (device[0],))
+            elif result == "later":                 # let the next hourly call try again
+                con.run(f"UPDATE push_devices SET {kind}_day = ''{', posts_told = ?' if kind == 'community' else ''} WHERE endpoint = ?",
+                        ((told, device[0]) if kind == "community" else (device[0],)))
+    log.info("Notifications: %s", counts)
+    return counts
