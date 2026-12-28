@@ -697,7 +697,7 @@ def test_page_assets_load_from_any_address(page):
     import re
     html = client.get(page).text
     assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', html)
-    assert len(assets) == 9 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+    assert len(assets) == 10 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
 
 
 # ---- accounts ----
@@ -884,3 +884,11 @@ def test_privacy_policy_is_public_and_linked():
     r = client.get("/privacy")
     assert r.status_code == 200 and "Privacy policy" in r.text
     assert 'href="/privacy"' in client.get("/").text
+
+
+def test_light_or_dark_is_settled_before_either_page_is_drawn():
+    assert client.get("/static/theme.js").status_code == 200
+    for page in ("/", "/privacy"):
+        html = client.get(page).text
+        assert html.index('src="/static/theme.js"') < html.index("<style>")
+    assert 'id="modeBtn"' in client.get("/").text
