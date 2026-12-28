@@ -34,6 +34,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Retrieval + chat | `app/chat.py` | BM25-ranked retrieval, grounded prompt, citation verification |
 | API | `app/main.py` | `/api/search`, `/api/chapter/{book}/{n}`, `/api/books`, `/api/chat` |
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
+| Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
 | UI | `static/index.html` | Single page, no build step |
 
 ## Run it
@@ -71,6 +72,10 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
   2. Add your site's address (for example `https://your-app.onrender.com`) as a trusted domain, then turn off "Allow Localhost".
   3. Set `NEON_AUTH_URL` on the host to the Auth URL Neon shows. On Render the site knows its own address; elsewhere, or with your own domain, also set `SITE_URL`.
   4. Before opening it to the public, replace two of Neon's test-only defaults in its Better Auth settings: add your own Google client ID and secret (redirect address: `<NEON_AUTH_URL>/callback/google`), and your own email sender (SMTP).
+- **Notifications settings:** nothing to set on the host, but two things matter.
+  1. Sign-ups and the site's signing key live in the database, so set `DATABASE_URL`. If the database is wiped, everyone has to turn notifications on again.
+  2. A free host sleeps when nobody visits, so something outside must send `POST /api/push/send` to the site every hour, on the hour. `clock/index.mjs` does that as a Neon Function with an hourly schedule trigger (`0 * * * *`) and `SITE_URL` set to the site's address. Neon Functions only run in some regions, so it can sit in its own small project. Any other scheduler that can wait two minutes for the site to wake works too. Calling it more often is harmless.
+  On iPhone and iPad (iOS 16.4+) people must first add the site to their Home Screen; the page explains how.
 - Chat and personalization are rate-limited to 10 requests/minute per visitor. Without an account, a visitor's journal and saved verses live only in their own browser. With one, they are also in your database.
 
 ## Roadmap

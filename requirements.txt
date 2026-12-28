@@ -9,3 +9,6 @@ openai
 ollama
 # only used when DATABASE_URL is set (shared posts in Postgres, e.g. Supabase)
 psycopg[binary]>=3.1
+# push notifications: encrypts and signs messages; tzdata because small Docker images have no time zone list
+pywebpush>=2.0
+tzdata

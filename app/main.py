@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated
 
-from . import accounts, chat, community, home, llm, personal, related, search, stories, trivia
+from . import accounts, chat, community, home, llm, personal, push, related, search, stories, trivia
 
 ROOT = Path(__file__).parent.parent
 
@@ -385,6 +385,73 @@ def api_account_delete(user=Depends(signed_in)):
     response = JSONResponse({"ok": True})
     response.delete_cookie(COOKIE, path="/")
     return response
+
+
+# ---- notifications: a daily verse, a nudge to read, and community news ----
+Endpoint = Annotated[str, Field(max_length=1000)]
+Hour = Annotated[int, Field(ge=push.OFF, le=23)]
+
+
+class PushDevice(BaseModel):
+    endpoint: Endpoint
+
+
+class PushSettings(PushDevice):
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+    tz: str = Field(max_length=64)
+    verse: Hour
+    reading: Hour
+    community: Hour
+
+
+def push_limit(request: Request):
+    rate_limit(request, limit=30, window=600, bucket="push", message="That's a lot of changes. Please wait a few minutes.")
+
+
+@app.get("/api/push/key")
+def api_push_key():
+    return {"key": push.public_key()}
+
+
+@app.post("/api/push/save", dependencies=[Depends(push_limit)])
+def api_push_save(req: PushSettings):
+    if not push.valid_endpoint(req.endpoint) or not push.valid_keys(req.p256dh, req.auth):
+        raise HTTPException(422, "This browser's notification service isn't one this site can use.")
+    if not push.zone(req.tz):
+        raise HTTPException(422, "This device's time zone wasn't recognised.")
+    push.save(req.endpoint, req.p256dh, req.auth, req.tz, {k: getattr(req, k) for k in push.KINDS})
+    return {"ok": True}
+
+
+@app.post("/api/push/off", dependencies=[Depends(push_limit)])
+def api_push_off(req: PushDevice):
+    push.forget(req.endpoint)
+    return {"ok": True}
+
+
+@app.post("/api/push/test")
+def api_push_test(req: PushDevice, request: Request, con=Depends(get_con)):
+    rate_limit(request, limit=5, window=600, bucket="push-test", message="You've sent a few just now. Please wait a few minutes.")
+    result = push.send_test(con, req.endpoint, site(request))
+    if result != "sent":
+        raise HTTPException(502, "This device is no longer signed up. Turn notifications off and on again." if result == "gone"
+                            else "The notification service didn't accept that. Please try again in a few minutes.")
+    return {"ok": True}
+
+
+@app.post("/api/push/send")
+def api_push_send(request: Request, con=Depends(get_con)):
+    """The hourly call from clock/. Anyone may call it: it only ever sends what is due, and never twice."""
+    rate_limit(request, limit=10, window=60, bucket="push-send")
+    push.send_due(con, site(request))
+    return {"ok": True}
+
+
+@app.get("/sw.js")
+def service_worker():
+    # served from the top of the site because a service worker only looks after pages at or below its own address
+    return FileResponse(ROOT / "static" / "sw.js", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/privacy")
