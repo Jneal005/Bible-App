@@ -387,6 +387,11 @@ def api_account_delete(user=Depends(signed_in)):
     return response
 
 
+@app.get("/privacy")
+def privacy():
+    return FileResponse(ROOT / "static" / "privacy.html")
+
+
 @app.get("/")
 @app.get("/devotional/{path:path}")
 @app.get("/read/{path:path}")
