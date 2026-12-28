@@ -978,3 +978,9 @@ def test_translation_errors(shelf):
     shelf.fail = True
     r = client.get("/api/translation/ESV/Psalms/3")
     assert r.status_code == 503 and "secret" not in r.text
+
+
+def test_privacy_policy_is_public_and_linked():
+    r = client.get("/privacy")
+    assert r.status_code == 200 and "Privacy policy" in r.text
+    assert 'href="/privacy"' in client.get("/").text
