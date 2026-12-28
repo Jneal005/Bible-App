@@ -20,7 +20,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More.
 - **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
 - **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).
-- **Tour**: a walk through every feature on the real pages. New visitors are offered it once on Home; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
+- **Tour**: a walk through every feature on the real pages. Home offers it on each visit until someone takes it or ticks "Don't ask again"; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
 - **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"), using the browser's built-in voices.
 - **Quotes come from the database, never from the AI.** The AI points at a verse and the app inserts its exact KJV text, so wording can\u2019t be changed or invented. Anything the AI cites that was not retrieved is flagged.
 - **Daily AI ceiling:** `AI_DAILY_LIMIT` (default 300 requests/day) keeps a busy day from using up a free allowance; past it the app falls back to showing verses.

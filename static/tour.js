@@ -46,6 +46,7 @@ const TOUR = (() => {
   }
 
   function visit(s) {
+    if (s !== STOPS[0]) ended(true);
     closeHlBar(); stop = s; ready = false; held = false; since = performance.now();
     draw(); $('#trRing').className = 'none'; middle();
     const url = s.url();
@@ -109,11 +110,13 @@ const TOUR = (() => {
     });
   }
   function step(by) { const all = list(), s = all[all.indexOf(stop) + by]; if (s) visit(s); }
-  function settle() { lset('tourSeen', '1'); $('#trInvite').hidden = true; }
+  /* The offer: "Not now" puts it away until their next visit; ticking the box, or going past the first card, ends it for good. */
+  const ended = yes => { if (yes) lset('tourSeen', '1'); else try { localStorage.removeItem('tourSeen'); } catch (e) {} };
+  function later() { sset('tourLater', '1'); $('#trInvite').hidden = true; }
   function open() {
     if (!box) build();
     if (box.open) return;
-    settle(); menu(false); settings(false); stopSpeech();
+    later(); menu(false); settings(false); stopSpeech();
     hadRead = !!lastRead(); moved = false;
     box.showModal(); visit(STOPS[0]); frame = requestAnimationFrame(follow);
   }
@@ -121,13 +124,14 @@ const TOUR = (() => {
   window.addEventListener('popstate', () => { if (box?.open) box.close(); });
   document.addEventListener('click', e => {
     if (e.target.closest('[data-tour]')) { e.preventDefault(); open(); }
-    else if (e.target.closest('[data-tour-no]')) settle();
+    else if (e.target.closest('[data-tour-no]')) later();
   });
+  $('#trNever').addEventListener('change', e => ended(e.target.checked));
   return {
     start() {
       const p = new URLSearchParams(location.search);
       if (p.has('tour')) { history.replaceState({}, '', '/'); open(); }
-      else $('#trInvite').hidden = ls('tourSeen', '') === '1';
+      else $('#trInvite').hidden = !!(ls('tourSeen', '') || sget('tourLater'));
     },
   };
 })();
