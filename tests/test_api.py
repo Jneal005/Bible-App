@@ -697,7 +697,7 @@ def test_page_assets_load_from_any_address(page):
     import re
     html = client.get(page).text
     assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', html)
-    assert len(assets) == 6 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+    assert len(assets) == 8 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
 
 
 # ---- accounts ----

@@ -18,6 +18,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
 - **Stories**: 25 well-known Bible stories as animated postcards, each opening the reader where the story begins.
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
+- **Tour**: a walk through every feature on the real pages. New visitors are offered it once on Home; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
 - **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"), using the browser's built-in voices.
 - **Quotes come from the database, never from the AI.** The AI points at a verse and the app inserts its exact KJV text, so wording can\u2019t be changed or invented. Anything the AI cites that was not retrieved is flagged.
 - **Daily AI ceiling:** `AI_DAILY_LIMIT` (default 300 requests/day) keeps a busy day from using up a free allowance; past it the app falls back to showing verses.
@@ -37,6 +38,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
+| Tour | `static/tour.js` | A list of stops, each pointing at a real part of a page |
 | UI | `static/index.html` | Single page, no build step |
 
 ## Run it
