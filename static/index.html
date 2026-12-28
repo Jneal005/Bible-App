@@ -105,6 +105,10 @@
   .tile.dark { background:light-dark(#121212,#2a2828); color:#fff; } .tile.dark .sub { color:#cfcaca; } .tile.dark .btn { background:#fff; color:#121212; }
   .tile.red { background:#c9252d; color:#fff; } .tile.red .sub { color:#fff; } .tile.red form { display:flex; gap:8px; width:100%; } .tile.red input { background:#fff; color:#121212; border-radius:999px; padding-inline:20px; } .tile.red input::placeholder { color:#636161; } .tile.red button { background:#121212; color:#fff; }
   #pcard { padding:clamp(24px,3.4vw,44px); border-radius:28px; } #pcard p { max-width:68ch; }
+  .pcover { margin:0; } .pcover summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0; color:var(--text); list-style:none; } .pcover summary::-webkit-details-marker { display:none; }
+  .pcover b { display:block; font-size:clamp(20px,2.4vw,26px); line-height:1.2; letter-spacing:-.01em; } .pcover small { display:block; margin-top:6px; color:var(--muted); font-size:15px; font-weight:400; } .pcover[open] small { display:none; }
+  .pcover summary::after { content:""; flex:none; width:10px; height:10px; margin:0 6px; border:solid currentColor; border-width:0 2.5px 2.5px 0; transform:translateY(-3px) rotate(45deg); transition:transform .2s; } .pcover[open] summary::after { transform:translateY(3px) rotate(225deg); }
+  .pcover ul { margin:0 0 20px; padding-left:20px; max-width:68ch; } .pcover li { margin:6px 0; } @media (prefers-reduced-motion:reduce) { .pcover summary::after { transition:none; } }
 
   /* today's verse */
   #vWeek { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:16px; } #vWeek a { display:flex; flex-direction:column; gap:10px; background:var(--soft); border-radius:20px; padding:22px; text-decoration:none; } #vWeek a:hover { background:var(--soft2); }
@@ -840,7 +844,16 @@ async function personalize() {
 }
 async function drawPersonal(refresh) {
   const box = $('#pcard'), head = '<div class="meta" style="margin-top:0">A devotional for you</div>';
-  if (!pOn()) { box.innerHTML = head + '<p>Want a verse chosen for you? Turn this on and the app reads your recent journal answers, notices what is on your heart, and picks a verse that fits, with a short reflection. Your answers are sent to the AI this app is connected to, only to do this (if that is an online service, they go to that service), and the server does not keep them. If there are no journal answers yet, or they are just nonsense, the verse is chosen completely at random. Everything else stays in ' + kept() + '. Turning it off clears what the app has learned.</p><button class="primary" id="pon">Turn on</button>'; return; }
+  if (!pOn()) {                                     // a closed cover; tapping it shows what turning this on means, and the button to accept
+    const open = box.querySelector('.pcover')?.open;
+    box.innerHTML = `<details class="pcover"${open ? ' open' : ''}><summary><span><b>Want a daily devotional made for you?</b><small>Tap to see how it works</small></span></summary>
+      <p>Each day, AI reads your recent journal answers and picks a verse that fits what is on your heart, with a short reflection.</p>
+      <ul><li>Your answers are sent to the app\u2019s AI, which may be an outside service, only to do this. Our server does not keep them.</li>
+      <li>With no journal answers to go on, the verse is random.</li>
+      <li>Everything else stays in ${kept()}. Turn this off any time and the app forgets what it learned.</li></ul>
+      <button class="primary" id="pon">Yes, turn it on</button></details>`;
+    return;
+  }
   let c = pCache();
   if (!c || refresh || (c.res.mode === 'random' && c.sig !== jsig())) {   // a random pick is redone once journal answers exist
     box.innerHTML = head + '<p>Reading your journal\u2026</p>';
