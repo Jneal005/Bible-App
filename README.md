@@ -19,6 +19,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
 - **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More.
 - **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
+- **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).
 - **Tour**: a walk through every feature on the real pages. New visitors are offered it once on Home; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
 - **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"), using the browser's built-in voices.
 - **Quotes come from the database, never from the AI.** The AI points at a verse and the app inserts its exact KJV text, so wording can\u2019t be changed or invented. Anything the AI cites that was not retrieved is flagged.
