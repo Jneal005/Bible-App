@@ -54,7 +54,7 @@ const NT = (() => {
     if (!able) {
       box.innerHTML = apple ? `<div class="card"><div class="qt">First, add Scripture to your Home Screen</div>
         <p>iPhones and iPads only allow notifications from sites you have added there.</p>
-        <ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Scripture from your Home Screen and come back to this page.</li></ol>
+        ${HOME.steps()}<p>Then open Scripture from your Home Screen and come back to this page.</p>
         <p class="meta">You need iOS 16.4 or newer. The Home Screen app keeps its own journal and highlights, so sign in on both to see the same ones.</p></div>`
         : '<div class="card">This browser can\u2019t show notifications from websites. Try Chrome, Edge, Firefox or Safari.</div>';
       return;
