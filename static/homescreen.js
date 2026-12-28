@@ -7,8 +7,9 @@ const HOME = (() => {
   const inside = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let ask = null, open = false, added = false;            // ask: the browser's own "install" question, where it has one
 
+  const key = (icon, name) => `<span class="hsKey"><svg class="ic"${name ? ` role="img" aria-label="${name}"` : ' aria-hidden="true"'}>${icon}</svg></span>`;      // a button as it looks on the phone
   const steps = () => apple
-    ? `<ol><li>Tap <b>Share</b>. In newer versions of Safari it is under the <b>\u2022\u2022\u2022</b> button beside the address.</li><li>Scroll down and choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. If you see <b>Open as Web App</b>, leave it on.</li></ol>
+    ? `<ol><li>In your browser, tap ${key('<use href="#i-share"/>', 'Share, a box with an arrow coming out')} or ${key('<use href="#i-dots"/>', 'three dots')}, whichever your phone shows.</li><li>If you tapped the three dots, tap ${key('<use href="#i-share"/>', '')} <b>Share</b> next.</li><li>Scroll down and choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. If you see <b>Open as Web App</b>, leave it on.</li></ol>
        <p class="meta">Can\u2019t find it? Open this site in Safari and try there.</p>`
     : `<ol><li>Open your browser\u2019s menu. In Chrome it is the <b>\u22ee</b> button at the top.</li><li>Choose <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b> or <b>Add</b>.</li></ol>
        <p class="meta">Can\u2019t find it? Open this site in Chrome and try there.</p>`;

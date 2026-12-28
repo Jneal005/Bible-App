@@ -159,6 +159,8 @@
   /* Home Screen invitation */
   #hsTip { padding:14px max(16px,calc((100vw - 1240px)/2)) 0; } #home:has(#hsTip:not([hidden]) ol) #trInvite { display:none; }   /* while the steps are open, the tour offer waits */  #hsTip .card { margin:0; padding:16px 18px; } #hsTip b { letter-spacing:-.01em; } #hsTip .card > b { font-size:17px; } #hsTip p { margin:2px 0 12px; color:var(--muted); font-size:15px; } #hsTip ol { padding-left:22px; margin:0 0 10px; } #hsTip li { margin-bottom:6px; }
 
+  .hsKey { display:inline-flex; vertical-align:middle; padding:5px 8px; margin:2px; border-radius:9px; background:var(--soft2); } .hsKey .ic { width:20px; height:20px; vertical-align:0; }
+
   /* notifications */
   #ntBox { max-width:560px; margin-top:24px; } .ntRow { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); } .ntRow label { flex:1; display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
   .ntRow input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .ntRow small { display:block; color:var(--muted); font-size:14px; } #ntBox .qt { font-weight:700; font-size:17px; } #ntBox ol { padding-left:22px; margin:10px 0; } #ntBox li { margin-bottom:6px; }
@@ -239,6 +241,7 @@
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V10.5a6 6 0 0 1 12 0V16l1.5 2h-15zM10 21h4"/></symbol>
   <symbol id="i-tour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 6.5L12 2.5l4 4M8.5 10H6v11h12V10h-2.5"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
   <symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#c9252d"/><path d="M18 11.5C15.5 9.6 12 9 7.5 9v16c4.5 0 8 .7 10.5 2.5C20.5 25.7 24 25 28.5 25V9C24 9 20.5 9.6 18 11.5z" fill="#fff"/><path d="M18 11.5v16" stroke="#c9252d" stroke-width="1.8"/></symbol>
 </defs></svg>
 <div id="top">
