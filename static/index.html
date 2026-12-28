@@ -156,6 +156,9 @@
   .acG { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--card); border-color:var(--line); }
   .acOr { display:flex; align-items:center; gap:14px; margin:20px 0; color:var(--muted); font-size:14px; } .acOr::before, .acOr::after { content:""; flex:1; border-top:1px solid var(--line); }
 
+  /* Home Screen invitation */
+  #hsTip { padding:14px max(16px,calc((100vw - 1240px)/2)) 0; } #home:has(#hsTip:not([hidden]) ol) #trInvite { display:none; }   /* while the steps are open, the tour offer waits */  #hsTip .card { margin:0; padding:16px 18px; } #hsTip b { letter-spacing:-.01em; } #hsTip .card > b { font-size:17px; } #hsTip p { margin:2px 0 12px; color:var(--muted); font-size:15px; } #hsTip ol { padding-left:22px; margin:0 0 10px; } #hsTip li { margin-bottom:6px; }
+
   /* notifications */
   #ntBox { max-width:560px; margin-top:24px; } .ntRow { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); } .ntRow label { flex:1; display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
   .ntRow input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .ntRow small { display:block; color:var(--muted); font-size:14px; } #ntBox .qt { font-weight:700; font-size:17px; } #ntBox ol { padding-left:22px; margin:10px 0; } #ntBox li { margin-bottom:6px; }
@@ -258,6 +261,7 @@
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
+  <a href="/" data-home-how hidden><svg class="ic"><use href="#i-home"/></svg><span>Add to Home Screen<small>Open Scripture like an app</small></span></a>
   <a href="/?tour=1" data-tour><svg class="ic"><use href="#i-tour"/></svg><span>Take the tour<small>See everything the app can do</small></span></a>
 </div>
 <nav id="tabs" aria-label="Sections">
@@ -270,6 +274,7 @@
 
 <main>
   <section id="home" hidden>
+    <div id="hsTip" role="region" aria-label="Add to Home Screen" hidden></div>
     <div class="band hero">
       <div><h1>The Holy Bible</h1><p>Read the King James Bible online</p>
         <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div></div>
@@ -1203,8 +1208,9 @@ readingLook(); drawStart(); labels();
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
 <script src="/static/tour.js"></script>
+<script src="/static/homescreen.js"></script>
 <script>
-route(); startAccount(); NT.start(); TOUR.start();
+route(); startAccount(); NT.start(); TOUR.start(); HOME.start();
 </script>
 </body>
 </html>
