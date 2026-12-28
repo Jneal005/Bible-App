@@ -697,7 +697,26 @@ def test_page_assets_load_from_any_address(page):
     import re
     html = client.get(page).text
     assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', html)
-    assert len(assets) == 10 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+    assert len(assets) == 11 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+
+
+def test_reading_voice_files_match_what_the_app_expects():
+    """Browsers refuse a voice file whose fingerprint is wrong, so a changed file would silently turn the voices off."""
+    import hashlib, json, re
+    from app.main import ROOT
+    worker = client.get("/static/voices/worker.js").text
+    version = re.search(r"VERSION = '(v\d+)'", worker)[1]
+    files = json.loads(re.search(r"FILES = (\{.*?\});", worker)[1])
+    assert len(files) == 3
+    for name, (sha, size) in files.items():
+        data = (ROOT / "voices" / version / name).read_bytes()
+        assert len(data) == size and hashlib.sha256(data).hexdigest() == sha
+
+
+def test_every_reading_voice_has_a_sample():
+    import re
+    ids = re.findall(r"\{ id: '(\w+)', name:", client.get("/static/voices.js").text)
+    assert len(ids) == 6 and all(client.get(f"/static/voices/{i}.mp3").status_code == 200 for i in ids)
 
 
 # ---- accounts ----
