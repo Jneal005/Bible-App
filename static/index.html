@@ -7,6 +7,7 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
+<link rel="stylesheet" href="/static/tour.css">
 <style>
   /* ---------- look: white page, near-black type, rounded grey panels, one red accent; the dark theme is the same idea at night ---------- */
   :root { color-scheme:light dark; --bg:light-dark(#fff,#121212); --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --line:light-dark(#dddbdb,#353333);
@@ -229,6 +230,7 @@
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V10.5a6 6 0 0 1 12 0V16l1.5 2h-15zM10 21h4"/></symbol>
+  <symbol id="i-tour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/></symbol>
   <symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#c9252d"/><path d="M18 11.5C15.5 9.6 12 9 7.5 9v16c4.5 0 8 .7 10.5 2.5C20.5 25.7 24 25 28.5 25V9C24 9 20.5 9.6 18 11.5z" fill="#fff"/><path d="M18 11.5v16" stroke="#c9252d" stroke-width="1.8"/></symbol>
 </defs></svg>
 <div id="top">
@@ -255,6 +257,7 @@
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
+  <a href="/?tour=1" data-tour><svg class="ic"><use href="#i-tour"/></svg><span>Take the tour<small>See everything the app can do</small></span></a>
 </div>
 <nav id="tabs" aria-label="Sections">
   <a href="/" class="nav" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Home</a>
@@ -284,6 +287,7 @@
       <div class="tile red"><h2>Ask the Bible</h2><p class="sub">Ask a question and get an answer drawn from the verses themselves.</p><form id="hask"><input type="text" id="haskq" maxlength="500" placeholder="What is faith?" aria-label="Your question" autocomplete="off"><button>Ask</button></form></div>
     </div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
+    <div id="trInvite" role="region" aria-label="App tour" hidden><b>See what’s here</b><p>Take a short tour of everything the app can do.</p><div class="row"><button type="button" class="primary" data-tour>Take the tour</button><button type="button" data-tour-no>Not now</button></div></div>
   </section>
 
   <section id="verse" hidden>
@@ -408,7 +412,7 @@
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
-  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a></div></div>
+  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a href="/?tour=1" data-tour>App tour</a></div></div>
   <p>King James Version. Related passages from OpenBible.info (CC-BY). <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
@@ -1197,8 +1201,9 @@ readingLook(); drawStart(); labels();
 </script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
+<script src="/static/tour.js"></script>
 <script>
-route(); startAccount(); NT.start();
+route(); startAccount(); NT.start(); TOUR.start();
 </script>
 </body>
 </html>
