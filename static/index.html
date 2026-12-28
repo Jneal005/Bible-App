@@ -550,7 +550,7 @@ async function showCopyright() {
   const list = extras || await loadTranslations();
   $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p>' +
     list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
-    (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, API.Bible counts the view with an anonymous code, which its terms require. We never send it your name, email or anything you write.</p>' : '');
+    (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
 function highlightFromHash() {
   document.querySelectorAll('.reader p.hl').forEach(p => p.classList.remove('hl'));
