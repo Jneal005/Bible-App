@@ -17,11 +17,11 @@
   form, .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; } form input { flex:1; }
   .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; } .tiles .card { margin:0; padding:18px; } .tiles b { display:block; font-size:26px; line-height:1.2; letter-spacing:-.02em; } .tiles span { color:var(--muted); font-size:14px; }
   @media (max-width:700px) { .tiles { grid-template-columns:1fr 1fr; } }
-  #plot { position:relative; display:flex; height:180px; margin-top:34px; border-bottom:1px solid var(--muted); }
-  #plot .top { position:absolute; left:0; right:0; top:0; border-top:1px dashed var(--soft2); } #plot .top span { position:absolute; bottom:2px; left:0; font-size:13px; color:var(--muted); }
-  #plot button { flex:1; min-height:0; height:100%; padding:0 1px; background:none; border-radius:0; display:flex; align-items:flex-end; justify-content:center; position:relative; }
-  #plot i { display:block; width:100%; max-width:24px; background:var(--bar); border-radius:4px 4px 0 0; } #plot button:hover i, #plot button:focus-visible i { opacity:.7; }
-  #ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:6px; } #picked { min-height:24px; margin-top:8px; font-size:15px; }
+  .plot { position:relative; display:flex; height:180px; margin-top:34px; border-bottom:1px solid var(--muted); }
+  .plot .top { position:absolute; left:0; right:0; top:0; border-top:1px dashed var(--soft2); } .plot .top span { position:absolute; bottom:2px; left:0; font-size:13px; color:var(--muted); }
+  .plot button { flex:1; min-height:0; height:100%; padding:0 1px; background:none; border-radius:0; display:flex; align-items:flex-end; justify-content:center; position:relative; }
+  .plot i { display:block; width:100%; max-width:24px; background:var(--bar); border-radius:4px 4px 0 0; } .plot button:hover i, .plot button:focus-visible i { opacity:.7; }
+  .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:6px; } .picked { min-height:24px; margin-top:8px; font-size:15px; }
   table { width:100%; border-collapse:collapse; margin-top:12px; } th { text-align:right; font-size:13px; font-weight:600; color:var(--muted); padding:6px 0; } th:first-child, td:first-child { text-align:left; } td { text-align:right; padding:9px 0; border-top:1px solid var(--soft2); font-variant-numeric:tabular-nums; white-space:nowrap; } td:first-child { width:60%; padding-right:18px; white-space:normal; }
   td + td, th + th { padding-left:14px; } .track { display:block; height:8px; margin-top:5px; } .track i { display:block; height:100%; background:var(--bar); border-radius:0 4px 4px 0; }
   .warn { color:light-dark(#c9252d,#ff7a80); } label { display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer; } label input { width:20px; height:20px; flex:none; } summary { cursor:pointer; min-height:44px; padding-top:12px; font-weight:600; }
@@ -37,12 +37,18 @@
   <div class="chips" id="range"><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="90">90 days</button></div>
   <div class="tiles" id="tiles"></div>
   <section class="card"><h2>Time spent each day</h2><p class="meta">Everyone added together. Tap a bar for that day.</p>
-    <div id="plot"></div><div id="ends"></div><div id="picked" role="status"></div>
+    <div class="plot" id="plot"></div><div class="ends" id="ends"></div><div class="picked" role="status"></div>
     <details><summary>Show every day as a list</summary><table id="daily"></table></details></section>
   <section class="card"><h2>What's used most</h2><p class="meta">Pages, by time spent on them</p><table id="pages"></table></section>
-  <section class="card"><h2>Tools used while reading</h2><p class="meta">How many times each was used</p><table id="actions"></table></section>
+  <section class="card"><h2>Notifications</h2><p class="meta" id="noticed"></p><table id="notices"></table></section>
+  <section class="card"><h2>Animated stories</h2><p class="meta" id="anyone"></p>
+    <table id="books"></table><table id="cards" style="margin-top:26px"></table><p class="meta" id="unopened" style="margin-top:12px"></p></section>
+  <section class="card"><h2>What people do</h2><p class="meta">How many times each was used</p><table id="actions"></table></section>
+  <section class="card"><h2>When people visit</h2><p class="meta">Visits started in each hour, on the visitor's own clock. Tap a bar for that hour.</p>
+    <div class="plot" id="hours"></div><div class="ends"><span>Midnight</span><span>Noon</span><span>11 PM</span></div><div class="picked" role="status"></div></section>
+  <section class="card"><h2>What they visit on</h2><p class="meta">Visits from each</p><table id="devices"></table></section>
   <section class="card"><label><input type="checkbox" id="off"> Don't count my own visits on this browser</label>
-    <p class="meta">Time counts only while the app is on screen and in use. After 3 minutes without a touch it pauses, unless Listen is on. "People" are browsers counted once a day, so someone using a phone and a computer counts twice, and people who come back on another day count again.</p></section>
+    <p class="meta">Time counts only while the app is on screen and in use. After 3 minutes without a touch it pauses, unless Listen is on. "People" are browsers counted once a day, so someone using a phone and a computer counts twice, and people who come back on another day count again. "New" means the first time that browser was counted. Test notifications are left out.</p></section>
 </main>
 <script>
 const $ = s => document.querySelector(s);
@@ -67,22 +73,37 @@ async function load() {
   $('#intro').textContent = r.since ? `Counting since ${date(r.since)}. Only daily totals are kept, not who anyone is.` : 'Nothing has been counted yet. Numbers appear after people visit.';
   draw(r);
 }
+function bars(plot, values, label, line, first) {
+  const most = Math.max(...values), out = plot.parentElement.querySelector('.picked');
+  plot.innerHTML = (most ? `<div class="top"><span>${label(most)}</span></div>` : '') + values.map((v, i) =>
+    `<button type="button" data-i="${i}" title="${line(i)}" aria-label="${line(i)}"><i style="height:${most ? Math.max(v / most * 100, v ? 1.5 : 0) : 0}%"></i></button>`).join('');
+  const pick = e => { const b = e.target.closest('[data-i]'); if (b) out.textContent = line(b.dataset.i); };
+  plot.onclick = plot.onmouseover = plot.onfocusin = pick; out.textContent = most ? line(first) : '';
+}
 function draw(r) {
   const sum = k => r.days.reduce((n, d) => n + d[k], 0), total = sum('seconds'), people = sum('people'), visits = sum('visits');
   const counted = r.since ? r.days.filter(d => d.day >= r.since).length || 1 : 1;      // days before counting began would drag the average down
   document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days));
   $('#tiles').innerHTML = [[people ? time(total / people) : '0 min', 'per person, on a day they visit'], [visits ? time(total / visits) : '0 min', 'per visit'], [time(total), 'in total'],
-    [(Math.round(people / counted * 10) / 10).toLocaleString(), 'people a day, on average']].map(([n, t]) => `<div class="card"><b>${n}</b><span>${t}</span></div>`).join('');
-  const most = Math.max(...r.days.map(d => d.seconds)), line = d => `${date(d.day)}: ${time(d.seconds)}, ${count(d.people, 'person', 'people')}, ${count(d.visits, 'visit', 'visits')}`;
-  $('#plot').innerHTML = (most ? `<div class="top"><span>${time(most)}</span></div>` : '') + r.days.map((d, i) =>
-    `<button type="button" data-i="${i}" title="${line(d)}" aria-label="${line(d)}"><i style="height:${most ? Math.max(d.seconds / most * 100, d.seconds ? 1.5 : 0) : 0}%"></i></button>`).join('');
-  const pick = e => { const b = e.target.closest('[data-i]'); if (b) $('#picked').textContent = line(r.days[b.dataset.i]); };
-  $('#plot').onclick = $('#plot').onmouseover = $('#plot').onfocusin = pick; $('#picked').textContent = line(r.days.at(-1));
+    [(Math.round(people / counted * 10) / 10).toLocaleString(), 'people a day, on average'],
+    [r.new.toLocaleString(), 'new people'], [Math.max(people - r.new, 0).toLocaleString(), 'times someone came back on a later day'], [r.now.accounts.toLocaleString(), 'accounts right now'], [r.now.devices.toLocaleString(), 'devices with notifications on right now']].map(([n, t]) => `<div class="card"><b>${n}</b><span>${t}</span></div>`).join('');
+  bars($('#plot'), r.days.map(d => d.seconds), time, i => { const d = r.days[i]; return `${date(d.day)}: ${time(d.seconds)}, ${count(d.people, 'person', 'people')}, ${count(d.visits, 'visit', 'visits')}`; }, r.days.length - 1);
+  const hour = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+  bars($('#hours'), r.hours, n => count(n, 'visit', 'visits'), i => `${hour(i)}: ${count(r.hours[i], 'visit', 'visits')}`, r.hours.indexOf(Math.max(...r.hours)));
   $('#ends').innerHTML = `<span>${date(r.days[0].day)}</span><span>Today</span>`;
   $('#daily').innerHTML = '<tr><th>Day</th><th>Time</th><th>People</th><th>Visits</th></tr>' + [...r.days].reverse().map(d => `<tr><td>${date(d.day)}</td><td>${time(d.seconds)}</td><td>${d.people}</td><td>${d.visits}</td></tr>`).join('');
   const table = (rows, k, heads, cells) => { const top = Math.max(...rows.map(x => x[k]), 1); return heads + rows.map(x => `<tr><td>${esc(x.name)}<span class="track"><i style="width:${x[k] / top * 100}%"></i></span></td>${cells(x)}</tr>`).join(''); };
   $('#pages').innerHTML = table(r.pages, 'seconds', '<tr><th>Page</th><th>Time</th><th>Opened</th></tr>', p => `<td>${time(p.seconds)}</td><td>${p.times.toLocaleString()}</td>`);
-  $('#actions').innerHTML = table(r.actions, 'times', '<tr><th>Tool</th><th>Used</th></tr>', a => `<td>${a.times.toLocaleString()}</td>`);
+  const A = r.stories, opened = A.cards.filter(c => c.times), rest = A.cards.length - opened.length;
+  $('#anyone').textContent = A.people ? `${count(A.people, 'person', 'people')} opened at least one. Bars show people, each counted once a day.` : 'Nobody has opened one yet.';
+  $('#books').innerHTML = table(A.books, 'people', '<tr><th>Picture Book</th><th>People</th><th>Opened</th><th>Taps</th></tr>', b => `<td>${b.people.toLocaleString()}</td><td>${b.times.toLocaleString()}</td><td>${b.taps.toLocaleString()}</td>`);
+  $('#cards').innerHTML = opened.length ? table(opened, 'people', '<tr><th>Pictures in Stories</th><th>People</th><th>Opened</th></tr>', c => `<td>${c.people.toLocaleString()}</td><td>${c.times.toLocaleString()}</td>`) : '';
+  $('#unopened').textContent = `${opened.length ? count(rest, 'other picture', 'other pictures') : `The ${rest} pictures`} in Stories not opened yet. Taps are touches on the things that move inside a book.`;
+  const N = r.notices, sent = N.kinds.reduce((n, k) => n + k.sent, 0);
+  $('#noticed').textContent = `${sent ? count(sent, 'notification', 'notifications') + ' sent. ' : 'None sent since counting began. '}${N.people ? count(N.people, 'person', 'people') + ' tapped one, each counted once a day.' : 'Nobody has tapped one yet.'}`;
+  $('#notices').innerHTML = table(N.kinds, 'people', '<tr><th>Notification</th><th>People</th><th>Tapped</th><th>Sent</th></tr>', k => `<td>${k.people.toLocaleString()}</td><td>${k.times.toLocaleString()}</td><td>${k.sent.toLocaleString()}</td>`);
+  $('#devices').innerHTML = table(r.devices, 'times', '<tr><th>Device</th><th>Visits</th></tr>', d => `<td>${d.times.toLocaleString()}</td>`);
+  $('#actions').innerHTML = table(r.actions, 'times', '<tr><th>Action</th><th>Used</th></tr>', a => `<td>${a.times.toLocaleString()}</td>`);
 }
 $('#keyForm').onsubmit = e => { e.preventDefault(); key = $('#key').value.trim(); $('#key').value = ''; load(); };
 $('#range').onclick = e => { const b = e.target.closest('[data-days]'); if (b) { days = +b.dataset.days; load(); } };

@@ -96,7 +96,7 @@ const PBK = (() => {
   /* ---------- opening and closing ---------- */
   async function open(story, page) {
     if (st === story && box) { if (page !== n) turn(page); return; }
-    close(); st = story; n = Math.max(0, Math.min(page, story.pages.length)); turning = false;
+    USAGE.story('book:' + story.id); close(); st = story; n = Math.max(0, Math.min(page, story.pages.length)); turning = false;
     box = document.createElement('div'); box.id = 'pbReader'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', story.title);
     box.innerHTML = `<div class="pb-top"><button type="button" data-pb="close" aria-label="Close the book">\u2715 <span class="pb-word">Close</span></button><b>${esc(story.title)}</b><button type="button" data-pb="read"></button></div>
       <div class="pb-book"></div><div class="pb-bot"><button type="button" data-pb="prev" aria-label="Previous page">\u2190 <span class="pb-word">Back</span></button><div class="pb-dots"></div><button type="button" class="pb-main" data-pb="next" aria-label="Next page"><span class="pb-word">Turn the page</span> \u2192</button></div>`;
@@ -110,6 +110,7 @@ const PBK = (() => {
     box.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(n + (dx < 0 ? 1 : -1)); }, { passive: true });
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-pb]'), hop = e.target.closest('.tap');
+      if (hop) USAGE.story('tap:' + st.id);
       if (hop && !still.matches) { hop.classList.remove('boing'); void hop.getBoundingClientRect(); hop.classList.add('boing'); setTimeout(() => hop.classList.remove('boing'), 850); }
       if (!b) return;
       const act = b.dataset.pb;
