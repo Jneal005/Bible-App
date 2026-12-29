@@ -203,7 +203,7 @@ def test_turning_off_removes_everything_and_test_button(service, at):
     assert client.post("/api/push/test", json={"endpoint": p.endpoint}).status_code == 502      # not signed up yet
     p.save(verse=8)
     assert client.post("/api/push/test", json={"endpoint": p.endpoint}).status_code == 200
-    assert service.tags() == [("a", "verse")]
+    assert service.tags() == [("a", "test")]                                          # its own tag: a tap on a test isn't counted
     assert client.post("/api/push/off", json={"endpoint": p.endpoint}).status_code == 200
     assert db.run("SELECT COUNT(*) FROM push_devices")[0][0] == 0
 
@@ -231,3 +231,14 @@ def test_the_worker_and_manifest_are_served():
     assert r.status_code == 200 and "javascript" in r.headers["content-type"] and r.headers["cache-control"] == "no-cache"
     m = client.get("/static/manifest.json").json()
     assert m["display"] == "standalone" and all(client.get(i["src"]).status_code == 200 for i in m["icons"])
+
+
+def test_sent_notifications_are_counted_on_the_persons_own_day(service, at):
+    at(1, 2, call=False)
+    service.phone().save(verse=8, reading=21)
+    at(2, 12)                                                                          # 8 AM on 2 July
+    at(3, 1); at(3, 2)                                                                 # still 2 July where they are, sent only once
+    assert db.run("SELECT day, item, times FROM usage_daily ORDER BY item") == [("2026-07-02", "sent:reading", 1), ("2026-07-02", "sent:verse", 1)]
+    service.status = 500
+    at(3, 12)
+    assert db.run("SELECT SUM(times) FROM usage_daily")[0][0] == 2                     # one that failed was not sent

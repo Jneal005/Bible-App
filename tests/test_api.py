@@ -935,7 +935,7 @@ def test_usage_adds_up_by_day_and_ranks_pages(board):
     assert len(r["days"]) == 7
     assert {k: r["days"][-1][k] for k in ("seconds", "people", "visits")} == {"seconds": 320, "people": 1, "visits": 1}
     assert r["pages"][:2] == [{"name": "Ask", "seconds": 200, "times": 2}, {"name": "Bible", "seconds": 120, "times": 2}]
-    assert r["actions"][0] == {"name": "Listen (read aloud)", "times": 3}
+    assert r["actions"][0] == {"name": "Listen to the Bible read aloud", "times": 3}
 
 
 def test_usage_is_for_the_owner_only(board):
@@ -954,3 +954,32 @@ def test_usage_refuses_what_it_does_not_know(board):
 def test_every_page_of_the_site_can_be_counted():
     shown = re.search(r"for \(const id of \[(.*?)\]\) \$\('#' \+ id\)\.hidden", client.get("/").text).group(1)
     assert set(re.findall(r"'(\w+)'", shown)) == set(usage.PAGES)       # a new page needs its name in app/usage.py
+
+
+def test_usage_counts_people_and_opens_for_stories_and_notifications(board):
+    first = lambda n: {"times": n, "first_today": True}
+    assert use(uses={"book:noah": first(2), "tap:noah": first(5), "card:sower": first(1), "any:stories": first(8),
+                     "notice:verse": first(1), "any:notices": first(1)}) == 204
+    assert use(uses={"book:noah": {"times": 1}, "any:stories": {"times": 1}}) == 204      # the same person, later that day
+    r = usage_report().json()
+    assert r["stories"]["people"] == r["notices"]["people"] == 1
+    assert r["stories"]["books"][0] == {"name": "Noah and the Ark", "key": "noah", "people": 1, "times": 3, "taps": 5}
+    assert r["stories"]["cards"][0]["name"] == "The Sower"
+    assert r["notices"]["kinds"][0] == {"name": "Verse of the day", "key": "verse", "people": 1, "times": 1, "sent": 0}
+    assert use(uses={"book:made-up": first(1)}) == 422
+
+
+def test_usage_counts_new_people_devices_and_hours(board):
+    use(new_person=True, device="app", hour=20)
+    use(new_person=False, device="phone", hour=20)
+    use(first_today=False, new_visit=False, device="computer", hour=3)                   # still the same visit
+    r = usage_report().json()
+    assert r["new"] == 1 and r["hours"][20] == 2 and sum(r["hours"]) == 2
+    assert [d["times"] for d in r["devices"]] == [1, 1, 0]
+    assert r["now"] == {"accounts": 0, "devices": 0}
+
+
+def test_every_animated_story_can_be_counted():
+    js = client.get("/static/picturebook-stories.js").text
+    assert dict(re.findall(r"\{ id: '(\w+)', title: '([^']+)'", js)) == usage.BOOKS       # a new book needs its name in app/usage.py
+    assert len(usage.CARDS) == len(client.get("/api/stories").json()["stories"])
