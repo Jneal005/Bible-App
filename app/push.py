@@ -11,6 +11,7 @@
 import base64
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -64,6 +65,7 @@ db.register(
 
 # ---------- our key ----------
 _signed: dict[tuple[str, str], tuple[float, dict]] = {}
+_signing = threading.Lock()                         # messages go out side by side, and must share one signature
 
 
 def _b64(raw: bytes) -> str:
@@ -97,9 +99,10 @@ def _signature(key: Vapid02, endpoint: str, site: str) -> dict:
     """Apple asks senders not to sign afresh more than once an hour, so each push service's signature is reused."""
     u = urlsplit(endpoint)
     who, now = (f"{u.scheme}://{u.netloc}", _public(key)), time.time()
-    if who not in _signed or _signed[who][0] < now:
-        _signed[who] = (now + 6 * 3600, key.sign({"aud": who[0], "exp": int(now) + 12 * 3600, "sub": site}))
-    return _signed[who][1]
+    with _signing:
+        if who not in _signed or _signed[who][0] < now:
+            _signed[who] = (now + 6 * 3600, key.sign({"aud": who[0], "exp": int(now) + 12 * 3600, "sub": site}))
+        return _signed[who][1]
 
 
 # ---------- signing up ----------

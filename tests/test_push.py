@@ -108,6 +108,25 @@ def test_messages_are_signed_for_the_push_service(service, at):
     assert claims["aud"] == "https://web.push.apple.com" and claims["sub"] == "https://bible.example"
 
 
+def test_many_senders_at_once_share_one_signature(service):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    signed = []
+
+    class SlowKey:
+        public_key = push._key().public_key
+
+        def sign(self, claims):
+            signed.append(claims)
+            time.sleep(.05)
+            return {"Authorization": str(len(signed))}
+
+    key = SlowKey()
+    with ThreadPoolExecutor(8) as pool:
+        out = list(pool.map(lambda i: push._signature(key, f"https://web.push.apple.com/{i}", "https://bible.example"), range(8)))
+    assert len(signed) == 1 and all(o == out[0] for o in out)
+
+
 def test_an_hour_that_has_passed_starts_tomorrow(service, at):
     at(1, 13, call=False)                                        # 9:00 in New York
     p = service.phone()

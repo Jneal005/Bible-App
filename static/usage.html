@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Time and usage · Scripture</title>
+<script src="/static/theme.js"></script>
+<style>
+  :root { color-scheme:light dark; --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --soft:light-dark(#f6f4f4,#1f1e1e); --soft2:light-dark(#eae7e7,#2d2b2b); --bar:light-dark(#2a78d6,#3987e5); }
+  * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
+  body { margin:0 auto; max-width:900px; padding:32px 16px 72px; background:light-dark(#fff,#121212); color:var(--text); font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  a { color:inherit; } h1 { font-size:clamp(30px,5vw,42px); line-height:1.1; letter-spacing:-.02em; margin:24px 0 8px; } h2 { font-size:20px; margin:0 0 4px; }
+  .meta { color:var(--muted); font-size:14px; margin:0; } .card { background:var(--soft); border-radius:20px; padding:22px; margin-top:16px; }
+  button, input[type=password] { font:600 15px Inter,system-ui,sans-serif; min-height:44px; border-radius:999px; border:0; padding:0 18px; color:var(--text); background:var(--soft2); } button { cursor:pointer; }
+  button[aria-pressed=true], button.primary { background:var(--text); color:light-dark(#fff,#121212); } :focus-visible { outline:3px solid #3b82f6; outline-offset:2px; }
+  form, .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; } form input { flex:1; }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; } .tiles .card { margin:0; padding:18px; } .tiles b { display:block; font-size:26px; line-height:1.2; letter-spacing:-.02em; } .tiles span { color:var(--muted); font-size:14px; }
+  @media (max-width:700px) { .tiles { grid-template-columns:1fr 1fr; } }
+  #plot { position:relative; display:flex; height:180px; margin-top:34px; border-bottom:1px solid var(--muted); }
+  #plot .top { position:absolute; left:0; right:0; top:0; border-top:1px dashed var(--soft2); } #plot .top span { position:absolute; bottom:2px; left:0; font-size:13px; color:var(--muted); }
+  #plot button { flex:1; min-height:0; height:100%; padding:0 1px; background:none; border-radius:0; display:flex; align-items:flex-end; justify-content:center; position:relative; }
+  #plot i { display:block; width:100%; max-width:24px; background:var(--bar); border-radius:4px 4px 0 0; } #plot button:hover i, #plot button:focus-visible i { opacity:.7; }
+  #ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:6px; } #picked { min-height:24px; margin-top:8px; font-size:15px; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; } th { text-align:right; font-size:13px; font-weight:600; color:var(--muted); padding:6px 0; } th:first-child, td:first-child { text-align:left; } td { text-align:right; padding:9px 0; border-top:1px solid var(--soft2); font-variant-numeric:tabular-nums; white-space:nowrap; } td:first-child { width:60%; padding-right:18px; white-space:normal; }
+  td + td, th + th { padding-left:14px; } .track { display:block; height:8px; margin-top:5px; } .track i { display:block; height:100%; background:var(--bar); border-radius:0 4px 4px 0; }
+  .warn { color:light-dark(#c9252d,#ff7a80); } label { display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer; } label input { width:20px; height:20px; flex:none; } summary { cursor:pointer; min-height:44px; padding-top:12px; font-weight:600; }
+</style>
+</head>
+<body>
+<a href="/">← Back to Scripture</a>
+<h1>Time and usage</h1>
+<p class="meta" id="intro">Only you can see this. Enter your admin key to open it.</p>
+<form id="keyForm" hidden><input type="password" id="key" placeholder="Admin key" aria-label="Admin key" autocomplete="off"><button class="primary">Open</button></form>
+<p class="warn" id="msg" role="alert"></p>
+<main id="main" hidden>
+  <div class="chips" id="range"><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="90">90 days</button></div>
+  <div class="tiles" id="tiles"></div>
+  <section class="card"><h2>Time spent each day</h2><p class="meta">Everyone added together. Tap a bar for that day.</p>
+    <div id="plot"></div><div id="ends"></div><div id="picked" role="status"></div>
+    <details><summary>Show every day as a list</summary><table id="daily"></table></details></section>
+  <section class="card"><h2>What's used most</h2><p class="meta">Pages, by time spent on them</p><table id="pages"></table></section>
+  <section class="card"><h2>Tools used while reading</h2><p class="meta">How many times each was used</p><table id="actions"></table></section>
+  <section class="card"><label><input type="checkbox" id="off"> Don't count my own visits on this browser</label>
+    <p class="meta">Time counts only while the app is on screen and in use. After 3 minutes without a touch it pauses, unless Listen is on. "People" are browsers counted once a day, so someone using a phone and a computer counts twice, and people who come back on another day count again.</p></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const kept = (store, k, v) => { try { if (v === undefined) return store.getItem(k) || ''; v ? store.setItem(k, v) : store.removeItem(k); } catch (e) { return ''; } };
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const time = s => { if (s < 60) return Math.round(s) + ' sec'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : `${Math.floor(m / 60).toLocaleString()} hr${m % 60 ? ' ' + m % 60 + ' min' : ''}`; };
+const date = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+let days = 30, key = kept(sessionStorage, 'adminKey');      // the same sign-in as the Admin box in Community, for this tab only
+
+function ask(msg) { $('#main').hidden = true; $('#keyForm').hidden = false; $('#msg').textContent = msg || ''; $('#key').focus(); }
+async function load() {
+  if (!key) return ask();
+  let res, r;
+  try { res = await fetch(`/api/usage?today=${today()}&days=${days}`, { headers: { 'X-Admin-Key': key } }); r = await res.json(); }
+  catch (e) { $('#msg').textContent = 'The numbers could not be loaded. Please check your connection and try again.'; return; }
+  if (res.status === 401) { key = ''; kept(sessionStorage, 'adminKey', ''); }
+  if (!res.ok) return ask(typeof r.detail === 'string' ? r.detail : 'Something went wrong. Please try again.');
+  kept(sessionStorage, 'adminKey', key);
+  $('#keyForm').hidden = true; $('#msg').textContent = ''; $('#main').hidden = false;
+  $('#intro').textContent = r.since ? `Counting since ${date(r.since)}. Only daily totals are kept, not who anyone is.` : 'Nothing has been counted yet. Numbers appear after people visit.';
+  draw(r);
+}
+function draw(r) {
+  const sum = k => r.days.reduce((n, d) => n + d[k], 0), total = sum('seconds'), people = sum('people'), visits = sum('visits');
+  const counted = r.since ? r.days.filter(d => d.day >= r.since).length || 1 : 1;      // days before counting began would drag the average down
+  document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days));
+  $('#tiles').innerHTML = [[people ? time(total / people) : '0 min', 'per person, on a day they visit'], [visits ? time(total / visits) : '0 min', 'per visit'], [time(total), 'in total'],
+    [(Math.round(people / counted * 10) / 10).toLocaleString(), 'people a day, on average']].map(([n, t]) => `<div class="card"><b>${n}</b><span>${t}</span></div>`).join('');
+  const most = Math.max(...r.days.map(d => d.seconds)), line = d => `${date(d.day)}: ${time(d.seconds)}, ${count(d.people, 'person', 'people')}, ${count(d.visits, 'visit', 'visits')}`;
+  $('#plot').innerHTML = (most ? `<div class="top"><span>${time(most)}</span></div>` : '') + r.days.map((d, i) =>
+    `<button type="button" data-i="${i}" title="${line(d)}" aria-label="${line(d)}"><i style="height:${most ? Math.max(d.seconds / most * 100, d.seconds ? 1.5 : 0) : 0}%"></i></button>`).join('');
+  const pick = e => { const b = e.target.closest('[data-i]'); if (b) $('#picked').textContent = line(r.days[b.dataset.i]); };
+  $('#plot').onclick = $('#plot').onmouseover = $('#plot').onfocusin = pick; $('#picked').textContent = line(r.days.at(-1));
+  $('#ends').innerHTML = `<span>${date(r.days[0].day)}</span><span>Today</span>`;
+  $('#daily').innerHTML = '<tr><th>Day</th><th>Time</th><th>People</th><th>Visits</th></tr>' + [...r.days].reverse().map(d => `<tr><td>${date(d.day)}</td><td>${time(d.seconds)}</td><td>${d.people}</td><td>${d.visits}</td></tr>`).join('');
+  const table = (rows, k, heads, cells) => { const top = Math.max(...rows.map(x => x[k]), 1); return heads + rows.map(x => `<tr><td>${esc(x.name)}<span class="track"><i style="width:${x[k] / top * 100}%"></i></span></td>${cells(x)}</tr>`).join(''); };
+  $('#pages').innerHTML = table(r.pages, 'seconds', '<tr><th>Page</th><th>Time</th><th>Opened</th></tr>', p => `<td>${time(p.seconds)}</td><td>${p.times.toLocaleString()}</td>`);
+  $('#actions').innerHTML = table(r.actions, 'times', '<tr><th>Tool</th><th>Used</th></tr>', a => `<td>${a.times.toLocaleString()}</td>`);
+}
+$('#keyForm').onsubmit = e => { e.preventDefault(); key = $('#key').value.trim(); $('#key').value = ''; load(); };
+$('#range').onclick = e => { const b = e.target.closest('[data-days]'); if (b) { days = +b.dataset.days; load(); } };
+$('#off').checked = kept(localStorage, 'usageOff') === '1'; $('#off').onchange = () => kept(localStorage, 'usageOff', $('#off').checked ? '1' : '');
+load();
+</script>
+</body>
+</html>

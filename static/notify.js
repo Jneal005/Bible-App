@@ -46,6 +46,8 @@ const NT = (() => {
   }
   async function test() { const sub = await subscription(); await api('/api/push/test', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }); msg = 'Sent. It should appear in a moment.'; }
 
+  function prepare() { worker().catch(() => {}); if (!key) api('/api/push/key').then(r => key = r.key).catch(() => {}); }      // ready before the tap: Safari only asks during one
+
   /* ---------- the page ---------- */
   function draw() {
     const box = $('#ntBox'), on = prefs(), hours = on || DEFAULTS, off = busy ? ' disabled' : '';
@@ -54,7 +56,7 @@ const NT = (() => {
     if (!able) {
       box.innerHTML = apple ? `<div class="card"><div class="qt">First, add Scripture to your Home Screen</div>
         <p>iPhones and iPads only allow notifications from sites you have added there.</p>
-        <ol><li>Open this page in Safari and tap <b>Share</b>.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Scripture from your Home Screen and come back to this page.</li></ol>
+        ${HOME.steps()}<p>Then open Scripture from your Home Screen and come back to this page.</p>
         <p class="meta">You need iOS 16.4 or newer. The Home Screen app keeps its own journal and highlights, so sign in on both to see the same ones.</p></div>`
         : '<div class="card">This browser can\u2019t show notifications from websites. Try Chrome, Edge, Firefox or Safari.</div>';
       return;
@@ -89,12 +91,41 @@ const NT = (() => {
     run(async () => { await save(hours); msg = Object.values(hours).every(h => h === OFF) ? 'Saved. Nothing is ticked, so nothing will be sent.' : 'Saved.'; });
   });
 
+  /* ---------- the pop-up ----------
+     Asks once, soon after someone enters. Browsers only show their own permission question after a tap, so "Allow" is
+     that tap. On iPhone it appears in the Home Screen app only, because notifications don't exist anywhere else there. */
+  function offer() {
+    const elsewhere = ['notify', 'picture'].includes(new URLSearchParams(location.search).get('tab')) || document.querySelector('dialog[open]')
+      || document.hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+    if (elsewhere || prefs() || Notification.permission !== 'default' || ls('ntAsked', '')) return;      // not now: try on their next visit
+    const box = document.createElement('dialog'); box.id = 'ntAsk'; box.setAttribute('aria-labelledby', 'ntAskT');
+    const fill = (title, body, buttons) => { box.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><h2 id="ntAskT">${title}</h2>${body}<div class="row">${buttons}</div>`; };
+    const choose = label => `<button type="button" data-ask="choose">${label}</button>`, done = '<button type="button" class="primary" data-ask="close">Done</button>';
+    fill('Stay in the Word every day', `<p>Allow notifications and Scripture will send you:</p><ul>${ROWS.map(([, title, about, h]) => `<li><b>${title}</b>, ${clock(h)}<small>${about}</small></li>`).join('')}</ul><p class="meta">You can change these or turn them off any time.</p>`,
+      `<button type="button" class="primary" data-ask="allow">Allow notifications</button><button type="button" data-ask="close">Not now</button>`);
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-ask]'), act = b?.dataset.ask;
+      if (act === 'close') box.close();
+      if (act === 'choose') { box.close(); go('/?tab=notify'); }
+      if (act !== 'allow') return;
+      b.disabled = true;                                 // "Not now" still works, in case the browser never answers
+      try {
+        await turnOn(DEFAULTS); msg = '';
+        if (prefs()) fill('Notifications are on', `<p>Your verse of the day arrives at ${clock(DEFAULTS.verse)}.</p>`, done + choose('Change what I get'));
+        else fill('Notifications are blocked', '<p>No problem. If you change your mind, open Notifications under More to see how to allow them.</p>', done);
+      } catch (err) { fill('That didn\u2019t work', `<p>${esc(err.message)}</p>`, '<button type="button" class="primary" data-ask="allow">Try again</button><button type="button" data-ask="close">Not now</button>'); }
+      invite(); box.querySelector('.primary').focus();
+    });
+    box.addEventListener('close', () => { lset('ntAsked', '1'); box.remove(); });
+    document.body.append(box); prepare(); box.showModal();
+  }
+
   /* Opening the app tells the server so (no reading reminder today), and keeps the address and time zone up to date. */
   function checkIn() {
     if (able && prefs() && Notification.permission === 'granted' && seenDay !== today()) { seenDay = today(); save(prefs()).catch(() => { seenDay = ''; }); }
   }
   return {
-    show() { msg = ''; draw(); if (able) { worker().catch(() => {}); if (!key) api('/api/push/key').then(r => key = r.key).catch(() => {}); } },   // ready before the tap: Safari only asks during one
-    start() { invite(); checkIn(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
+    show() { msg = ''; draw(); if (able) prepare(); },
+    start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };
 })();

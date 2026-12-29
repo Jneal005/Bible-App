@@ -16,12 +16,13 @@ const TOUR = (() => {
     { part: 'Every day', title: 'Daily devotional', url: verseUrl, at: '#dsteps', wait: '#dsteps span', text: 'Four short steps take you deeper into a verse: read it, understand it, apply it, then reflect. The questions at the end are optional.' },
     { part: 'Every day', title: 'Your journal', url: () => '/?tab=journal', at: '#journal .pt', text: 'What you write in a devotional is kept here with your highlights. You can edit it any time, add tags, and go back to earlier versions.' },
     { part: 'Every day', title: 'Verses for what you\u2019re facing', url: () => '/', at: '#tc', text: 'Tap Peace, Strength, Hope or another topic on the Home page to get a verse about it.' },
-    { part: 'Every day', title: 'A devotional for you', url: () => '/', at: '#pcard', text: 'This one is up to you. If you turn it on, AI reads your recent journal answers and picks a verse to fit. You can turn it off again here.' },
+    { part: 'Every day', title: 'A devotional for you', url: () => '/', at: '#pcard', text: 'This one is up to you. Tap it to see how it works. If you turn it on, AI reads your recent journal answers and picks a verse to fit. You can turn it off again here.' },
     { part: 'Find answers', title: 'Ask the Bible', url: () => '/?tab=ask', at: '#chatform', text: 'Ask a question in your own words and get an answer beside the verses it came from. Your earlier questions are kept on this page.' },
     { part: 'Find answers', title: 'Script Relate', url: () => '/?tab=related', at: '#rlForm', text: 'Enter a verse or a saying, such as \u201cAsk, and it shall be given you\u201d, and see the passages that belong with it side by side.' },
     { part: 'Explore', title: 'Bible stories', url: () => '/?tab=stories', at: '#stGrid .story', text: 'Well-known stories as moving postcards. Tap one to open the Bible where that story begins.' },
     { part: 'Explore', title: 'Picture Book', url: () => '/?tab=picture', at: '#pbShelf .pb-cover', text: 'Illustrated stories that move. Turn the pages, tap the people and animals, or have the story read to you.' },
     { part: 'Explore', title: 'Bible trivia', url: () => '/?tab=trivia', at: '#trCats', wait: '#trCats .chip', text: 'Pick a category and test what you know. Each answer links to the verse behind it.' },
+    { part: 'Explore', title: 'Light or dark', url: () => '/', at: '#modeBtn', text: 'Tap the moon for a dark page that is easier on the eyes at night, and the sun to go back. This device remembers your choice.' },
     { part: 'Together', title: 'Community', url: () => '/?tab=community', at: '#cmKinds', text: 'Share what God has done, or ask others to pray for you. On a prayer request, tap \u201cI prayed\u201d to encourage someone. Posts are reviewed before they appear.' },
     { part: 'Together', title: 'Notifications', url: () => '/?tab=notify', at: '#ntBox', wait: '#ntBox > *', text: 'Get the daily verse, a reminder to read, or community news on this device. You choose which ones and when.' },
     { part: 'Together', title: 'Your account', when: () => AC.on, url: () => '/?tab=account', at: '#acBox', wait: '#acBox > *', text: 'Signing in is optional. It keeps your journal, highlights, saved verses and questions on every device you use.' },
@@ -46,6 +47,7 @@ const TOUR = (() => {
   }
 
   function visit(s) {
+    if (s !== STOPS[0]) ended(true);
     closeHlBar(); stop = s; ready = false; held = false; since = performance.now();
     draw(); $('#trRing').className = 'none'; middle();
     const url = s.url();
@@ -109,11 +111,13 @@ const TOUR = (() => {
     });
   }
   function step(by) { const all = list(), s = all[all.indexOf(stop) + by]; if (s) visit(s); }
-  function settle() { lset('tourSeen', '1'); $('#trInvite').hidden = true; }
+  /* The offer: "Not now" puts it away until their next visit; ticking the box, or going past the first card, ends it for good. */
+  const ended = yes => { if (yes) lset('tourSeen', '1'); else try { localStorage.removeItem('tourSeen'); } catch (e) {} };
+  function later() { sset('tourLater', '1'); $('#trInvite').hidden = true; }
   function open() {
     if (!box) build();
     if (box.open) return;
-    settle(); menu(false); settings(false); stopSpeech();
+    later(); menu(false); settings(false); stopSpeech();
     hadRead = !!lastRead(); moved = false;
     box.showModal(); visit(STOPS[0]); frame = requestAnimationFrame(follow);
   }
@@ -121,13 +125,14 @@ const TOUR = (() => {
   window.addEventListener('popstate', () => { if (box?.open) box.close(); });
   document.addEventListener('click', e => {
     if (e.target.closest('[data-tour]')) { e.preventDefault(); open(); }
-    else if (e.target.closest('[data-tour-no]')) settle();
+    else if (e.target.closest('[data-tour-no]')) later();
   });
+  $('#trNever').addEventListener('change', e => ended(e.target.checked));
   return {
     start() {
       const p = new URLSearchParams(location.search);
       if (p.has('tour')) { history.replaceState({}, '', '/'); open(); }
-      else $('#trInvite').hidden = ls('tourSeen', '') === '1';
+      else $('#trInvite').hidden = !!(ls('tourSeen', '') || sget('tourLater'));
     },
   };
 })();
