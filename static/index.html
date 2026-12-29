@@ -466,6 +466,7 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
+  USAGE.open(tab);
   for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -1016,7 +1017,7 @@ async function drawAdmin(msg) {
   delete box.dataset.open;
   try {
     const waiting = await adminCall('/api/community/admin/pending');
-    box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row"><b>Admin</b><span class="meta" style="margin:0">${waiting.length} waiting for review</span><span style="flex:1"></span><button type="button" id="cmOut">Sign out</button></div>
+    box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row"><b>Admin</b><span class="meta" style="margin:0">${waiting.length} waiting for review</span><span style="flex:1"></span><a class="btn" href="/usage">Time and usage</a><button type="button" id="cmOut">Sign out</button></div>
       <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>`;
   } catch (err) { sset('adminKey', ''); adminForm(err.message); }
 }
@@ -1241,6 +1242,7 @@ $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); re
 readingLook(); drawStart(); labels();
 </script>
 <script src="/static/voices.js"></script>
+<script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
 <script src="/static/tour.js"></script>

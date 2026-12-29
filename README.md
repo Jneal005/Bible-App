@@ -21,6 +21,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
 - **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).
 - **Tour**: a walk through every feature on the real pages. Home offers it on each visit until someone takes it or ticks "Don't ask again"; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
+- **Time and usage** (owner only): `/usage` shows how long people spend in the app and what they use most. It asks for `ADMIN_KEY`, and is linked from the Admin box in Community. Only daily totals are kept, with nothing about who anyone is. Visitors can opt out on the privacy page.
 - **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"). Choose from six of the app's own voices or any voice on the device, with a Hear button for each, from Aa in the reader or More. The app's voices are free and run on the visitor's device (`static/voices.js`, `static/voices/worker.js`); their files are in `voices/`, which browsers download from GitHub once, so the web host's traffic allowance isn't used.
 - **Quotes come from the database, never from the AI.** The AI points at a verse and the app inserts its exact KJV text, so wording can\u2019t be changed or invented. Anything the AI cites that was not retrieved is flagged.
 - **Daily AI ceiling:** `AI_DAILY_LIMIT` (default 300 requests/day) keeps a busy day from using up a free allowance; past it the app falls back to showing verses.
@@ -40,6 +41,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
 | Reading voices | `static/voices.js`, `static/voices/`, `voices/` | A small speech model runs in the browser, in a worker |
+| Time and usage | `app/usage.py`, `static/usage.js`, `static/usage.html` | Browsers send seconds per page; the server keeps one row per day and item. A new page needs its name in `PAGES` |
 | Tour | `static/tour.js` | A list of stops, each pointing at a real part of a page |
 | UI | `static/index.html` | Single page, no build step |
 
