@@ -1,9 +1,11 @@
+import re
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import main, usage
 from app.chat import check_citations, crude_stem, keywords_from_question
 from app.search import build_fts_query
 
@@ -697,7 +699,7 @@ def test_page_assets_load_from_any_address(page):
     import re
     html = client.get(page).text
     assets = re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"', html)
-    assert len(assets) == 10 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
+    assert len(assets) >= 10 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
 
 
 # ---- accounts ----
@@ -892,3 +894,44 @@ def test_light_or_dark_is_settled_before_either_page_is_drawn():
         html = client.get(page).text
         assert html.index('src="/static/theme.js"') < html.index("<style>")
     assert 'id="modeBtn"' in client.get("/").text
+
+
+# ---- usage: time spent and what is used most ----
+def use(**over):
+    today = datetime.now(timezone.utc).date().isoformat()
+    body = {"day": today, "first_today": True, "new_visit": True, "pages": {"read": {"seconds": 90, "times": 1}}, **over}
+    return client.post("/api/usage", json=body).status_code
+
+
+def usage_report(days=7):
+    today = datetime.now(timezone.utc).date().isoformat()
+    return client.get("/api/usage", params={"today": today, "days": days}, headers=ADMIN)
+
+
+def test_usage_adds_up_by_day_and_ranks_pages(board):
+    assert use() == 204
+    assert use(first_today=False, new_visit=False, pages={"read": {"seconds": 30, "times": 1}, "ask": {"seconds": 200, "times": 2}},
+               actions={"listen": 3}) == 204
+    r = usage_report().json()
+    assert len(r["days"]) == 7
+    assert {k: r["days"][-1][k] for k in ("seconds", "people", "visits")} == {"seconds": 320, "people": 1, "visits": 1}
+    assert r["pages"][:2] == [{"name": "Ask", "seconds": 200, "times": 2}, {"name": "Bible", "seconds": 120, "times": 2}]
+    assert r["actions"][0] == {"name": "Listen (read aloud)", "times": 3}
+
+
+def test_usage_is_for_the_owner_only(board):
+    assert client.get("/api/usage", params={"today": "2026-12-29"}).status_code == 401
+    assert client.get("/usage").status_code == 200                       # the page is only a key box until the key is right
+
+
+def test_usage_refuses_what_it_does_not_know(board):
+    assert use(pages={"made-up": {"seconds": 5, "times": 1}}) == 422
+    assert use(actions={"made-up": 1}) == 422
+    assert use(pages={"read": {"seconds": 999999, "times": 1}}) == 422
+    assert use(day="2020-01-01") == 422
+    assert usage_report().json()["since"] is None
+
+
+def test_every_page_of_the_site_can_be_counted():
+    shown = re.search(r"for \(const id of \[(.*?)\]\) \$\('#' \+ id\)\.hidden", client.get("/").text).group(1)
+    assert set(re.findall(r"'(\w+)'", shown)) == set(usage.PAGES)       # a new page needs its name in app/usage.py

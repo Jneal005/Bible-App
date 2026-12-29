@@ -9,9 +9,9 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from . import accounts, chat, community, home, llm, personal, push, related, search, stories, trivia
+from . import accounts, chat, community, home, llm, personal, push, related, search, stories, trivia, usage
 
 ROOT = Path(__file__).parent.parent
 
@@ -446,6 +446,45 @@ def api_push_send(request: Request, con=Depends(get_con)):
     rate_limit(request, limit=10, window=60, bucket="push-send")
     push.send_due(con, site(request))
     return {"ok": True}
+
+
+# ---- usage: time spent and what is used most, as daily totals without anyone's name ----
+Count = Annotated[int, Field(ge=0, le=500)]
+
+
+class PageUse(BaseModel):
+    seconds: int = Field(ge=0, le=3600)
+    times: Count
+
+
+class UsageReport(BaseModel):
+    day: date
+    first_today: bool = False
+    new_visit: bool = False
+    pages: dict[Literal[tuple(usage.PAGES)], PageUse] = {}
+    actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
+
+
+@app.post("/api/usage", status_code=204)
+def api_usage(req: UsageReport, request: Request):
+    rate_limit(request, limit=60, window=600, bucket="usage")
+    if not usage.valid_day(req.day):
+        raise HTTPException(422, "This device's date looks wrong.")
+    usage.record(req.day, req.first_today, req.new_visit,
+                 {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions)
+
+
+@app.get("/api/usage", dependencies=[Depends(admin)])
+def api_usage_report(today: date, days: int = Query(30, ge=1, le=366)):
+    if not usage.valid_day(today):
+        raise HTTPException(422, "This device's date looks wrong.")
+    return JSONResponse(usage.report(today, days), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/usage")
+def usage_page():
+    # the page itself holds no numbers: it asks for the admin key, then fetches them
+    return FileResponse(ROOT / "static" / "usage.html", headers={"X-Robots-Tag": "noindex"})
 
 
 @app.get("/sw.js")
