@@ -584,7 +584,7 @@ $('#chatform').addEventListener('submit', async e => {
   e.preventDefault();
   const message = $('#msg').value.trim(); if (!message) return;
   $('#msg').value = ''; $('#chips').hidden = true; $('#send').disabled = true;
-  addMsg('user', esc(message));
+  addMsg('user', esc(message)); USAGE.did('ask');
   const pending = addMsg('bot', 'Searching the text…');
   try {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -661,7 +661,7 @@ for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
   const k = b.id[0], act = b.id.slice(1), v = cur[k];
   if (act === 'v' || act === 'd') go(devoUrl(v.reference));
   else if (act === 's') listen([{ text: v.reference + '. ' + v.text, el: $('#' + k + 'v') }]);
-  else if (act === 'sv') { let a = saved(); a = a.some(x => x.reference === v.reference) ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
+  else if (act === 'sv') { let a = saved(); const had = a.some(x => x.reference === v.reference); if (!had) USAGE.did('save'); a = had ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
   else if (act === 'p') { off--; home(); } else if (act === 'n') { off++; home(); } else if (act === 'b') { off = 0; home(); }
   else if (act === 'a') topic(lastTopic);
 });
@@ -673,7 +673,7 @@ function addVersion(ref, qid, q, text) {
   text = text.trim(); if (!text) return;
   const j = J.get(), key = ref + '|' + qid, e = j[key] || { ref, q, versions: [] };
   if (e.versions.length && e.versions[e.versions.length - 1].text === text) return;   // unchanged: no new version
-  e.versions.push({ text, at: Date.now() }); e.q = q; j[key] = e; J.set(j);
+  e.versions.push({ text, at: Date.now() }); e.q = q; j[key] = e; J.set(j); USAGE.did('journal');
 }
 function tagChips(tags) {
   return (tags || []).map(t => `<span class="chip" style="padding:2px 10px;font-size:13px">${esc(t)}<a href="#" data-act="untag" data-tag="${esc(t)}" style="color:inherit;text-decoration:none;margin-left:6px">\u00d7</a></span>`).join('');
@@ -757,7 +757,7 @@ $('#trCats').addEventListener('click', e => {
   startTrivia(b.dataset.cat);
 });
 async function startTrivia(cat) {
-  TR.cat = cat; TR.i = 0; TR.score = 0; TR.picked = null;
+  USAGE.did('trivia'); TR.cat = cat; TR.i = 0; TR.score = 0; TR.picked = null;
   TR.qs = await (await fetch('/api/trivia?category=' + encodeURIComponent(cat) + '&n=8')).json();
   drawTrivia();
 }
@@ -881,7 +881,7 @@ function drawProfile() {
 $('#pcard').addEventListener('click', e => {
   const b = e.target.closest('button, .vt'); if (!b) return; e.stopPropagation();
   const v = cur.p;
-  if (b.id === 'pon') { lset('pOn', '1'); drawPersonal(false); }
+  if (b.id === 'pon') { USAGE.did('personal'); lset('pOn', '1'); drawPersonal(false); }
   else if (b.id === 'poff') { forgetAll(); drawPersonal(false); }
   else if (b.id === 'pre') drawPersonal(true);
   else if (b.id === 'pv' || b.id === 'pd') go(devoUrl(v.reference));
@@ -982,7 +982,7 @@ $('#cmForm').addEventListener('submit', async e => {
   try {
     const r = await api('/api/community', { method: 'POST', body: JSON.stringify({ kind: CM.kind, name: $('#cmName').value, body }) });
     $('#cmMsg').innerHTML = `<div class="note${r.status === 'denied' ? ' warn' : ''}">${esc(r.message)}</div>`;
-    if (r.status !== 'denied') { $('#cmBody').value = ''; countChars(); }     // a turned-back post stays in the box so it can be reworded
+    if (r.status !== 'denied') { USAGE.did('post'); $('#cmBody').value = ''; countChars(); }     // a turned-back post stays in the box so it can be reworded
     if (r.status === 'approved') { if (CM.page === 1) { $('#cmList').querySelector('.empty')?.remove(); $('#cmList').insertAdjacentHTML('afterbegin', postCard(r.post)); } else go(cmUrl(CM.kind, 1)); }
     if (r.status === 'pending' && sget('adminKey')) drawAdmin();
   } catch (err) { $('#cmMsg').innerHTML = `<div class="note warn">${esc(err.message)}</div>`; }
@@ -994,7 +994,7 @@ $('#community').addEventListener('click', async e => {
     if (pray) {
       pray.disabled = true;
       const r = await api(`/api/community/${pray.dataset.pray}/pray`, { method: 'POST' });
-      lset('prayed', JSON.stringify([...prayedIds(), +pray.dataset.pray].slice(-500)));
+      USAGE.did('pray'); lset('prayed', JSON.stringify([...prayedIds(), +pray.dataset.pray].slice(-500)));
       pray.innerHTML = `\ud83d\ude4f Prayed <span>\u00b7 ${r.prayed}</span>`;
     } else if (del && confirm('Delete this post for everyone? This cannot be undone.')) {
       await adminCall('/api/community/admin/' + del.dataset.del, 'DELETE'); del.closest('.post').remove();
@@ -1187,7 +1187,7 @@ async function showStories() {
   $('#stGrid').innerHTML = STORIES.stories.filter(t => stShelf === 'All' || t.shelf === stShelf).map(storyCard).join('');
 }
 const storyCard = t =>
-    `<a class="story nav" href="${t.link}" title="Opens ${esc(t.passage)}"><div class="art"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[t.art] || ''}</svg></div>
+    `<a class="story nav" data-art="${t.art}" href="${t.link}" title="Opens ${esc(t.passage)}"><div class="art"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[t.art] || ''}</svg></div>
      <div class="st"><b>${esc(t.title)}</b><span class="where">${esc(t.passage)}</span><p>${esc(t.blurb)}</p></div></a>`;
 $('#stShelves').onclick = e => { const b = e.target.closest('[data-shelf]'); if (b) { stShelf = b.dataset.shelf; showStories(); } };
 

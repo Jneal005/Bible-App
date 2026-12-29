@@ -8,18 +8,27 @@
 """
 from datetime import date, datetime, timedelta, timezone
 
-from . import db
+from . import db, stories
 
 # what the browser may report; anything else is refused, so strangers can't fill the table with made-up names
 PAGES = {"home": "Home", "read": "Bible", "verse": "Today's verse", "devo": "Daily devotional", "stories": "Stories",
          "picture": "Picture Book", "ask": "Ask", "search": "Search", "related": "Script Relate", "journal": "Journal",
          "community": "Community", "trivia": "Trivia", "notify": "Notifications", "account": "Account"}
-ACTIONS = {"listen": "Listen (read aloud)", "highlight": "Highlight a verse"}
-PEOPLE, VISITS = "people", "visits"
+ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "save": "Save a verse", "journal": "Write in the journal",
+           "ask": "Ask a question", "trivia": "Start a trivia round", "pray": "Tap \"I prayed\"", "post": "Share in Community",
+           "personal": "Turn on the personalized devotional"}
+DEVICES = {"phone": "Phone or tablet browser", "app": "Home Screen app", "computer": "Computer"}
+NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder"}
+# the animated stories: books opened in Picture Book, taps on the things that move inside them, and pictures in Stories
+BOOKS = {"creation": "In the Beginning", "noah": "Noah and the Ark", "nativity": "The Birth of Jesus"}
+CARDS = {s[7]: s[0] for s in stories.STORIES}
+# things counted by people as well as by times; "any" is a person who used at least one of that sort that day
+USES = [f"book:{k}" for k in BOOKS] + [f"tap:{k}" for k in BOOKS] + [f"card:{k}" for k in CARDS] + [f"notice:{k}" for k in NOTICES] + ["any:stories", "any:notices"]
+PEOPLE, VISITS, NEW = "people", "visits", "new"
 
 db.register("""CREATE TABLE IF NOT EXISTS usage_daily (
     day     TEXT    NOT NULL,          -- the visitor's own calendar day, 2026-12-29
-    item    TEXT    NOT NULL,          -- 'people', 'visits', 'page:read', 'do:listen'
+    item    TEXT    NOT NULL,          -- people, visits, new, page:read, do:listen, visit:phone, hour:20, sent:verse, use:book:noah; who:... counts people
     seconds BIGINT  NOT NULL DEFAULT 0,
     times   BIGINT  NOT NULL DEFAULT 0,
     PRIMARY KEY (day, item)
@@ -31,25 +40,41 @@ def valid_day(day: date) -> bool:
     return abs((day - datetime.now(timezone.utc).date()).days) <= 1
 
 
-def record(day: date, first_today: bool, new_visit: bool, pages: dict[str, tuple[int, int]], actions: dict[str, int]) -> None:
-    rows = [(f"page:{k}", s, n) for k, (s, n) in pages.items() if s or n]
-    rows += [(f"do:{k}", 0, n) for k, n in actions.items() if n]
-    rows += [(PEOPLE, 0, 1)] * first_today + [(VISITS, 0, 1)] * new_visit
+def _add(day: str, rows: list[tuple[str, int, int]]) -> None:
     if not rows:
         return
     rows.sort()                         # always the same order, so two visitors saving at once can't block each other
     db.run(f"INSERT INTO usage_daily (day, item, seconds, times) VALUES {', '.join(['(?, ?, ?, ?)'] * len(rows))} "
            "ON CONFLICT (day, item) DO UPDATE SET seconds = usage_daily.seconds + excluded.seconds, "
-           "times = usage_daily.times + excluded.times", tuple(x for r in rows for x in (day.isoformat(), *r)))
+           "times = usage_daily.times + excluded.times", tuple(x for r in rows for x in (day, *r)))
+
+
+def record_sent(sent: dict[tuple[str, str], int]) -> None:
+    """Notifications that went out, by (the person's own day, which notification)."""
+    for (day, kind), n in sorted(sent.items()):
+        _add(day, [(f"sent:{kind}", 0, n)])
+
+
+def record(day: date, first_today: bool, new_person: bool, visit: tuple[str, int] | None, pages: dict[str, tuple[int, int]],
+           actions: dict[str, int], uses: dict[str, tuple[int, bool]]) -> None:
+    """visit: the kind of device and the hour on its clock, when this report starts a new visit."""
+    rows = [(f"page:{k}", s, n) for k, (s, n) in pages.items() if s or n]
+    rows += [(f"do:{k}", 0, n) for k, n in actions.items() if n]
+    rows += [(f"use:{k}", 0, n) for k, (n, _) in uses.items() if n] + [(f"who:{k}", 0, 1) for k, (n, first) in uses.items() if n and first]
+    rows += [(PEOPLE, 0, 1)] * first_today + [(NEW, 0, 1)] * (first_today and new_person)
+    if visit:
+        rows += [(VISITS, 0, 1), (f"visit:{visit[0]}", 0, 1), (f"hour:{visit[1]}", 0, 1)]
+    _add(day.isoformat(), rows)
 
 
 def report(today: date, days: int) -> dict:
     span = [(today - timedelta(days=n)).isoformat() for n in reversed(range(days))]
-    daily = {d: {"day": d, "seconds": 0, "people": 0, "visits": 0} for d in span}
+    daily = {d: {"day": d, "seconds": 0, PEOPLE: 0, VISITS: 0} for d in span}
+    total: dict[str, int] = {}
     pages = {k: {"name": name, "seconds": 0, "times": 0} for k, name in PAGES.items()}
-    actions = {k: {"name": name, "times": 0} for k, name in ACTIONS.items()}
     for day, item, seconds, times in db.run("SELECT day, item, seconds, times FROM usage_daily WHERE day BETWEEN ? AND ?",
                                             (span[0], span[-1])):
+        total[item] = total.get(item, 0) + times
         kind, _, key = item.partition(":")
         if item in (PEOPLE, VISITS):
             daily[day][item] += times
@@ -57,9 +82,17 @@ def report(today: date, days: int) -> dict:
             daily[day]["seconds"] += seconds
             pages[key]["seconds"] += seconds
             pages[key]["times"] += times
-        elif kind == "do" and key in actions:
-            actions[key]["times"] += times
+    n = lambda item: total.get(item, 0)
+    used = lambda names, sort: [{"name": t, "people": n(f"who:{sort}:{k}"), "times": n(f"use:{sort}:{k}"), "key": k} for k, t in names.items()]
+    most = lambda a: (-a["people"], -a["times"])
     since = db.run("SELECT MIN(day) FROM usage_daily")[0][0]
-    return {"since": since, "days": list(daily.values()),
+    return {"since": since, "days": list(daily.values()), "new": n(NEW),
             "pages": sorted(pages.values(), key=lambda p: (-p["seconds"], -p["times"])),
-            "actions": sorted(actions.values(), key=lambda a: -a["times"])}
+            "actions": sorted(({"name": t, "times": n(f"do:{k}")} for k, t in ACTIONS.items()), key=lambda a: -a["times"]),
+            "devices": [{"name": t, "times": n(f"visit:{k}")} for k, t in DEVICES.items()],
+            "hours": [n(f"hour:{h}") for h in range(24)],
+            "stories": {"people": n("who:any:stories"), "cards": sorted(used(CARDS, "card"), key=most),
+                        "books": sorted(({**b, "taps": n(f"use:tap:{b['key']}")} for b in used(BOOKS, "book")), key=most)},
+            "notices": {"people": n("who:any:notices"), "kinds": [{**k, "sent": n(f"sent:{k['key']}")} for k in used(NOTICES, "notice")]},
+            "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
+                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0")[0][0]}}
