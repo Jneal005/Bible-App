@@ -23,7 +23,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from py_vapid import Vapid02
 from pywebpush import WebPusher
 
-from . import db, home
+from . import db, home, usage
 from .llm import log
 
 KINDS = ("verse", "reading", "community")
@@ -202,14 +202,14 @@ def send_test(bible, endpoint: str, site: str) -> str:
     rows = db.run("SELECT endpoint, p256dh, auth FROM push_devices WHERE endpoint = ?", (endpoint,))
     if not rows:
         return "gone"
-    result = deliver(_key(), site, rows[0], verse_notice(bible))
+    result = deliver(_key(), site, rows[0], {**verse_notice(bible), "tag": "test"})      # its own tag, so a tap on it isn't counted
     if result == "gone":
         forget(endpoint)
     return result
 
 
 def _due(con, verse: dict) -> list[tuple]:
-    """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before)."""
+    """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before, their day)."""
     out, now, posts = [], _now(), _posts(con)
     rows = con.run("SELECT endpoint, p256dh, auth, tz, verse, reading, community, verse_day, reading_day, community_day, "
                    "seen_day, posts_told FROM push_devices")
@@ -231,7 +231,7 @@ def _due(con, verse: dict) -> list[tuple]:
             if con.run(f"UPDATE push_devices SET {kind}_day = ?, posts_told = ? WHERE endpoint = ? AND {kind}_day = ? "
                        "RETURNING endpoint", (today, new_told, device[0], day)):
                 notice = verse if kind == "verse" else _reading_notice(local.toordinal()) if kind == "reading" else _community_notice(posts - told)
-                out.append((device, kind, notice, told))
+                out.append((device, kind, notice, told, today))
     return out
 
 
@@ -240,16 +240,19 @@ def send_due(bible, site: str) -> dict[str, int]:
         due = _due(con, verse_notice(bible))
     if not due:
         return {}
-    key, counts = _key(), {}
+    key, counts, sent = _key(), {}, {}
     with ThreadPoolExecutor(16) as pool:
         results = list(pool.map(lambda d: deliver(key, site, d[0], d[2]), due))
     with db.connect() as con:
-        for (device, kind, _, told), result in zip(due, results):
+        for (device, kind, _, told, day), result in zip(due, results):
             counts[result] = counts.get(result, 0) + 1
-            if result == "gone":
+            if result == "sent":
+                sent[day, kind] = sent.get((day, kind), 0) + 1
+            elif result == "gone":
                 con.run("DELETE FROM push_devices WHERE endpoint = ?", (device[0],))
             elif result == "later":                 # let the next hourly call try again
                 con.run(f"UPDATE push_devices SET {kind}_day = ''{', posts_told = ?' if kind == 'community' else ''} WHERE endpoint = ?",
                         ((told, device[0]) if kind == "community" else (device[0],)))
+    usage.record_sent(sent)
     log.info("Notifications: %s", counts)
     return counts

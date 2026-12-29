@@ -480,12 +480,21 @@ class PageUse(BaseModel):
     times: Count
 
 
+class Use(BaseModel):
+    times: Count
+    first_today: bool = False
+
+
 class UsageReport(BaseModel):
     day: date
     first_today: bool = False
+    new_person: bool = False
     new_visit: bool = False
+    device: Literal[tuple(usage.DEVICES)] = "computer"
+    hour: int = Field(default=12, ge=0, le=23)
     pages: dict[Literal[tuple(usage.PAGES)], PageUse] = {}
     actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
+    uses: dict[Literal[tuple(usage.USES)], Use] = {}
 
 
 @app.post("/api/usage", status_code=204)
@@ -493,8 +502,9 @@ def api_usage(req: UsageReport, request: Request):
     rate_limit(request, limit=60, window=600, bucket="usage")
     if not usage.valid_day(req.day):
         raise HTTPException(422, "This device's date looks wrong.")
-    usage.record(req.day, req.first_today, req.new_visit,
-                 {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions)
+    usage.record(req.day, req.first_today, req.new_person, (req.device, req.hour) if req.new_visit else None,
+                 {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions,
+                 {k: (u.times, u.first_today) for k, u in req.uses.items()})
 
 
 @app.get("/api/usage", dependencies=[Depends(admin)])
