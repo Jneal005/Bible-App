@@ -15,7 +15,7 @@
 <body>
 <a href="/">← Back to Scripture</a>
 <h1>Privacy policy</h1>
-<p class="meta">Last updated December 28, 2026</p>
+<p class="meta">Last updated December 29, 2026</p>
 <p>Scripture is a site for reading, searching and studying the King James Bible. You can use it without an account. This page says what is kept, where, and how to remove it.</p>
 
 <h2>Without an account</h2>
@@ -54,6 +54,15 @@
   <li>recent journal answers, only if you turn on the personalized devotional</li>
 </ul>
 <p>Your account name and email address are not sent with them.</p>
+
+<h2>How the site is used</h2>
+<p>To learn which parts of the site help people, we add up how long each page is used, how often it is opened, how often Listen and highlighting are used, and how many visits and visitors there are each day. We keep only the totals for each day. They don't include your name, account, IP address, or anything you read, search or write. To count a visit once, your browser remembers when it was last counted. That note holds no number or name that identifies you.</p>
+<p><label><input type="checkbox" id="usageOff"> Don't count my visits in this browser</label></p>
+<script>
+  const box = document.getElementById('usageOff');
+  try { box.checked = localStorage.getItem('usageOff') === '1'; } catch (e) {}
+  box.onchange = () => { try { box.checked ? localStorage.setItem('usageOff', '1') : localStorage.removeItem('usageOff'); } catch (e) {} };
+</script>
 
 <h2>Services that help run the site</h2>
 <p>Render hosts the site, Neon stores the database and handles sign-in and code emails, and Google provides Google sign-in and the site's fonts. They receive what they need to do that, such as your IP address. We don't sell your information, and there are no ads.</p>
