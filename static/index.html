@@ -176,6 +176,16 @@
   @media (max-height:640px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
   #ntAsk > .ic { width:32px; height:32px; color:var(--accent); } #ntAsk h2 { margin:10px 0 6px; font-size:24px; line-height:1.2; } #ntAsk p { margin:0 0 12px; } #ntAsk ul { list-style:none; margin:0 0 14px; padding:0; } #ntAsk li { padding:9px 0; border-bottom:1px solid var(--line); } #ntAsk small { display:block; color:var(--muted); font-size:14px; }
 
+  /* choosing a reading voice */
+  #vcOpen { max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #vcBox { width:min(460px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:20px 22px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); box-shadow:0 18px 50px rgba(0,0,0,.35); } #vcBox::backdrop { background:rgba(10,10,14,.6); }
+  .vcTop { display:flex; align-items:center; justify-content:space-between; } .vcTop h2 { margin:0; font-size:24px; line-height:1.2; } .vcTop button { width:44px; margin-right:-10px; padding:0; background:none; font-size:24px; line-height:1; color:var(--muted); }
+  #vcBox h3 { margin:22px 0 0; font-size:18px; } #vcBox h3 + p { margin:2px 0 6px; } #vcBox > .primary { margin-top:18px; }
+  .vcRow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:8px 0; border-bottom:1px solid var(--line); } .vcRow label { flex:1; display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; } .vcRow input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--text); }
+  .vcRow b, .vcRow small { display:block; line-height:1.3; } .vcRow small { color:var(--muted); font-size:14px; } .vcRow [data-hear] { min-width:98px; } .vcRow select { flex:1 0 100%; min-width:0; }
+  #vcBox p { margin:14px 0; color:var(--muted); font-size:14px; } #vcBox > .primary { width:100%; } #vcBox .vcBy { margin:14px 0 0; font-size:13px; } .vcBy a { color:inherit; }
+  #vcNote { position:fixed; z-index:60; left:50%; bottom:calc(var(--foot) + 16px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:16px; background:#121212; color:#fff; border:1px solid #444; font-size:15px; font-weight:600; text-align:center; }
+
   /* footer */
   #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
   #foot div.cols { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:32px; } #foot .logo { color:#fff; align-self:start; } #foot b { display:block; margin-bottom:8px; } #foot .cols a:not(.logo) { display:block; padding:7px 0; color:#cfcaca; text-decoration:none; } #foot .cols a:hover { color:#fff; text-decoration:underline; }
@@ -277,6 +287,7 @@
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
+  <a href="/" data-voices><svg class="ic"><use href="#i-play"/></svg><span>Reading voices<small>Choose who reads to you</small></span></a>
   <a href="/" data-home-how hidden><svg class="ic"><use href="#i-home"/></svg><span>Add to Home Screen<small>Open Scripture like an app</small></span></a>
   <a href="/?tour=1" data-tour><svg class="ic"><use href="#i-tour"/></svg><span>Take the tour<small>See everything the app can do</small></span></a>
 </div>
@@ -423,7 +434,7 @@
         <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
         <label>Each verse on its own line <input type="checkbox" id="lines" checked></label>
         <label>Reading speed <select id="rate"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
-        <label>Voice <select id="voice"></select></label>
+        <div class="sr">Voice <button type="button" id="vcOpen" data-voices aria-haspopup="dialog"></button></div>
         <label style="margin:0">Keep going to the next chapter <input type="checkbox" id="cont"></label>
       </div></div>
     <button type="button" class="turn" id="rprev" aria-label="Previous chapter"><svg class="ic"><use href="#i-left"/></svg></button><button type="button" class="turn" id="rnext" aria-label="Next chapter"><svg class="ic"><use href="#i-right"/></svg></button>
@@ -599,30 +610,30 @@ $('#chatform').addEventListener('submit', async e => {
   $('#send').disabled = false; $('#msg').focus();
 });
 
-/* ---------- text to speech (built into the browser, free) ---------- */
+/* ---------- text to speech: the app's own voices (voices.js) or the browser's, both free ---------- */
 const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
 const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { return; } if (KINDS.includes(k)) touched(); };   // account.js sends these to the account
 function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.innerHTML = tts.on ? LISTEN.replace('play', 'stop').replace('Listen', 'Stop') : LISTEN); }
-function stopSpeech() { tts.gen++; tts.on = false; if (syn) syn.cancel(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
+function stopSpeech(keepNote) { tts.gen++; tts.on = false; if (syn) syn.cancel(); if (!keepNote) NV.stop(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
 function speak(items, done) {                       // reads one piece at a time, highlighting each
-  if (!syn) return alert('Your browser does not support read-aloud.');
+  if (!syn && !NV.chosen()) return alert('Your browser does not support read-aloud.');
   stopSpeech(); const my = tts.gen; tts.on = true; labels(); let i = 0;
+  const mark = it => { document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+  const end = () => { stopSpeech(); if (done) done(); };
   const next = () => {
     if (my !== tts.gen) return;                     // stopped or replaced: ignore stale callbacks
-    document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking'));
-    if (i >= items.length) { stopSpeech(); if (done) done(); return; }
-    const it = items[i++]; if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (i >= items.length) return end();
+    const it = items[i++]; mark(it);
     const u = new SpeechSynthesisUtterance(it.text); u.rate = +ls('rate', 1);
     const v = syn.getVoices().find(x => x.name === ls('voice', '')); if (v) u.voice = v;
     u.onend = next; u.onerror = next; syn.speak(u);
   };
-  next();
+  if (NV.chosen()) NV.read(items, { live: () => my === tts.gen, mark, end, instead: from => { i = from; if (syn) next(); else stopSpeech(); } });
+  else next();
 }
 const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
-function fillVoices() { if (!syn) return; $('#voice').innerHTML = '<option value="">Default voice</option>' + syn.getVoices().filter(v => /^en/i.test(v.lang)).map(v => `<option>${esc(v.name)}</option>`).join(''); $('#voice').value = ls('voice', ''); }
-if (syn) { syn.onvoiceschanged = fillVoices; fillVoices(); }
-$('#voice').onchange = () => lset('voice', $('#voice').value); $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
+$('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
 function readChapter() {
   if (!current) return;
   speak([{ text: `${current.book} chapter ${current.chapter}` }, ...current.verses.map(v => ({ text: v.text, el: document.getElementById('verse-' + v.verse) }))],
@@ -1231,6 +1242,7 @@ $('#rset').addEventListener('click', e => { const b = e.target.closest('[data-si
 $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); readingLook(); };
 readingLook(); drawStart(); labels();
 </script>
+<script src="/static/voices.js"></script>
 <script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
