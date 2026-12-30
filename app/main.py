@@ -145,6 +145,14 @@ def api_related(req: RelatedRequest, request: Request, con=Depends(get_con), ai=
     return related.related(con, ai, req.query)
 
 
+@app.get("/api/compare")
+def api_compare(reference: str = Query(..., max_length=40), q: str = Query("", max_length=200), con=Depends(get_con)):
+    data = related.compare(con, reference, q)
+    if not data:
+        raise HTTPException(404, "Verse not found")
+    return data
+
+
 @app.get("/api/daily")
 def api_daily(offset: int = Query(0, ge=-3650, le=3650), con=Depends(get_con)):
     return home.daily(con, offset)

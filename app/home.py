@@ -106,10 +106,11 @@ def topic_verse(con, name: str):
 
 
 QUESTIONS = [
-    {"id": "q1", "text": "What stands out to you most in this verse, and why?"},
-    {"id": "q2", "text": "What does this verse show you about God?"},
-    {"id": "q3", "text": "Where might you need this in your day today?"},
-    {"id": "q4", "text": "What is one small step you can take today because of it?"},
+    # answers are kept under these ids, so a reworded question needs a new id (q1 to q4 were an earlier set)
+    {"id": "r1", "text": "What does this verse mean to you, in your own words?"},
+    {"id": "r2", "text": "Which word or phrase speaks to you most right now, and why?"},
+    {"id": "r3", "text": "What in your own life does this verse bring to mind?"},
+    {"id": "r4", "text": "How does it leave you feeling, and what would you like to say to God about that?"},
 ]
 
 
