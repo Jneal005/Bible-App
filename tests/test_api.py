@@ -1133,3 +1133,33 @@ def test_every_animated_story_can_be_counted():
     js = client.get("/static/picturebook-stories.js").text
     assert dict(re.findall(r"\{ id: '(\w+)', title: '([^']+)'", js)) == usage.BOOKS       # a new book needs its name in app/usage.py
     assert len(usage.CARDS) == len(client.get("/api/stories").json()["stories"])
+
+
+# ---- a place in the Bible typed into the search box ----
+@pytest.mark.parametrize("typed,reference,link", [
+    ("John 3:16", "John 3:16", "/read/John/3#verse-16"),
+    ("john 3 16", "John 3:16", "/read/John/3#verse-16"),
+    ("jn 3:16-18", "John 3:16", "/read/John/3#verse-16"),
+    ("Psalm 23", "Psalms 23", "/read/Psalms/23"),
+    ("ps. 23:1", "Psalms 23:1", "/read/Psalms/23#verse-1"),
+    ("1 Cor 13", "1 Corinthians 13", "/read/1%20Corinthians/13"),
+    ("1cor 13:4\u20137", "1 Corinthians 13:4", "/read/1%20Corinthians/13#verse-4"),
+    ("II Timothy 3:16", "2 Timothy 3:16", "/read/2%20Timothy/3#verse-16"),
+    ("first john 4:8", "1 John 4:8", "/read/1%20John/4#verse-8"),
+    ("Song of Songs 2", "Song of Solomon 2", "/read/Song%20of%20Solomon/2"),
+    ("isaiah 40:31", "Isaiah 40:31", "/read/Isaiah/40#verse-31"),
+    ("Genesis chapter 1 verse 3", "Genesis 1:3", "/read/Genesis/1#verse-3"),
+])
+def test_search_finds_a_typed_reference(typed, reference, link):
+    p = client.get("/api/search", params={"q": typed}).json()["passage"]
+    assert (p["reference"], p["link"], p["exact"]) == (reference, link, True) and p["text"]
+
+
+def test_a_book_name_alone_is_offered_but_still_searched():
+    r = client.get("/api/search", params={"q": "Mark"}).json()
+    assert r["passage"]["link"] == "/read/Mark/1" and not r["passage"]["exact"] and r["total"] > 0
+
+
+@pytest.mark.parametrize("typed", ["", "faith", "John 99", "John 3:99", "jo 3", "Hezekiah 9:9", "God so loved", "lov*", "3:16", "John 3:16 love", "in 1"])
+def test_words_are_not_mistaken_for_a_place(typed):
+    assert client.get("/api/search", params={"q": typed}).json()["passage"] is None

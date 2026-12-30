@@ -3,8 +3,8 @@
 Search every verse by word, read any chapter, and ask questions answered **only from the text of the King James Bible**.
 
 ## Features
-- **Instant word search**: type `God` and see all 3,892 verses, matched words highlighted, each linking straight to its place in the text. Also supports `"exact phrases"`, `faith OR works`, and `lov*` prefixes.
-- **Reader**: browse any chapter, with deep links like `/read/John/3#verse-16`.
+- **Instant word search**: type `God` and see all 3,892 verses, matched words highlighted, each linking straight to its place in the text. Also supports `"exact phrases"`, `faith OR works`, and `lov*` prefixes. Typing a place, such as `John 3:16`, `psalm 23` or `1 cor 13`, opens it.
+- **Reader**: browse any chapter, with deep links like `/read/John/3#verse-16`. Continue returns to the verse you left.
 - **Ask**: a chat that retrieves relevant verses first, then has Claude answer using only those verses. Every citation is checked against the retrieved text, and anything unverifiable is flagged.
 - **Script Relate** (related scripture): start from a verse or a saying ("Ask, and it shall be given you") and see the passages that belong with it, such as asking in faith and asking according to God's will. The passages come from OpenBible.info's cross-references (CC-BY), loaded into SQLite by `build_db.py`; the AI only sorts them under headings, and every verse shown is the app's own KJV text. Without AI you get the same passages as one list. Tap a verse in the reader and choose "Related verses" to start from it.
 - **Previous questions**: every question you ask is saved in your browser with its answer. Ask it again and the earlier answers are kept as versions you can step through.
@@ -18,7 +18,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
 - **Stories**: 25 well-known Bible stories as animated postcards, each opening the reader where the story begins.
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
-- **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More.
+- **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More. Home shows one invitation at a time, so this one waits for the notifications pop-up and the tour offer.
 - **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
 - **App updates**: the account page has a button that brings in the newest version, so an app opened from the Home Screen never has to be closed or added again (`static/update.js`). A changed app name or icon is the exception: phones keep those from when it was added.
 - **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).

@@ -94,10 +94,11 @@ const NT = (() => {
   /* ---------- the pop-up ----------
      Asks once, soon after someone enters, but not on the visit that began with the welcome survey. Browsers only show their own permission question after a tap, so "Allow" is
      that tap. On iPhone it appears in the Home Screen app only, because notifications don't exist anywhere else there. */
+  const due = () => !!able && !prefs() && Notification.permission === 'default' && !ls('ntAsked', '') && !ls('surveyDue', '') && !sget('surveyShown');      // this visit is the pop-up's: other invitations wait
   function offer() {
     const elsewhere = ['notify', 'picture'].includes(new URLSearchParams(location.search).get('tab')) || document.querySelector('dialog[open]')
       || document.hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
-    if (elsewhere || prefs() || Notification.permission !== 'default' || ls('ntAsked', '') || sget('surveyShown')) return;      // not now: try on their next visit
+    if (elsewhere || !due()) return;      // not now: try on their next visit
     const box = document.createElement('dialog'); box.id = 'ntAsk'; box.setAttribute('aria-labelledby', 'ntAskT');
     const fill = (title, body, buttons) => { box.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><h2 id="ntAskT">${title}</h2>${body}<div class="row">${buttons}</div>`; };
     const choose = label => `<button type="button" data-ask="choose">${label}</button>`, done = '<button type="button" class="primary" data-ask="close">Done</button>';
@@ -125,6 +126,7 @@ const NT = (() => {
     if (able && prefs() && Notification.permission === 'granted' && seenDay !== today()) { seenDay = today(); save(prefs()).catch(() => { seenDay = ''; }); }
   }
   return {
+    due,
     show() { msg = ''; draw(); if (able) prepare(); },
     start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };
