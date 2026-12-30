@@ -1,3 +1,4 @@
+import hashlib
 import os
 import time
 from datetime import date
@@ -5,7 +6,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -16,7 +17,28 @@ from . import accounts, chat, community, home, llm, personal, push, related, sea
 ROOT = Path(__file__).parent.parent
 
 app = FastAPI(title="Scripture Search & Study (KJV)")
-app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
+class Static(StaticFiles):
+    """Code is checked with the server before each use, so a new page never runs with yesterday's scripts.
+    Without this header browsers guess how long a copy stays good. Unchanged files still cost only a tiny "not modified"."""
+    def file_response(self, full_path, *args, **kwargs):
+        response = super().file_response(full_path, *args, **kwargs)
+        if str(full_path).endswith((".js", ".mjs", ".css", ".json")):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", Static(directory=ROOT / "static"), name="static")
+
+
+def site_version() -> str:
+    """A fingerprint of the code visitors' browsers run. It changes only when that code does."""
+    files = sorted(p for p in (ROOT / "static").rglob("*") if p.suffix in (".html", ".js", ".mjs", ".css"))
+    return hashlib.sha256(b"".join(p.relative_to(ROOT).as_posix().encode() + p.read_bytes() for p in files)).hexdigest()[:12]
+
+
+VERSION = site_version()
 
 
 def get_con():
@@ -512,6 +534,11 @@ def service_worker():
     return FileResponse(ROOT / "static" / "sw.js", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/api/version")
+def api_version():
+    return JSONResponse({"version": VERSION}, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/privacy")
 def privacy():
     return FileResponse(ROOT / "static" / "privacy.html")
@@ -521,4 +548,7 @@ def privacy():
 @app.get("/devotional/{path:path}")
 @app.get("/read/{path:path}")
 def index(path: str = ""):
-    return FileResponse(ROOT / "static" / "index.html")
+    # the page carries its own version, so an app left open can tell when the site has moved on (update.js)
+    html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace('name="app-version" content=""', f'name="app-version" content="{VERSION}"', 1),
+                        headers={"Cache-Control": "no-cache"})

@@ -926,6 +926,29 @@ def test_light_or_dark_is_settled_before_either_page_is_drawn():
     assert 'id="modeBtn"' in client.get("/").text
 
 
+# ---- updates: an open app can tell that the site has a newer version ----
+def test_page_knows_its_version_and_nothing_old_is_reused():
+    r = client.get("/api/version")
+    assert r.headers["cache-control"] == "no-store" and len(r.json()["version"]) == 12
+    for page in ("/", "/read/John/3", "/?tab=account"):
+        got = client.get(page)
+        assert f'name="app-version" content="{r.json()["version"]}"' in got.text and got.headers["cache-control"] == "no-cache"
+    js = client.get("/static/account.js")
+    assert js.headers["cache-control"] == "no-cache"
+    again = client.get("/static/account.js", headers={"If-None-Match": js.headers["etag"]})
+    assert again.status_code == 304 and again.headers["cache-control"] == "no-cache"
+
+
+def test_version_changes_when_the_page_code_does(tmp_path, monkeypatch):
+    (tmp_path / "static").mkdir()
+    (tmp_path / "static" / "a.js").write_text("1")
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    before = main.site_version()
+    assert main.site_version() == before
+    (tmp_path / "static" / "a.js").write_text("2")
+    assert main.site_version() != before
+
+
 # ---- usage: time spent and what is used most ----
 def use(**over):
     today = datetime.now(timezone.utc).date().isoformat()
