@@ -8,6 +8,7 @@ const USAGE = (() => {
     : /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'phone' : 'computer';
   const off = () => ls('usageOff', '') === '1';
   let page = null, touched = Date.now(), last = performance.now(), sent = Date.now(), held;
+  const touring = () => !!document.getElementById('tour')?.open;                       // the tour turns pages, and what is tried there is practice
   const empty = () => { held = { first_today: false, new_visit: false, new_person: false, device: DEVICE, hour: 0, pages: {}, actions: {}, uses: {} }; };
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
   const row = () => held.pages[page] = held.pages[page] || { seconds: 0, times: 0 };
@@ -37,10 +38,10 @@ const USAGE = (() => {
     fetch('/api/usage', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day, ...held }) }).catch(() => {});
     empty(); sent = Date.now();
   }
-  function open(tab) { measure(); if (tab === page) return; page = tab; if (!off() && !document.getElementById('tour')?.open) row().times++; }      // the tour turns pages by itself
-  function did(action) { if (!off()) held.actions[action] = Math.min((held.actions[action] || 0) + 1, 500); }
+  function open(tab) { measure(); if (tab === page) return; page = tab; if (!off() && !touring()) row().times++; }
+  function did(action) { if (!off() && !touring()) held.actions[action] = Math.min((held.actions[action] || 0) + 1, 500); }
 
-  function use(key) { if (off()) return; const u = held.uses[key] = held.uses[key] || { times: 0 }; u.times = Math.min(u.times + 1, 500); }
+  function use(key) { if (off() || touring()) return; const u = held.uses[key] = held.uses[key] || { times: 0 }; u.times = Math.min(u.times + 1, 500); }
   function story(key) { use(key); use('any:stories'); }                      // an animated story: 'book:noah', 'tap:noah' or 'card:ark'
   function tapped(kind) { if (['verse', 'community', 'reading'].includes(kind)) { use('notice:' + kind); use('any:notices'); } }      // a notification
   {

@@ -1,17 +1,20 @@
-/* The feature tour: a see-through dialog over the real pages, with a lit-up area and a card that explains it. */
-#tour { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:var(--text); overflow:visible; }
-#tour::backdrop { background:none; }
+/* The feature tour: a layer over the real pages, with a lit-up part to try and a card that explains it. */
+#tour { position:fixed; z-index:60; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:var(--text); overflow:visible; pointer-events:none; }
+.trShade { position:fixed; pointer-events:auto; } #trCard { pointer-events:auto; }
 #trRing { position:fixed; border-radius:18px; box-shadow:0 0 0 3px #fff, 0 0 0 200vmax rgba(10,10,14,.66); pointer-events:none; }
+#trRing.go::after { content:""; position:absolute; inset:-3px; border:3px solid var(--accent); border-radius:21px; animation:tr-go 1.6s ease-in-out infinite; } @keyframes tr-go { 50% { inset:-9px; border-radius:27px; opacity:.35; } }
 #trRing.none { top:50%; left:50%; width:0; height:0; box-shadow:0 0 0 200vmax rgba(10,10,14,.66); }
 #trCard { position:fixed; width:min(400px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:20px 22px; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 18px 50px rgba(0,0,0,.35); }
-#trCard h2 { font-size:23px; line-height:1.2; margin:0 0 6px; } #trCard p { margin:0; }
+#trCard h2 { font-size:23px; line-height:1.2; margin:0 0 6px; } #trCard h2 .ic { width:24px; height:24px; margin-right:6px; color:light-dark(#1d7a3a,#7ddc98); stroke-width:3; } #trCard p { margin:0; }
+#trCard .trDo { display:flex; gap:10px; margin-top:12px; padding:11px 14px; border-radius:14px; background:var(--soft2); font-weight:600; } .trDo .ic { color:var(--accent); }
 .trTop { display:flex; align-items:center; justify-content:space-between; margin:-8px -10px 2px 0; font-size:14px; font-weight:600; color:var(--muted); }
 .trTop button { width:44px; padding:0; background:none; font-size:24px; line-height:1; color:var(--muted); }
-.trBar { height:4px; margin:16px 0; border-radius:4px; background:var(--soft2); overflow:hidden; } .trBar i { display:block; height:100%; border-radius:4px; background:var(--accent); transition:width .25s; }
+.trBar { height:4px; margin:16px 0; border-radius:4px; background:var(--soft2); overflow:hidden; } .trBar i { display:block; height:100%; border-radius:4px; background:var(--accent); transition:width .25s; } .trBar.thin { height:0; margin:6px 0; }
 #trCard .row { justify-content:space-between; }
 .trJump { margin-top:18px; } .trJump span { display:block; margin-bottom:8px; font-size:14px; color:var(--muted); } .trJump button { margin:0 4px 8px 0; padding:8px 15px; }
 #trInvite { position:fixed; z-index:36; right:20px; bottom:calc(var(--foot) + 20px); width:min(360px,calc(100vw - 24px)); padding:18px 20px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 14px 44px rgba(0,0,0,.24); }
 #trInvite label { display:flex; align-items:center; gap:10px; min-height:44px; margin:6px 0 -10px; font-size:15px; cursor:pointer; } #trInvite input { width:20px; height:20px; margin:0; flex:none; accent-color:var(--text); }
 #trInvite b { font-size:18px; letter-spacing:-.01em; } #trInvite p { margin:2px 0 14px; color:var(--muted); font-size:15px; }
 @media (max-width:560px) { #trInvite { right:12px; bottom:calc(var(--foot) + 8px); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; padding:8px 8px 2px 16px; } #trInvite b { flex:1; } #trInvite label { flex:1 0 100%; min-height:40px; margin:0; } #trInvite p { display:none; } #trInvite b { font-size:15px; line-height:1.2; } #trInvite .row { flex-wrap:nowrap; gap:4px; flex:none; } #trInvite button { padding-inline:14px; } #trCard { padding:16px 18px; } }
-@media (prefers-reduced-motion:reduce) { .trBar i { transition:none; } }
+@media (max-height:640px) { #trCard { padding:12px 16px; } .trBar { margin:10px 0; } }
+@media (prefers-reduced-motion:reduce) { .trBar i { transition:none; } #trRing.go::after { animation:none; } }
