@@ -8,6 +8,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Ask**: a chat that retrieves relevant verses first, then has Claude answer using only those verses. Every citation is checked against the retrieved text, and anything unverifiable is flagged.
 - **Script Relate** (related scripture): start from a verse or a saying ("Ask, and it shall be given you") and see the passages that belong with it, such as asking in faith and asking according to God's will. The passages come from OpenBible.info's cross-references (CC-BY), loaded into SQLite by `build_db.py`; the AI only sorts them under headings, and every verse shown is the app's own KJV text. Without AI you get the same passages as one list. Tap a verse in the reader and choose "Related verses" to start from it.
 - **Previous questions**: every question you ask is saved in your browser with its answer. Ask it again and the earlier answers are kept as versions you can step through.
+- **Other translations** (optional): read chapters in the ESV or NIV with the picker next to the chapter number. For reading only: search, Ask, devotionals, highlights and read-aloud stay on the KJV, because the publishers do not allow their text to be used with AI.
 - **Home**: verse of the day at the top, topic buttons (Peace, Strength, Hope...) below it with their own random verse. Click any verse to start the **Daily Devotional**.
 - **Daily Devotional**: Read (with the surrounding passage), Understand (fill in what you see, find similar verses, or compare two verses side by side), Apply (finish a sentence in your own words), then Reflect on what the verse means to you. Every part is optional, and what you write is kept in the journal.
 - **Journal**: answers are saved in your browser (and in your account when you sign in), can be edited any time, and every earlier version is kept with a restore button.
@@ -19,11 +20,12 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
 - **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More.
 - **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
+- **App updates**: the account page has a button that brings in the newest version, so an app opened from the Home Screen never has to be closed or added again (`static/update.js`). A changed app name or icon is the exception: phones keep those from when it was added.
 - **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).
-- **Welcome survey**: someone's first visit opens two short questions: which books of the Bible they have read, and what their goals are. It can be skipped, and answers can be changed under More. They stay in that browser (`survey` in local storage) and are never sent anywhere. On that visit the notifications pop-up waits (`static/survey.js`).
+- **Welcome survey**: someone's first visit opens two short questions: which books of the Bible they have read, and what their goals are. It can be skipped, and answers can be changed under More. They are kept in that browser (`survey` in local storage), and `/usage` shows how many people chose each one. A goal someone types is counted but its words are never sent. On that visit the notifications pop-up waits (`static/survey.js`).
 - **Tour**: a walk through every feature on the real pages, where people try each one as they go: only the lit part can be tapped, "Show me" does it for them, and practice highlights and questions are cleared. Home offers it on each visit until someone takes it or ticks "Don't ask again"; it is also under More and in the footer, and `/?tour=1` links straight to it. Add a stop in `static/tour.js` when you add a feature.
 - **Time and usage** (owner only): `/usage` shows how long people spend in the app and what they use most, including how many people open each animated story and tap notifications. It asks for `ADMIN_KEY`, and is linked from the Admin box in Community. Only daily totals are kept, with nothing about who anyone is. Visitors can opt out on the privacy page.
-- **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"). Choose from thirteen of the app's own voices or any voice on the device, with a Hear button for each, from Aa in the reader or More. The app's voices are free and run on the visitor's device (`static/voices.js`, `static/voices/worker.js`); their files are in `voices/`, which browsers download from GitHub once, when someone first listens with a voice from that set (85 MB for the more human ones, 20 MB for the lighter ones), so the web host's traffic allowance isn't used.
+- **Read aloud**: the verse of the day, any devotional verse, or whole chapters (with "keep going to the next chapter"). Choose from thirteen of the app's own voices or any voice on the device, with a Hear button for each; Storyteller is the default, and the device's voice reads until it has downloaded. Open the list from Aa in the reader or More. The app's voices are free and run on the visitor's device (`static/voices.js`, `static/voices/worker.js`); their files are in `voices/`, which browsers download from GitHub once, when someone first listens with a voice from that set (85 MB for the more human ones, 20 MB for the lighter ones), so the web host's traffic allowance isn't used.
 - **Quotes come from the database, never from the AI.** The AI points at a verse and the app inserts its exact KJV text, so wording can\u2019t be changed or invented. Anything the AI cites that was not retrieved is flagged.
 - **Daily AI ceiling:** `AI_DAILY_LIMIT` (default 300 requests/day) keeps a busy day from using up a free allowance; past it the app falls back to showing verses.
 - Works without an API key (chat falls back to showing the best-matching verses).
@@ -40,6 +42,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Retrieval + chat | `app/chat.py` | BM25-ranked retrieval, grounded prompt, citation verification |
 | API | `app/main.py` | `/api/search`, `/api/chapter/{book}/{n}`, `/api/books`, `/api/chat` |
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
+| Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
 | Reading voices | `static/voices.js`, `static/voices/`, `voices/` | A small speech model runs in the browser, in a worker |
 | Time and usage | `app/usage.py`, `static/usage.js`, `static/usage.html` | Browsers send seconds per page; the server keeps one row per day and item. A new page needs its name in `PAGES`, a new picture book in `BOOKS` |
@@ -81,6 +84,10 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
   2. Add your site's address (for example `https://your-app.onrender.com`) as a trusted domain, then turn off "Allow Localhost".
   3. Set `NEON_AUTH_URL` on the host to the Auth URL Neon shows. On Render the site knows its own address; elsewhere, or with your own domain, also set `SITE_URL`.
   4. Before opening it to the public, replace two of Neon's test-only defaults in its Better Auth settings: add your own Google client ID and secret (redirect address: `<NEON_AUTH_URL>/callback/google`), and your own email sender (SMTP).
+- **Translation settings:** each one is off until its key is set, and removing the key takes it off the site again.
+  - `ESV_API_KEY`: a free key from https://api.esv.org. The site must be free to use and not mainly sell something.
+  - `API_BIBLE_KEY`: a free Starter key from https://api.bible, with the NIV added to your app there. No ads, sales, subscriptions or sponsorships. 5,000 requests a month; the app keeps each chapter for 14 days in its database, so it stays under that. (`NIV_BIBLE_ID` overrides the built-in id if API.Bible changes it.)
+  - If the site ever earns money, remove both keys first and ask the publishers about a licence.
 - **Notifications settings:** nothing to set on the host, but two things matter.
   1. Sign-ups and the site's signing key live in the database, so set `DATABASE_URL`. If the database is wiped, everyone has to turn notifications on again.
   2. A free host sleeps when nobody visits, so something outside must send `POST /api/push/send` to the site every hour, on the hour. `clock/index.mjs` does that as a Neon Function with an hourly schedule trigger (`0 * * * *`) and `SITE_URL` set to the site's address. Neon Functions only run in some regions, so it can sit in its own small project. Any other scheduler that can wait two minutes for the site to wake works too. Calling it more often is harmless.
@@ -88,7 +95,7 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
 - Chat and personalization are rate-limited to 10 requests/minute per visitor. Without an account, a visitor's journal and saved verses live only in their own browser. With one, they are also in your database.
 
 ## Roadmap
-Cross-references, more translations (WEB), bookmarks and notes, reading plans, topical index
+Cross-references, more translations (WEB, GOD'S WORD if permission is given), bookmarks and notes, reading plans, topical index
 
 ## Text source
 KJV (public domain) via github.com/thiagobodruk/bible.

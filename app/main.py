@@ -1,3 +1,4 @@
+import hashlib
 import os
 import time
 from datetime import date
@@ -5,18 +6,39 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, home, llm, personal, push, related, search, stories, trivia, usage
+from . import accounts, chat, community, home, llm, personal, push, related, search, stories, translations, trivia, usage
 
 ROOT = Path(__file__).parent.parent
 
 app = FastAPI(title="Scripture Search & Study (KJV)")
-app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
+class Static(StaticFiles):
+    """Code is checked with the server before each use, so a new page never runs with yesterday's scripts.
+    Without this header browsers guess how long a copy stays good. Unchanged files still cost only a tiny "not modified"."""
+    def file_response(self, full_path, *args, **kwargs):
+        response = super().file_response(full_path, *args, **kwargs)
+        if str(full_path).endswith((".js", ".mjs", ".css", ".json")):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", Static(directory=ROOT / "static"), name="static")
+
+
+def site_version() -> str:
+    """A fingerprint of the code visitors' browsers run. It changes only when that code does."""
+    files = sorted(p for p in (ROOT / "static").rglob("*") if p.suffix in (".html", ".js", ".mjs", ".css"))
+    return hashlib.sha256(b"".join(p.relative_to(ROOT).as_posix().encode() + p.read_bytes() for p in files)).hexdigest()[:12]
+
+
+VERSION = site_version()
 
 
 def get_con():
@@ -90,6 +112,29 @@ def api_chapter(book: str, chapter: int, con=Depends(get_con)):
     if not data:
         raise HTTPException(404, "Chapter not found")
     return data
+
+
+@app.get("/api/translations")
+def api_translations():
+    """The extra translations that are switched on, with the notices their publishers require."""
+    translations.forget_removed()
+    return translations.available()
+
+
+@app.get("/api/translation/{version}/{book}/{chapter}")
+def api_translation(version: str, book: str, chapter: int, request: Request, part: int = Query(1, ge=1, le=9), con=Depends(get_con)):
+    slow = "That translation is busy right now."
+    rate_limit(request, limit=40, window=60, bucket="translation", message=slow)
+    if version == "ESV":                                    # Crossway's limits for the whole site, kept just under
+        for limit, window in ((55, 60), (950, 3600), (4900, 86400)):
+            count_hit(f"esv|{window}", limit, window, slow)
+    try:
+        data = translations.chapter(con, version, book, chapter, part)
+    except translations.Unavailable:
+        raise HTTPException(503, "That translation can't be reached right now.")
+    if not data:
+        raise HTTPException(404, "Chapter not found")
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})      # browsers must not build up a copy
 
 
 class Turn(BaseModel):
@@ -480,6 +525,7 @@ class UsageReport(BaseModel):
     pages: dict[Literal[tuple(usage.PAGES)], PageUse] = {}
     actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
     uses: dict[Literal[tuple(usage.USES)], Use] = {}
+    survey: set[Literal[tuple(usage.SURVEY)]] = set()
 
 
 @app.post("/api/usage", status_code=204)
@@ -489,14 +535,14 @@ def api_usage(req: UsageReport, request: Request):
         raise HTTPException(422, "This device's date looks wrong.")
     usage.record(req.day, req.first_today, req.new_person, (req.device, req.hour) if req.new_visit else None,
                  {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions,
-                 {k: (u.times, u.first_today) for k, u in req.uses.items()})
+                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey)
 
 
 @app.get("/api/usage", dependencies=[Depends(admin)])
-def api_usage_report(today: date, days: int = Query(30, ge=1, le=366)):
+def api_usage_report(today: date, days: int = Query(30, ge=1, le=366), con=Depends(get_con)):
     if not usage.valid_day(today):
         raise HTTPException(422, "This device's date looks wrong.")
-    return JSONResponse(usage.report(today, days), headers={"Cache-Control": "no-store"})
+    return JSONResponse(usage.report(today, days, [b["name"] for b in search.list_books(con)]), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/usage")
@@ -511,6 +557,11 @@ def service_worker():
     return FileResponse(ROOT / "static" / "sw.js", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/api/version")
+def api_version():
+    return JSONResponse({"version": VERSION}, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/privacy")
 def privacy():
     return FileResponse(ROOT / "static" / "privacy.html")
@@ -520,4 +571,7 @@ def privacy():
 @app.get("/devotional/{path:path}")
 @app.get("/read/{path:path}")
 def index(path: str = ""):
-    return FileResponse(ROOT / "static" / "index.html")
+    # the page carries its own version, so an app left open can tell when the site has moved on (update.js)
+    html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace('name="app-version" content=""', f'name="app-version" content="{VERSION}"', 1),
+                        headers={"Cache-Control": "no-cache"})

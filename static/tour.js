@@ -23,14 +23,19 @@ const TOUR = (() => {
     { part: 'Read', title: 'Choose a reading voice', url: reading, text: 'Thirteen voices can read to you, from a warm storyteller to a deep Bible narrator.',
       tries: [{ ask: 'Tap Aa to open the reading settings.', at: '#rsetBtn', done: () => !$('#rset').hidden, show: () => settings(true) },
               { ask: 'Tap the button beside Voice. Press Hear on any you like, then Done.', at: '#vcOpen', done: n => { const open = !!$('#vcBox')?.open; n.opened ||= open; return n.opened && !open; }, show: () => NV.open() }],
-      then: { at: '#rl', text: 'Whenever you tap Listen, the voice you chose will read. Change it here any time.' },
+      then: { at: () => seen('#rl') || seen('#rbar'), text: 'Whenever you tap Listen, the voice you chose will read. Change it here any time.' },
       after: () => settings(false) },
+    { part: 'Read', title: 'Choose a translation', when: () => !!(extras && extras.length), url: reading, text: 'Read the same chapter in different words.',
+      before: n => { n.was = ls('translation', 'KJV'); n.shown = shown; },
+      tries: [{ ask: 'Open this list and pick another translation.', at: '#verSel', done: n => shown !== n.shown, show: () => { const v = $('#verSel'); v.value = v.value === 'KJV' ? extras[0].id : 'KJV'; v.onchange(); } }],
+      then: { at: '#reader h2', text: 'Highlights, Listen and the study tools always use the King James Version. We\u2019ll put your own choice back when you move on.' },
+      after: n => { if (ls('translation', 'KJV') !== n.was) { lset('translation', n.was); if (current) loadChapter(current.book, current.chapter); } } },
     { part: 'Read', title: 'Highlight a verse', url: reading, text: 'Mark the verses that speak to you.',
-      before: n => { n.p = [...document.querySelectorAll('#reader p[data-v]')].find(p => !/\bhc-/.test(p.className)); n.ref = n.p && hlRef(current.book, current.chapter, n.p.dataset.v); },
-      tries: [{ ask: 'Tap this verse.', at: n => n.p, done: () => !!$('#hlbar'), show: n => n.p.click() },
+      before: n => { const p = [...document.querySelectorAll('#reader p[data-v]')].find(p => !/\bhc-/.test(p.className)); n.p = () => $('#' + p?.id); n.ref = p && hlRef(current.book, current.chapter, p.dataset.v); },
+      tries: [{ ask: 'Tap this verse.', at: n => n.p(), done: () => !!$('#hlbar'), show: n => n.p().click() },
               { ask: 'Now pick a colour.', at: '#hlbar', done: n => !!H.get()[n.ref], show: () => tap('#hlbar [data-color=yellow]') }],
-      then: { at: n => n.p, text: 'It\u2019s highlighted. The ones you keep are listed in your journal. This practice one is cleared when you move on.' },
-      after: n => { closeHlBar(); const all = H.get(); if (n.ref && all[n.ref]) { delete all[n.ref]; H.set(all); COLORS.forEach(c => n.p.classList.remove('hc-' + c)); } } },
+      then: { at: n => n.p(), text: 'It\u2019s highlighted. The ones you keep are listed in your journal. This practice one is cleared when you move on.' },
+      after: n => { closeHlBar(); const all = H.get(); if (n.ref && all[n.ref]) { delete all[n.ref]; H.set(all); COLORS.forEach(c => n.p()?.classList.remove('hc-' + c)); } } },
     { part: 'Read', title: 'Search the whole Bible', url: () => '/?tab=search', text: 'Find every verse that has a word or phrase.',
       tries: [{ ask: 'Type a word here, such as love.', at: '#q',
                 done: n => { const q = $('#q').value.trim(); if (q !== n.q) { n.q = q; n.t = Date.now(); } return q.length > 1 && Date.now() - n.t > 1200 && !!$('#count').textContent; },
@@ -102,8 +107,8 @@ const TOUR = (() => {
   const over = () => tries().length > 0 && !now();
   const spot = () => now() || (over() ? stop.then : stop);
   const usable = () => !!now() || !!spot().live;
-  const shown = e => e && e.isConnected && e.getClientRects().length ? e : null;
-  const find = at => typeof at === 'function' ? shown(at(note)) : seen(at);
+  const visible = e => e && e.isConnected && e.getClientRects().length ? e : null;
+  const find = at => typeof at === 'function' ? visible(at(note)) : seen(at);
   function seen(s) { return s && [...document.querySelectorAll(s)].find(e => e.getClientRects().length); }
 
   /* ---------- the card ---------- */

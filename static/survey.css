@@ -11,3 +11,4 @@
 .svGoals .own { display:block; padding:14px 18px 18px; cursor:auto; } .svGoals .own input { display:block; margin-top:8px; font-weight:400; }
 .svEnd { display:flex; gap:8px; justify-content:space-between; padding:14px 24px; border-top:1px solid var(--line); }
 @media (max-width:560px) { .svTop, #svBody, .svEnd { padding-inline:18px; } .svTop h2 { font-size:21px; } #svBody .chips { gap:7px; } #svBody .chip { padding-inline:15px; } }
+.svNote { margin:0; padding:10px 24px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; line-height:1.4; } .svNote + .svEnd { border-top:0; padding-top:10px; } @media (max-width:560px) { .svNote { padding-inline:18px; } }

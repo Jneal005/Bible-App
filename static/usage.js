@@ -9,7 +9,7 @@ const USAGE = (() => {
   const off = () => ls('usageOff', '') === '1';
   let page = null, touched = Date.now(), last = performance.now(), sent = Date.now(), held;
   const touring = () => !!document.getElementById('tour')?.open;                       // the tour turns pages, and what is tried there is practice
-  const empty = () => { held = { first_today: false, new_visit: false, new_person: false, device: DEVICE, hour: 0, pages: {}, actions: {}, uses: {} }; };
+  const empty = () => { held = { first_today: false, new_visit: false, new_person: false, device: DEVICE, hour: 0, pages: {}, actions: {}, uses: {}, survey: [] }; };
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
   const row = () => held.pages[page] = held.pages[page] || { seconds: 0, times: 0 };
   empty();
@@ -24,7 +24,7 @@ const USAGE = (() => {
     const seconds = Object.values(held.pages).reduce((n, p) => n + p.seconds, 0);
     if (off()) return empty();
     const day = today(), keys = Object.keys(held.uses);
-    if (seconds < 3 && !keys.length) return;                                 // opened by mistake, or a robot: wait for more
+    if (seconds < 3 && !keys.length && !held.survey.length) return;                                 // opened by mistake, or a robot: wait for more
     if (ls('usageDay', '') !== day) { held.first_today = true; held.new_person = !ls('usageDay', ''); lset('usageDay', day); }
     if (Date.now() - +ls('usageSeen', 0) > NEW_VISIT * 1000) { held.new_visit = true; held.hour = new Date().getHours(); }
     lset('usageSeen', Date.now());
@@ -43,6 +43,7 @@ const USAGE = (() => {
 
   function use(key) { if (off() || touring()) return; const u = held.uses[key] = held.uses[key] || { times: 0 }; u.times = Math.min(u.times + 1, 500); }
   function story(key) { use(key); use('any:stories'); }                      // an animated story: 'book:noah', 'tap:noah' or 'card:ark'
+  function answered(keys) { if (!off()) held.survey.push(...keys); }          // survey.js decides which, and tells each one once
   function tapped(kind) { if (['verse', 'community', 'reading'].includes(kind)) { use('notice:' + kind); use('any:notices'); } }      // a notification
   {
     const here = new URL(location.href), from = here.searchParams.get('from');      // set by sw.js when a tapped notification opens the site
@@ -59,5 +60,5 @@ const USAGE = (() => {
     const card = e.target.closest('a.story[data-art]'); if (card) story('card:' + card.dataset.art);
     if (e.target.closest('#hlbar [data-color]')?.dataset.color) did('highlight');
   }, true);
-  return { open, did, story };
+  return { open, did, story, answered };
 })();
