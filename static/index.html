@@ -153,6 +153,10 @@
   .ctx { font:17px/1.65 "Source Serif 4",Georgia,serif; margin:4px 0; padding:2px 8px; border-radius:6px; } .ctx sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:6px; } .ctx.hl { background:var(--mark); }
   .speaking { background:var(--mark); border-radius:6px; }
   .qb textarea { margin:10px 0; } .qb .qt { font-weight:700; font-size:17px; } .qb a.ref { font-weight:700; text-decoration:none; display:block; margin-bottom:4px; }
+  .fill { margin:0 0 20px; } .fill label, .fill .lb { display:block; font-weight:600; font-size:17px; margin-bottom:6px; } .fill textarea, .who input, #cmpForm input { background:var(--card); border-color:var(--line); } .fill textarea { display:block; resize:none; overflow:hidden; }
+  .who { font-weight:600; font-size:17px; line-height:2.9; } .who input { display:inline-block; width:190px; margin:0 4px; font-weight:400; line-height:1.4; } .who span { white-space:nowrap; } @media (max-width:620px) { .who { line-height:1.9; } .who input { width:calc(100% - 20px); margin:0 4px 0 0; } }
+  .said { font:21px/1.5 "Source Serif 4",Georgia,serif; margin:0 0 8px; overflow-wrap:anywhere; } .fill button { margin-top:8px; } .said + button { margin-top:0; }
+  #cmp { margin-top:16px; } #cmpForm { flex-wrap:nowrap; margin:0 0 4px; } #cmpForm button { flex:none; } .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; } .two .verse { background:var(--card); margin:0; } @media (max-width:620px) { .two { grid-template-columns:minmax(0,1fr); } }
   .hist { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; } .hv { margin-bottom:10px; } .card ul { padding-left:20px; }
   .tag { display:inline-block; background:var(--card); border-radius:999px; padding:4px 12px; margin:0 6px 6px 0; font-size:14px; color:var(--muted); } .tag a { color:var(--muted); text-decoration:none; margin-left:4px; } .why { color:var(--muted); font-size:15px; margin:6px 0 0; }
   .vq { white-space:normal; margin:10px 0; padding:14px 18px; background:var(--card); border-radius:14px; font-family:"Source Serif 4",Georgia,serif; } .vq sup { font:600 11px Inter,system-ui,sans-serif; color:var(--muted); margin-right:4px; } .vq a { display:block; margin-top:6px; font:700 14px Inter,system-ui,sans-serif; }
@@ -464,7 +468,7 @@ function show(tab) {
   if (tab !== 'read') window.scrollTo({ top: 0 });
 }
 function route() {
-  stopSpeech();
+  stopSpeech(); keepAll();
   if (new URLSearchParams(location.search).get('tab') !== 'picture') PBK.close();
   const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
   if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
@@ -670,8 +674,9 @@ for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
 const J = { get() { try { return JSON.parse(localStorage.getItem('journal') || '{}'); } catch (e) { return {}; } }, set(o) { lset('journal', JSON.stringify(o)); } };
 const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function addVersion(ref, qid, q, text) {
-  text = text.trim(); if (!text) return;
+  text = text.trim();
   const j = J.get(), key = ref + '|' + qid, e = j[key] || { ref, q, versions: [] };
+  if (!text && !(qid in BLANKS && e.versions.length)) return;   // a blank can be emptied again; its earlier versions are kept
   if (e.versions.length && e.versions[e.versions.length - 1].text === text) return;   // unchanged: no new version
   e.versions.push({ text, at: Date.now() }); e.q = q; j[key] = e; J.set(j); USAGE.did('journal');
 }
@@ -727,7 +732,7 @@ let jFilter = null;
 function showJournal() {
   drawProfile(); drawHighlights();
   const j = J.get();
-  let keys = Object.keys(j).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
+  let keys = Object.keys(j).filter(k => j[k].versions.at(-1).text).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
   const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
   if (jFilter && !allTags.includes(jFilter)) jFilter = null;
   if (jFilter) keys = keys.filter(k => (j[k].tags || []).includes(jFilter));
@@ -794,7 +799,75 @@ $('#trGame').addEventListener('click', e => {
 
 /* ---------- daily devotional: Read, Understand, Apply, Reflect ---------- */
 const STEPS = ['Read', 'Understand', 'Apply', 'Reflect'];
-const ul = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+// The blanks people fill in under Understand (u...) and Apply (a...). Each is kept in the journal under its id.
+const BLANKS = {
+  u1: 'Who is speaking?', u2: 'Who is being spoken to?', u3: 'What does this say about God?', u4: 'What does this say about people?',
+  u5: 'Is there a promise to hold onto, a truth to follow or a truth to believe?', u6: 'How does it read alongside the verses around it?',
+  a1: 'Because this is true, today I will\u2026', a2: 'I can trust God with\u2026', a3: 'Someone who needs this from me is\u2026' };
+const written = id => J.get()[dv.verse.reference + '|' + id]?.versions.at(-1).text || '';
+const stem = id => BLANKS[id].slice(0, -1);
+function ending(id, text) {                         // only the person's own part, even if they typed the start of the sentence too
+  text = text.trim().replace(/\s+/g, ' ').replace(/^(\.{2,}|\u2026)\s*/, '');
+  const w = stem(id).split(' ');
+  for (let i = 0; i < w.length - 1; i++) { const start = w.slice(i).join(' ') + ' '; if (text.toLowerCase().startsWith(start.toLowerCase())) return text.slice(start.length); }
+  return text;
+}
+function sentence(id, text) {                       // "Call my brother" -> "Because this is true, today I will call my brother."
+  let t = ending(id, text).replace(/[\s,;:\u2026-]+$/, ''); if (!t) return '';
+  const first = t.match(/^[A-Za-z]*/)[0];
+  if (/^[A-Z][a-z]+$/.test(first) && (id === 'a1' || /^(my|the|this|that|these|those|our|his|her|their|all|every|everything|everyone|any|anything|what|whatever|how|when|being|someone|one|a|an)$/i.test(first)) || first === 'A') t = t[0].toLowerCase() + t.slice(1);
+  return stem(id) + ' ' + t + (/[.!?]["')\u201d\u2019]*$/.test(t) ? '' : '.');
+}
+const fillBox = (id, val) => `<textarea rows="1" id="b-${id}" data-b="${id}" maxlength="600"${id[0] === 'a' ? ' autocapitalize="none" enterkeyhint="done"' : ''}>${esc(val)}</textarea>`;
+const askRow = id => `<div class="fill"><label for="b-${id}">${esc(BLANKS[id].replace(/\?$/, id === 'u6' ? ':' : '?:'))}</label>${fillBox(id, written(id))}</div>`;
+function applyRow(id, edit) {
+  const text = written(id), said = !edit && text && sentence(id, text);
+  return `<div class="fill" data-ap="${id}">${said ? `<p class="said">${esc(said)}</p><button type="button" data-apedit aria-label="Edit: ${esc(said)}">Edit</button>`
+    : `<label for="b-${id}">${esc(BLANKS[id])}</label>${fillBox(id, ending(id, text))}<button type="button" class="primary" data-apdone>Done</button>`}</div>`;
+}
+function redoRow(row, edit) {
+  const t = document.createElement('div'); t.innerHTML = applyRow(row.dataset.ap, edit);
+  const nr = t.firstElementChild; row.replaceWith(nr); fit(nr); return nr;
+}
+function fit(root) { root.querySelectorAll('textarea[data-b]').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }); }      // boxes grow with what is written
+function keep(el) { const id = el.dataset.b; if (el.value === el.defaultValue) return; el.defaultValue = el.value;      // untouched boxes never overwrite an answer changed elsewhere
+  addVersion(dv.verse.reference, id, BLANKS[id], id[0] === 'a' ? sentence(id, el.value) : el.value); }
+function keepAll() {                                // before the step changes or the page is left
+  if (!dv) return;
+  document.querySelectorAll('#dbody [data-b]').forEach(keep);
+  document.querySelectorAll('#dbody .qb').forEach(b => { const t = b.querySelector('textarea'); if (t.value !== t.defaultValue) { addVersion(b.dataset.ref, b.dataset.qid, b.dataset.q, t.value); t.defaultValue = t.value; } });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepAll(); });
+$('#dbody').addEventListener('input', e => { if (e.target.matches('textarea[data-b]')) fit(e.target.parentElement); });
+$('#dbody').addEventListener('change', e => { if (e.target.dataset.b) keep(e.target); });
+$('#dbody').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.dataset.b) return;
+  if (e.target.tagName === 'INPUT') e.target.blur();
+  else if (e.target.dataset.b[0] === 'a') { e.preventDefault(); keep(e.target); redoRow(e.target.closest('.fill')).querySelector('button').focus(); }
+});
+$('#dbody').addEventListener('focusout', e => {     // moving on also counts as done; the wait lets a tap on another button land before the page shifts
+  const row = e.target.dataset.b && e.target.closest('[data-ap]');
+  if (row) setTimeout(() => { if (row.isConnected && !row.contains(document.activeElement) && e.target.value.trim()) redoRow(row); }, 250);
+});
+$('#dbody').addEventListener('click', e => {
+  const row = e.target.closest('[data-ap]'), b = e.target.closest('button'); if (!b) return;
+  if (row && 'apdone' in b.dataset) { const t = row.querySelector('textarea'); keep(t); if (written(row.dataset.ap)) redoRow(row).querySelector('button').focus(); else t.focus(); }
+  else if (row && 'apedit' in b.dataset) { const t = redoRow(row, true).querySelector('textarea'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  else if (b.id === 'cmpBtn') { const box = $('#cmp'); box.hidden = !box.hidden; b.setAttribute('aria-expanded', !box.hidden); if (!box.hidden && !box.innerHTML) compare(''); }
+  else if (b.dataset.cmp) compare(b.dataset.cmp);
+});
+$('#dbody').addEventListener('submit', e => { e.preventDefault(); compare($('#cmpQ').value.trim()); });
+let cmpN = 0;
+async function compare(q) {                         // this verse beside another one, both in the app's own KJV text
+  const box = $('#cmp'), my = ++cmpN; let r;
+  try { r = await api('/api/compare?reference=' + encodeURIComponent(dv.verse.reference) + '&q=' + encodeURIComponent(q)); }
+  catch (err) { if (my === cmpN && box.isConnected) box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  if (my !== cmpN || !box.isConnected) return;
+  const side = p => `<div class="verse"><a class="ref nav" href="${p.link}">${esc(p.reference)}</a>${relText(p)}</div>`;
+  box.innerHTML = `<form id="cmpForm" class="row"><input type="text" id="cmpQ" maxlength="200" aria-label="Verse to compare with" placeholder="A verse, like Romans 5:8" autocomplete="off" value="${esc(q)}"><button class="primary">Compare</button></form>`
+    + (r.suggestions.length ? `<div class="meta" style="margin:12px 0 0">Or pick one that goes with ${esc(r.start.reference)}</div><div class="chips" style="margin:8px 0 0">${r.suggestions.map(p => `<button type="button" class="chip" data-cmp="${esc(p.reference)}" aria-pressed="${p.reference === r.other?.reference}">${esc(p.reference)}</button>`).join('')}</div>` : '')
+    + `<div role="status">${r.other ? `<div class="two">${side(r.start)}${side(r.other)}</div>` : q ? `<div class="empty">No verse matched \u201c${esc(q)}\u201d. Try a reference such as James 1:5.</div>` : ''}</div>`;
+}
 let dv = null, step = 0;
 async function openDevo(ref) {
   const r = await fetch('/api/devotional?reference=' + encodeURIComponent(ref));
@@ -805,25 +878,30 @@ async function openDevo(ref) {
     dv.reflection = pc.res.reflection; dv.why = pc.res.why;
     if (pc.res.question) dv.questions = [{ id: 'pq' + todayStr().replace(/-/g, ''), text: pc.res.question }, ...dv.questions];
   }
-  step = 0; drawDevo();
+  step = Math.min(3, history.state?.step || 0); drawDevo();      // coming back from another page returns to the same step
 }
 function drawDevo() {
-  const v = dv.verse; stopSpeech();
+  const v = dv.verse; stopSpeech(); history.replaceState({ ...history.state, step }, '');
   $('#dsteps').innerHTML = STEPS.map((s, i) => `<span class="${i === step ? 'on' : ''}">${i + 1}. ${s}</span>`).join('');
   let h = '';
   if (step === 0) h = `<div class="meta">Daily devotional</div><div class="vt" id="devov">\u201c${esc(v.text)}\u201d</div><a class="nav" href="${v.link}">${esc(v.reference)}</a>
     <div class="row" style="margin:12px 0"><button id="vl" data-listen>${LISTEN}</button></div><div class="meta">In context</div>`
     + dv.context.map(c => `<p class="ctx${c.verse === v.verse ? ' hl' : ''}"><sup>${c.verse}</sup>${esc(c.text)}</p>`).join('')
     + '<p class="meta">Read it slowly, twice. Let it be quiet for a moment before you move on.</p>';
-  else if (step === 1) h = '<h3>Look closely</h3>' + ul(['Who is speaking, and who is being spoken to?', 'What does this say about God? About people?', 'Is there a promise to hold onto, a command to follow, or a truth to believe?', 'How does it read alongside the verses around it?'])
-    + `<a class="nav" href="${readUrl(v.book, v.chapter, v.verse)}">Read the whole chapter (${esc(v.book)} ${v.chapter}) \u2192</a>` + (dv.reflection ? `<h3>Reflection for you</h3>${dv.why ? `<p class="why">${esc(dv.why)}</p>` : ''}<p>${esc(dv.reflection)}</p>` : '');
-  else if (step === 2) h = '<h3>Bring it into today</h3><p>Think of one place today where this verse meets real life: a conversation, a worry, a decision, or a habit.</p>' + ul(['Because this is true, today I will\u2026', 'I can trust God with\u2026', 'Someone who needs this from me is\u2026']);
-  else h = '<h3>Reflect</h3><div class="meta" style="margin-top:0">These questions are optional. Answer any, all, or none. You can come back and change your answers later.</div>' + dv.questions.map(q => qBlock(v.reference, q, false)).join('');
-  $('#dbody').innerHTML = h; $('#dback').disabled = step === 0; $('#dnext').textContent = step === 3 ? 'Finish' : 'Next \u2192';
+  else if (step === 1) h = `<h3>Look closely</h3><div class="meta" style="margin-top:0">Fill in what you see. Your answers save by themselves to your journal.</div>
+    <div class="fill who">Who is speaking <span><input type="text" data-b="u1" maxlength="200" aria-label="Who is speaking" value="${esc(written('u1'))}">,</span> and who is being spoken to: <span><input type="text" data-b="u2" maxlength="200" aria-label="Who is being spoken to" value="${esc(written('u2'))}">?</span></div>`
+    + ['u3', 'u4', 'u5', 'u6'].map(askRow).join('')
+    + `<div class="row"><a class="btn nav" href="${relUrl(v.reference)}">Similar verse finder</a><button type="button" id="cmpBtn" aria-expanded="false" aria-controls="cmp">Verse comparison</button></div><div id="cmp" hidden></div>
+    <p style="margin-bottom:0"><a class="nav" style="font-weight:700" href="${readUrl(v.book, v.chapter, v.verse)}">Read the whole chapter (${esc(v.book)} ${v.chapter}) \u2192</a></p>`;
+  else if (step === 2) h = '<h3>Bring it into today</h3><p>Think of one place today where this verse meets real life: a conversation, a worry, a decision, or a habit. Then finish any of these in your own words.</p>' + ['a1', 'a2', 'a3'].map(id => applyRow(id)).join('');
+  else h = `<h3>What this verse means to you</h3><div class="vt" style="font-size:21px">\u201c${esc(v.text)}\u201d</div><div class="meta" style="margin-top:0">${esc(v.reference)}</div>`
+    + (dv.reflection ? `<h3>Reflection for you</h3>${dv.why ? `<p class="why">${esc(dv.why)}</p>` : ''}<p>${esc(dv.reflection)}</p>` : '')
+    + '<p>This part is about you. There are no right or wrong answers, and you can answer any, all, or none. You can come back and change your answers later.</p>' + dv.questions.map(q => qBlock(v.reference, q, false)).join('');
+  $('#dbody').innerHTML = h; fit($('#dbody')); $('#dback').disabled = step === 0; $('#dnext').textContent = step === 3 ? 'Finish' : 'Next \u2192';
   window.scrollTo({ top: 0 });
 }
-$('#dback').onclick = () => { step--; drawDevo(); };
-$('#dnext').onclick = () => { if (step < 3) { step++; drawDevo(); } else go('/?tab=journal'); };
+$('#dback').onclick = () => { keepAll(); step--; drawDevo(); };
+$('#dnext').onclick = () => { keepAll(); if (step < 3) { step++; drawDevo(); } else go('/?tab=journal'); };
 
 /* ---------- personalized devotional (opt in; learns from your journal) ---------- */
 const jget = (k, d) => { try { return JSON.parse(ls(k, d)); } catch (e) { return JSON.parse(d); } };
@@ -835,8 +913,8 @@ const shownThemes = () => { const out = jget('pOut', '[]'); return jget('pThemes
 const tags = (ts, x) => ts.map(t => `<span class="tag">${esc(t)}${x ? ` <a href="#" data-theme="${esc(t)}" title="Remove">\u00d7</a>` : ''}</span>`).join('');
 function forgetAll() { ['pOn', 'pCache', 'pThemes', 'pRecent', 'pOut'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); }
 function journalEntries() {                         // latest version of each answer, newest first
-  return Object.values(J.get()).filter(e => e.versions.length).sort((a, b) => b.versions.at(-1).at - a.versions.at(-1).at).slice(0, 8)
-    .map(e => ({ ref: e.ref, q: e.q, text: e.versions.at(-1).text.slice(0, 800) }));
+  return Object.entries(J.get()).filter(([k, e]) => e.versions.length && e.versions.at(-1).text && !/\|u\d$/.test(k)).map(([, e]) => e)      // u1 to u6 are study notes about the verse, not about the person
+    .sort((a, b) => b.versions.at(-1).at - a.versions.at(-1).at).slice(0, 8).map(e => ({ ref: e.ref, q: e.q, text: e.versions.at(-1).text.slice(0, 800) }));
 }
 async function personalize() {
   const cache = pCache(), recent = jget('pRecent', '[]');

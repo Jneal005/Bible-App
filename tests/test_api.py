@@ -165,6 +165,17 @@ def test_devotional():
     assert client.get("/devotional/John/3/16").status_code == 200
 
 
+def test_compare():
+    get = lambda **p: client.get("/api/compare", params={"reference": "John 3:16", **p})
+    r = get().json()
+    assert r["start"]["reference"] == "John 3:16" and r["other"] is None and 0 < len(r["suggestions"]) <= 6
+    assert get(q="Psalm 23:1").json()["other"]["verses"][0]["text"].startswith("The LORD is my shepherd")
+    assert get(q="Matthew 7:7-8").json()["other"]["reference"] == "Matthew 7:7-8"
+    assert get(q="be still and know").json()["other"]["reference"] == "Psalms 46:10"
+    assert get(q="John 99:1").json()["other"] is None                 # not a real verse: no stand-in
+    assert client.get("/api/compare", params={"reference": "Nope 1:1"}).status_code == 404
+
+
 # ---- personalized devotional ----
 ENTRIES = [{"ref": "John 3:16", "q": "What stands out?", "text": "I keep worrying about my family and my job. I need peace."}]
 
