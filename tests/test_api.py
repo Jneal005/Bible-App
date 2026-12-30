@@ -990,6 +990,22 @@ def test_usage_counts_new_people_devices_and_hours(board):
     assert r["now"] == {"accounts": 0, "devices": 0}
 
 
+def test_usage_counts_survey_answers_but_never_typed_words(board):
+    assert use(survey=["answered", "goal:faith", "goal:own", "book:1", "book:66"]) == 204
+    assert use(survey=["answered", "goal:faith"]) == 204 and use(survey=["skipped"]) == 204
+    s = usage_report().json()["survey"]
+    assert (s["answered"], s["skipped"]) == (2, 1)
+    assert {g["name"]: g["people"] for g in s["goals"] if g["people"]} == {"To grow in faith": 2, "Typed their own": 1}
+    assert [b["name"] for b in s["books"] if b["people"]] == ["Genesis", "Revelation"] and len(s["books"]) == 66
+    assert use(survey=["goal:to pray with my kids"]) == 422
+
+
+def test_every_survey_goal_can_be_counted():
+    js = client.get("/static/survey.js").text
+    goals = dict(re.findall(r"\['(\w+)', '([^']+)'\]", re.search(r"const GOALS = (.*);", js).group(1)))
+    assert {**goals, "own": "Typed their own"} == usage.GOALS               # a new goal needs its name in app/usage.py
+
+
 def test_every_animated_story_can_be_counted():
     js = client.get("/static/picturebook-stories.js").text
     assert dict(re.findall(r"\{ id: '(\w+)', title: '([^']+)'", js)) == usage.BOOKS       # a new book needs its name in app/usage.py

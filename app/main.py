@@ -480,6 +480,7 @@ class UsageReport(BaseModel):
     pages: dict[Literal[tuple(usage.PAGES)], PageUse] = {}
     actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
     uses: dict[Literal[tuple(usage.USES)], Use] = {}
+    survey: set[Literal[tuple(usage.SURVEY)]] = set()
 
 
 @app.post("/api/usage", status_code=204)
@@ -489,14 +490,14 @@ def api_usage(req: UsageReport, request: Request):
         raise HTTPException(422, "This device's date looks wrong.")
     usage.record(req.day, req.first_today, req.new_person, (req.device, req.hour) if req.new_visit else None,
                  {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions,
-                 {k: (u.times, u.first_today) for k, u in req.uses.items()})
+                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey)
 
 
 @app.get("/api/usage", dependencies=[Depends(admin)])
-def api_usage_report(today: date, days: int = Query(30, ge=1, le=366)):
+def api_usage_report(today: date, days: int = Query(30, ge=1, le=366), con=Depends(get_con)):
     if not usage.valid_day(today):
         raise HTTPException(422, "This device's date looks wrong.")
-    return JSONResponse(usage.report(today, days), headers={"Cache-Control": "no-store"})
+    return JSONResponse(usage.report(today, days, [b["name"] for b in search.list_books(con)]), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/usage")
