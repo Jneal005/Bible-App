@@ -8,7 +8,8 @@ const TOUR = (() => {
   const pickVerse = () => { closeHlBar(); const p = $('#reader p[data-v]'); if (p) p.click(); };
   const STOPS = [
     { title: 'Welcome to Scripture', url: () => '/', text: 'See everything the app can do, one page at a time. Nothing you have saved will change, and you can close the tour whenever you like.' },
-    { part: 'Read', title: 'Read any chapter', url: () => $('[data-start]').getAttribute('href'), at: '#rbar', wait: '#reader p', text: 'Choose a book and chapter here. Listen reads it aloud, and Aa changes the text size, voice and reading speed. The app remembers where you left off.' },
+    { part: 'Read', title: 'Read any chapter', url: () => $('[data-start]').getAttribute('href'), at: '#rbar', wait: '#reader p', text: 'Choose a book and chapter here. Listen reads it aloud, and Aa changes the text size and reading speed. The app remembers where you left off.' },
+    { part: 'Read', title: 'Choose a reading voice', url: () => $('[data-start]').getAttribute('href'), at: '#rsetBtn', wait: '#reader p', text: 'Thirteen voices can read to you, from a warm storyteller to a deep Bible narrator. Tap Aa, then the button beside Voice, and press Hear to try each one.' },
     { part: 'Read', title: 'Highlight a verse', url: () => $('[data-start]').getAttribute('href'), at: '#hlbar', wait: '#reader p', before: pickVerse, text: 'Tap a verse and pick a colour to highlight it. Related verses shows other passages that belong with it.' },
     { part: 'Read', title: 'Search the whole Bible', url: () => '/?tab=search&q=faith', at: '#q', text: 'Type a word or phrase to find every verse that has it. Tap a result to open it in its chapter.' },
     { part: 'Every day', title: 'Verse of the day', url: () => '/?tab=verse', at: '#dcard > .row', text: 'A new verse every day. Listen to it, save it, or use the arrows to see other days.' },
