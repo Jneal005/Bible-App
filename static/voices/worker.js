@@ -39,6 +39,7 @@ async function load(want) {
   set = want; got = {}; need = ['runtime.wasm.gz', ...SETS[want]].reduce((n, f) => n + FILES[f][1], 0);
   engine = (async () => {
     const [wasm, ...files] = await Promise.all([runtime || file('runtime.wasm.gz'), ...SETS[want].map(file)]);
+    postMessage({ starting: true });                         // downloaded; from here a small device could run out of memory
     if (!runtime) { runtime = wasm; ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = wasm; ort.env.logLevel = 'error'; }
     if (want === 'light') {
       const url = URL.createObjectURL(new Blob([files[1]], { type: 'text/javascript' }));
@@ -107,11 +108,14 @@ async function human({ text, sid, len, rest }, [duration, encoder, estimator, vo
 
 let jobs = [], busy = false;
 onmessage = async ({ data }) => {
-  if (data.drop) jobs = []; else jobs.push(data);       // drop: the reader stopped, so forget what was waiting
+  if (data.drop) jobs = jobs.filter(j => j.keep); else jobs.push(data);       // drop: the reader stopped, so forget what was waiting
   if (busy) return;
   busy = true;
   for (let j; (j = jobs.shift());) {
-    try { const sound = await (await load(j.set)).say(j); postMessage({ id: j.id, sound }, [sound]); }
+    try {
+      const voice = await load(j.set), t = performance.now(), sound = await voice.say(j), rate = new DataView(sound).getUint32(28, true);
+      postMessage({ id: j.id, sound, pace: (performance.now() - t) / 1000 / ((sound.byteLength - 44) / rate - j.rest) }, [sound]);      // seconds of work for each second of speech
+    }
     catch (e) { postMessage({ id: j.id, error: String(e && e.message || e) }); }
   }
   busy = false;

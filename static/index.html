@@ -194,7 +194,7 @@
   .vcRow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:8px 0; border-bottom:1px solid var(--line); } .vcRow label { flex:1; display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; } .vcRow input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--text); }
   .vcRow b, .vcRow small { display:block; line-height:1.3; } .vcRow small { color:var(--muted); font-size:14px; } .vcRow [data-hear] { min-width:98px; } .vcRow select { flex:1 0 100%; min-width:0; }
   #vcBox p { margin:14px 0; color:var(--muted); font-size:14px; } #vcBox > .primary { width:100%; } #vcBox .vcBy { margin:14px 0 0; font-size:13px; } .vcBy a { color:inherit; }
-  #vcNote { position:fixed; z-index:60; left:50%; bottom:calc(var(--foot) + 16px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:16px; background:#121212; color:#fff; border:1px solid #444; font-size:15px; font-weight:600; text-align:center; }
+  #vcNote { position:fixed; z-index:60; left:50%; bottom:calc(var(--foot) + 16px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:16px; background:#121212; color:#fff; border:1px solid #444; font-size:15px; font-weight:600; text-align:center; } #vcNote button { margin-left:14px; padding:6px 14px; min-height:36px; background:#fff; color:#121212; font-size:14px; }
 
   /* footer */
   #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
@@ -685,15 +685,19 @@ function speak(items, done) {                       // reads one piece at a time
   stopSpeech(); const my = tts.gen; tts.on = true; labels(); let i = 0;
   const mark = it => { document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
   const end = () => { stopSpeech(); if (done) done(); };
+  const live = () => my === tts.gen, instead = from => { i = from; if (syn) next(); else stopSpeech(); };
+  let filling = false;                              // the device's voice is standing in until the app's own is ready
   const next = () => {
     if (my !== tts.gen) return;                     // stopped or replaced: ignore stale callbacks
+    if (filling && i < items.length && NV.ready()) { filling = false; return NV.read(items, { from: i, live, mark, end, instead }); }
     if (i >= items.length) return end();
     const it = items[i++]; mark(it);
     const u = new SpeechSynthesisUtterance(it.text); u.rate = +ls('rate', 1);
     const v = syn.getVoices().find(x => x.name === ls('voice', '')); if (v) u.voice = v;
     u.onend = next; u.onerror = next; syn.speak(u);
   };
-  if (NV.chosen()) NV.read(items, { live: () => my === tts.gen, mark, end, instead: from => { i = from; if (syn) next(); else stopSpeech(); } });
+  filling = NV.warm();
+  if (NV.chosen() && !filling) NV.read(items, { live, mark, end, instead });
   else next();
 }
 const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);

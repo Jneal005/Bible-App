@@ -25,11 +25,17 @@ BOOKS = {"creation": "In the Beginning", "noah": "Noah and the Ark", "nativity":
 CARDS = {s[7]: s[0] for s in stories.STORIES}
 # things counted by people as well as by times; "any" is a person who used at least one of that sort that day
 USES = [f"book:{k}" for k in BOOKS] + [f"tap:{k}" for k in BOOKS] + [f"card:{k}" for k in CARDS] + [f"notice:{k}" for k in NOTICES] + ["any:stories", "any:notices"]
+# the welcome survey. Books go by their place in the Bible, 1 to 66. A goal someone typed is only counted as "own":
+# their words are never sent. Each of these is reported at most once by a browser, so the numbers are people.
+GOALS = {"bible": "To read the entire Bible", "faith": "To grow in faith", "learn": "To learn, get knowledge and wisdom",
+         "heard": "I heard about it", "own": "Typed their own"}
+READ = {"all": "Entire Bible", "new": "Entire New Testament", "old": "Entire Old Testament"}
+SURVEY = ["answered", "skipped"] + [f"goal:{k}" for k in GOALS] + [f"read:{k}" for k in READ] + [f"book:{n}" for n in range(1, 67)]
 PEOPLE, VISITS, NEW = "people", "visits", "new"
 
 db.register("""CREATE TABLE IF NOT EXISTS usage_daily (
     day     TEXT    NOT NULL,          -- the visitor's own calendar day, 2026-12-29
-    item    TEXT    NOT NULL,          -- people, visits, new, page:read, do:listen, visit:phone, hour:20, sent:verse, use:book:noah; who:... counts people
+    item    TEXT    NOT NULL,          -- people, visits, new, page:read, do:listen, visit:phone, hour:20, sent:verse, use:book:noah, survey:goal:faith; who:... counts people
     seconds BIGINT  NOT NULL DEFAULT 0,
     times   BIGINT  NOT NULL DEFAULT 0,
     PRIMARY KEY (day, item)
@@ -57,18 +63,20 @@ def record_sent(sent: dict[tuple[str, str], int]) -> None:
 
 
 def record(day: date, first_today: bool, new_person: bool, visit: tuple[str, int] | None, pages: dict[str, tuple[int, int]],
-           actions: dict[str, int], uses: dict[str, tuple[int, bool]]) -> None:
+           actions: dict[str, int], uses: dict[str, tuple[int, bool]], survey: set[str] = frozenset()) -> None:
     """visit: the kind of device and the hour on its clock, when this report starts a new visit."""
     rows = [(f"page:{k}", s, n) for k, (s, n) in pages.items() if s or n]
     rows += [(f"do:{k}", 0, n) for k, n in actions.items() if n]
     rows += [(f"use:{k}", 0, n) for k, (n, _) in uses.items() if n] + [(f"who:{k}", 0, 1) for k, (n, first) in uses.items() if n and first]
+    rows += [(f"survey:{k}", 0, 1) for k in survey]
     rows += [(PEOPLE, 0, 1)] * first_today + [(NEW, 0, 1)] * (first_today and new_person)
     if visit:
         rows += [(VISITS, 0, 1), (f"visit:{visit[0]}", 0, 1), (f"hour:{visit[1]}", 0, 1)]
     _add(day.isoformat(), rows)
 
 
-def report(today: date, days: int) -> dict:
+def report(today: date, days: int, bible: list[str]) -> dict:
+    """bible: the names of the books, in order."""
     span = [(today - timedelta(days=n)).isoformat() for n in reversed(range(days))]
     daily = {d: {"day": d, "seconds": 0, PEOPLE: 0, VISITS: 0} for d in span}
     total: dict[str, int] = {}
@@ -95,5 +103,9 @@ def report(today: date, days: int) -> dict:
             "stories": {"people": n("who:any:stories"), "cards": sorted(used(CARDS, "card"), key=most),
                         "books": sorted(({**b, "taps": n(f"use:tap:{b['key']}")} for b in used(BOOKS, "book")), key=most)},
             "notices": {"people": n("who:any:notices"), "kinds": [{**k, "sent": n(f"sent:{k['key']}")} for k in used(NOTICES, "notice")]},
+            "survey": {"answered": n("survey:answered"), "skipped": n("survey:skipped"),
+                       "goals": [{"name": t, "people": n(f"survey:goal:{k}")} for k, t in GOALS.items()],
+                       "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
+                       "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
                     "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0")[0][0]}}
