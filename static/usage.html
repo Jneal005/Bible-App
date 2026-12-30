@@ -44,6 +44,9 @@
   <section class="card"><h2>Animated stories</h2><p class="meta" id="anyone"></p>
     <table id="books"></table><table id="cards" style="margin-top:26px"></table><p class="meta" id="unopened" style="margin-top:12px"></p></section>
   <section class="card"><h2>What people do</h2><p class="meta">How many times each was used</p><table id="actions"></table></section>
+  <section class="card"><h2>Welcome survey</h2><p class="meta" id="answered"></p><table id="goals"></table><table id="readAll" style="margin-top:26px"></table>
+    <details><summary>Show every book</summary><table id="readBooks"></table></details>
+    <p class="meta" style="margin-top:12px">Each choice counts once per browser, on the day it was made. Taking a choice back doesn't lower the number. Goals people type stay on their device, so only how many typed one is shown.</p></section>
   <section class="card"><h2>When people visit</h2><p class="meta">Visits started in each hour, on the visitor's own clock. Tap a bar for that hour.</p>
     <div class="plot" id="hours"></div><div class="ends"><span>Midnight</span><span>Noon</span><span>11 PM</span></div><div class="picked" role="status"></div></section>
   <section class="card"><h2>What they visit on</h2><p class="meta">Visits from each</p><table id="devices"></table></section>
@@ -102,6 +105,11 @@ function draw(r) {
   const N = r.notices, sent = N.kinds.reduce((n, k) => n + k.sent, 0);
   $('#noticed').textContent = `${sent ? count(sent, 'notification', 'notifications') + ' sent. ' : 'None sent since counting began. '}${N.people ? count(N.people, 'person', 'people') + ' tapped one, each counted once a day.' : 'Nobody has tapped one yet.'}`;
   $('#notices').innerHTML = table(N.kinds, 'people', '<tr><th>Notification</th><th>People</th><th>Tapped</th><th>Sent</th></tr>', k => `<td>${k.people.toLocaleString()}</td><td>${k.times.toLocaleString()}</td><td>${k.sent.toLocaleString()}</td>`);
+  const S = r.survey, who = x => `<td>${x.people.toLocaleString()}</td>`;
+  $('#answered').textContent = `${S.answered ? count(S.answered, 'person', 'people') + ' answered' : 'Nobody has answered yet'}${S.skipped ? `, ${count(S.skipped, 'person', 'people')} skipped it` : ''}.`;
+  $('#goals').innerHTML = table(S.goals, 'people', '<tr><th>Goal</th><th>People</th></tr>', who);
+  $('#readAll').innerHTML = table(S.read, 'people', '<tr><th>Already read</th><th>People</th></tr>', who);
+  $('#readBooks').innerHTML = table(S.books, 'people', '<tr><th>Book</th><th>People</th></tr>', who);
   $('#devices').innerHTML = table(r.devices, 'times', '<tr><th>Device</th><th>Visits</th></tr>', d => `<td>${d.times.toLocaleString()}</td>`);
   $('#actions').innerHTML = table(r.actions, 'times', '<tr><th>Action</th><th>Used</th></tr>', a => `<td>${a.times.toLocaleString()}</td>`);
 }
