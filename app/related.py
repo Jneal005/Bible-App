@@ -14,7 +14,7 @@ import re
 import sqlite3
 from collections import OrderedDict
 
-from . import chat
+from . import chat, home
 from .llm import log_failure
 from .personal import parse_json
 from .search import _verse_dict
@@ -211,3 +211,23 @@ def related(con, llm, query: str) -> dict:
     if len(_cache) > 300:
         _cache.popitem(last=False)
     return {**base, **out}
+
+
+def compare(con, reference: str, query: str = "") -> dict | None:
+    """Two passages to read side by side, and a few to choose from. No AI: only our text and the cross-references."""
+    verse = home.lookup(con, reference)
+    if not verse:
+        return None
+    ids = _ids(con, [verse])
+    out = {"start": _passage(_rows(con, ids[0], ids[0])), "other": None,
+           "suggestions": gather(con, ids, chat.keywords_from_question(verse["text"]))[:6]}
+    if query.strip():
+        found, _ = find_start(con, None, query)
+        typed = chat._REF_RE.search(query)
+        if found and typed:                    # a reference that doesn't exist must not turn into some other verse
+            first = _rows(con, found[0], found[0])[0]
+            if (first["name"], first["chapter"]) != (chat._CANON[typed.group(1).lower()], int(typed.group(2))):
+                found = []
+        if found:
+            out["other"] = _passage(_rows(con, min(found), max(found)))
+    return out

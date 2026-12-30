@@ -14,7 +14,7 @@ const TOUR = (() => {
     { part: 'Read', title: 'Highlight a verse', url: () => $('[data-start]').getAttribute('href'), at: '#hlbar', wait: '#reader p', before: pickVerse, text: 'Tap a verse and pick a colour to highlight it. Related verses shows other passages that belong with it.' },
     { part: 'Read', title: 'Search the whole Bible', url: () => '/?tab=search&q=faith', at: '#q', text: 'Type a word or phrase to find every verse that has it. Tap a result to open it in its chapter.' },
     { part: 'Every day', title: 'Verse of the day', url: () => '/?tab=verse', at: '#dcard > .row', text: 'A new verse every day. Listen to it, save it, or use the arrows to see other days.' },
-    { part: 'Every day', title: 'Daily devotional', url: verseUrl, at: '#dsteps', wait: '#dsteps span', text: 'Four short steps take you deeper into a verse: read it, understand it, apply it, then reflect. The questions at the end are optional.' },
+    { part: 'Every day', title: 'Daily devotional', url: verseUrl, at: '#dsteps', wait: '#dsteps span', text: 'Four short steps take you deeper into a verse: read it, understand it, apply it, then reflect on what it means to you. Fill in as much or as little as you like, and it is kept in your journal.' },
     { part: 'Every day', title: 'Your journal', url: () => '/?tab=journal', at: '#journal .pt', text: 'What you write in a devotional is kept here with your highlights. You can edit it any time, add tags, and go back to earlier versions.' },
     { part: 'Every day', title: 'Verses for what you\u2019re facing', url: () => '/', at: '#tc', text: 'Tap Peace, Strength, Hope or another topic on the Home page to get a verse about it.' },
     { part: 'Every day', title: 'A devotional for you', url: () => '/', at: '#pcard', text: 'This one is up to you. Tap it to see how it works. If you turn it on, AI reads your recent journal answers and picks a verse to fit. You can turn it off again here.' },
@@ -27,7 +27,7 @@ const TOUR = (() => {
     { part: 'Together', title: 'Community', url: () => '/?tab=community', at: '#cmKinds', text: 'Share what God has done, or ask others to pray for you. On a prayer request, tap \u201cI prayed\u201d to encourage someone. Posts are reviewed before they appear.' },
     { part: 'Together', title: 'Notifications', url: () => '/?tab=notify', at: '#ntBox', wait: '#ntBox > *', text: 'Get the daily verse, a reminder to read, or community news on this device. You choose which ones and when.' },
     { part: 'Together', title: 'Your account', when: () => AC.on, url: () => '/?tab=account', at: '#acBox', wait: '#acBox > *', text: 'Signing in is optional. It keeps your journal, highlights, saved verses and questions on every device you use.' },
-    { title: 'That\u2019s the tour', url: () => '/', at: '[data-more]', text: 'The other pages are under More, and so is this tour if you want to see it again.' },
+    { title: 'That\u2019s the tour', url: () => '/', at: '[data-more]', text: 'The other pages are under More. So are your reading and goals, and this tour if you want to see it again.' },
   ];
   const GAP = 14, EDGE = 12, PATIENCE = 5000, SETTLE = 1500;      // px, px, ms to wait for a page, ms to follow a page still filling in
   let box = null, stop = null, hadRead = true, moved = false, ready = false, since = 0, held = false, frame = 0;
