@@ -13,7 +13,8 @@ from . import db, stories
 # what the browser may report; anything else is refused, so strangers can't fill the table with made-up names
 PAGES = {"home": "Home", "read": "Bible", "verse": "Today's verse", "devo": "Daily devotional", "stories": "Stories",
          "picture": "Picture Book", "ask": "Ask", "search": "Search", "related": "Script Relate", "journal": "Journal",
-         "community": "Community", "trivia": "Trivia", "notify": "Notifications", "account": "Account"}
+         "community": "Community", "trivia": "Trivia", "notify": "Notifications", "account": "Account",
+         "copyright": "Translations and copyright"}
 ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "save": "Save a verse", "journal": "Write in the journal",
            "ask": "Ask a question", "trivia": "Start a trivia round", "pray": "Tap \"I prayed\"", "post": "Share in Community",
            "personal": "Turn on the personalized devotional"}
