@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scripture · Search &amp; Study (KJV)</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">   <!-- the phone's status bar, when opened from the Home Screen -->
+<meta name="app-version" content="">   <!-- filled in by the server, read by update.js -->
 <script src="/static/theme.js"></script>
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
@@ -166,6 +167,9 @@
   #acBox { max-width:480px; margin-top:24px; } #acBox input { background:var(--card); } #acBox .qt { display:block; font-weight:700; font-size:17px; overflow-wrap:anywhere; }
   .acG { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--card); border-color:var(--line); }
   .acOr { display:flex; align-items:center; gap:14px; margin:20px 0; color:var(--muted); font-size:14px; } .acOr::before, .acOr::after { content:""; flex:1; border-top:1px solid var(--line); }
+
+  /* app updates */
+  #upBox { max-width:480px; margin-top:24px; } #upBox h3 { margin:0; font-size:17px; } #upBox p { min-height:1.55em; margin:4px 0 14px; color:var(--muted); }
 
   /* Home Screen invitation */
   #hsTip { padding:14px max(16px,calc((100vw - 1240px)/2)) 0; } #home:has(#hsTip:not([hidden]) ol) #trInvite { display:none; }   /* while the steps are open, the tour offer waits */  #hsTip .card { margin:0; padding:16px 18px; } #hsTip b { letter-spacing:-.01em; } #hsTip .card > b { font-size:17px; } #hsTip p { margin:2px 0 12px; color:var(--muted); font-size:15px; } #hsTip ol { padding-left:22px; margin:0 0 10px; } #hsTip li { margin-bottom:6px; }
@@ -417,6 +421,7 @@
     <h2 class="pt">Your account</h2>
     <div class="meta">Sign in to keep your journal, highlights, saved verses and previous questions on every device you use.</div>
     <div id="acBox"></div>
+    <div class="card" id="upBox"><h3>App updates</h3><p id="upState" role="status"></p><button type="button" id="upBtn">Check for updates</button></div>
   </section>
 
   <section id="notify" hidden>
@@ -499,7 +504,7 @@ function route() {
   if (tab === 'journal') showJournal();
   if (tab === 'trivia') showTrivia();
   if (tab === 'community') showCommunity();
-  if (tab === 'account') showAccount();
+  if (tab === 'account') { showAccount(); UPDATE.show(); }
   if (tab === 'notify') NT.show();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
@@ -1332,6 +1337,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/notify.js"></script>
 <script src="/static/tour.js"></script>
 <script src="/static/homescreen.js"></script>
+<script src="/static/update.js"></script>
 <script>
 route(); startAccount(); NT.start(); TOUR.start(); HOME.start(); SURVEY.start();
 </script>
