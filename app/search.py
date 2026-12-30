@@ -74,11 +74,58 @@ def _verse_dict(row, highlighted: str | None = None) -> dict:
     return d
 
 
+# What people write for a book, besides its name or the start of it ("gen", "philip").
+SHORT = {"gn": "Genesis", "ex": "Exodus", "lv": "Leviticus", "nm": "Numbers", "dt": "Deuteronomy", "jdg": "Judges", "jgs": "Judges",
+         "jb": "Job", "ps": "Psalms", "pss": "Psalms", "psm": "Psalms", "pr": "Proverbs", "prv": "Proverbs", "qoheleth": "Ecclesiastes",
+         "song of songs": "Song of Solomon", "songs": "Song of Solomon", "sos": "Song of Solomon", "canticles": "Song of Solomon",
+         "is": "Isaiah", "jr": "Jeremiah", "ezk": "Ezekiel", "dn": "Daniel", "hb": "Habakkuk", "zec": "Zechariah",
+         "mt": "Matthew", "mk": "Mark", "mrk": "Mark", "lk": "Luke", "jn": "John", "jhn": "John", "rm": "Romans", "phil": "Philippians", "php": "Philippians",
+         "phlm": "Philemon", "phm": "Philemon", "jas": "James", "jms": "James", "rv": "Revelation", "revelations": "Revelation", "apocalypse": "Revelation",
+         "sm": "Samuel", "kgs": "Kings", "thes": "Thessalonians", "tm": "Timothy", "pt": "Peter"}
+NUMBERED = {"i": "1", "ii": "2", "iii": "3", "first": "1", "second": "2", "third": "3", "1st": "1", "2nd": "2", "3rd": "3"}
+PLACE_RE = re.compile(r"^(?:(1st|2nd|3rd|[1-3]|i{1,3}(?= )|first|second|third)\s*)?([a-z]+(?: [a-z]+)*)"
+                      r"(?: ?(\d{1,3})(?:(?: ?: ?| )(\d{1,3}))?(?: ?- ?\d{1,3}(?: ?: ?\d{1,3})?)?)?$")
+
+
+def find_book(names: list[str], number: str | None, word: str, starts: bool) -> str | None:
+    """The book someone means. `starts`: also accept the start of a name, if only one book begins that way."""
+    lead = f"{NUMBERED.get(number, number)} " if number else ""
+    full = (lead + SHORT.get(word, word)).lower()
+    for n in names:
+        if n.lower() == full:
+            return n
+    fits = [n for n in names if n.lower().startswith(full)] if starts and len(word) >= 2 else []
+    return fits[0] if len(fits) == 1 else None
+
+
+def find_passage(con, q: str) -> dict | None:
+    """The place in the Bible that was typed instead of words to look for: 'John 3:16', 'psalm 23', '1 cor 13', 'Ruth'.
+    None if it isn't one, or there is no such chapter or verse."""
+    text = re.sub(r"[\u2010-\u2015\u2212]", "-", q.lower().replace(".", " "))
+    text = re.sub(r"\b(?:chapter|verses?)\b", " ", text).replace(",", " ")
+    m = PLACE_RE.match(" ".join(text.split()))
+    if not m:
+        return None
+    number, word, chapter, verse = m.groups()
+    book = find_book([b["name"] for b in list_books(con)], number, word, starts=chapter is not None)
+    if not book:
+        return None
+    ch, v = int(chapter or 1), int(verse or 1)
+    row = con.execute(
+        """SELECT b.name, v.chapter, v.verse, v.text FROM verses v JOIN books b ON b.id = v.book_id
+           WHERE b.name = ? AND v.chapter = ? AND v.verse = ?""", (book, ch, v)).fetchone()
+    if not row:
+        return None
+    return {"reference": f"{book} {ch}:{v}" if verse else f"{book} {ch}" if chapter else book, "text": row["text"],
+            "link": verse_link(book, ch, v) if verse else f"/read/{quote(book)}/{ch}",
+            "exact": chapter is not None}     # a book's name alone may just be a word to look for: Job, Mark, Acts
+
+
 def search_verses(con, q: str, page: int = 1, per_page: int = 25, sort: str = "bible") -> dict:
     per_page = max(1, min(per_page, 100))
     page = max(1, page)
     fts = build_fts_query(q)
-    empty = {"query": q, "total": 0, "page": page, "per_page": per_page, "pages": 0, "results": []}
+    empty = {"query": q, "total": 0, "page": page, "per_page": per_page, "pages": 0, "results": [], "passage": find_passage(con, q)}
     if not fts:
         return empty
 
@@ -98,10 +145,8 @@ def search_verses(con, q: str, page: int = 1, per_page: int = 25, sort: str = "b
         (fts, per_page, (page - 1) * per_page),
     ).fetchall()
     return {
-        "query": q,
+        **empty,
         "total": total,
-        "page": page,
-        "per_page": per_page,
         "pages": -(-total // per_page),
         "results": [_verse_dict(r, r["hl"]) for r in rows],
     }
