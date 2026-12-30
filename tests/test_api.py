@@ -709,7 +709,7 @@ def test_reading_voice_files_match_what_the_app_expects():
     worker = client.get("/static/voices/worker.js").text
     version = re.search(r"VERSION = '(v\d+)'", worker)[1]
     files = json.loads(re.search(r"FILES = (\{.*?\});", worker)[1])
-    assert len(files) == 3
+    assert len(files) == 9
     for name, (sha, size) in files.items():
         data = (ROOT / "voices" / version / name).read_bytes()
         assert len(data) == size and hashlib.sha256(data).hexdigest() == sha
@@ -718,7 +718,7 @@ def test_reading_voice_files_match_what_the_app_expects():
 def test_every_reading_voice_has_a_sample():
     import re
     ids = re.findall(r"\{ id: '(\w+)', name:", client.get("/static/voices.js").text)
-    assert len(ids) == 6 and all(client.get(f"/static/voices/{i}.mp3").status_code == 200 for i in ids)
+    assert len(ids) == 13 and all(client.get(f"/static/voices/{i}.mp3").status_code == 200 for i in ids)
 
 
 # ---- accounts ----

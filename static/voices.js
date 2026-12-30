@@ -2,18 +2,27 @@
    the device already has. The "Choose a voice" window lists both, each with a Hear button; the choice stays in this browser
    as `voice`: 'app:<id>', the name of a device voice, or empty for the device's usual voice.
 
-   To add an app voice, add it to LIST. `sid` is its number in the voice file (any of 109 speakers), `lang` the accent used
-   for pronunciation, `len` how slowly it speaks and `rest` the pause after each phrase. Then add its sample,
+   To add an app voice, add it to LIST. `set` is the model it belongs to and `sid` its number there ('light' has 109 speakers,
+   'human' has these ten), `lang` the accent used for pronunciation in 'light', `len` how slowly it speaks and `rest` the
+   pause after each phrase. Then add its sample,
    static/voices/<id>.mp3: the voice itself saying TEXT below. */
 const NV = (() => {
   const LIST = [
-    { id: 'narrator', name: 'Narrator', about: 'Deep, slow and reverent', sid: 76, lang: 'en', len: 1.35, rest: .45 },
-    { id: 'glassy', name: 'Glassy', about: 'Clear, British', sid: 86, lang: 'en', len: 1.1, rest: .25 },
-    { id: 'buttery', name: 'Buttery', about: 'Warm, British', sid: 23, lang: 'en', len: 1.15, rest: .3 },
-    { id: 'mellow', name: 'Mellow', about: 'Relaxed, American', sid: 59, lang: 'en-us', len: 1.1, rest: .3 },
-    { id: 'airy', name: 'Airy', about: 'Bright, Canadian', sid: 53, lang: 'en-us', len: 1.15, rest: .25 },
-    { id: 'rounded', name: 'Rounded', about: 'Soft and gentle', sid: 90, lang: 'en', len: 1.15, rest: .3 },
+    { id: 'steady', name: 'Steady', about: 'Calm, female', set: 'human', sid: 0, len: 1.05, rest: .3 },
+    { id: 'sunny', name: 'Sunny', about: 'Cheerful, female', set: 'human', sid: 1, len: 1.05, rest: .3 },
+    { id: 'herald', name: 'Herald', about: 'Clear, female', set: 'human', sid: 2, len: 1.05, rest: .3 },
+    { id: 'crisp', name: 'Crisp', about: 'Confident, female', set: 'human', sid: 3, len: 1.05, rest: .3 },
+    { id: 'gentle', name: 'Gentle', about: 'Soothing, female', set: 'human', sid: 4, len: 1.05, rest: .3 },
+    { id: 'lively', name: 'Lively', about: 'Upbeat, male', set: 'human', sid: 5, len: 1.05, rest: .3 },
+    { id: 'deep', name: 'Deep', about: 'Serious, male', set: 'human', sid: 6, len: 1.05, rest: .3 },
+    { id: 'polished', name: 'Polished', about: 'Assured, male', set: 'human', sid: 7, len: 1.05, rest: .3 },
+    { id: 'friendly', name: 'Friendly', about: 'Youthful, male', set: 'human', sid: 8, len: 1.05, rest: .3 },
+    { id: 'storyteller', name: 'Storyteller', about: 'Warm, male', set: 'human', sid: 9, len: 1.05, rest: .3 },
+    { id: 'narrator', name: 'Narrator', about: 'Deep, slow and reverent', set: 'light', sid: 76, lang: 'en', len: 1.35, rest: .45 },
+    { id: 'glassy', name: 'Glassy', about: 'Clear, British', set: 'light', sid: 86, lang: 'en', len: 1.1, rest: .25 },
+    { id: 'rounded', name: 'Rounded', about: 'Soft and gentle', set: 'light', sid: 90, lang: 'en', len: 1.15, rest: .3 },
   ];
+  const SETS = [['human', 'More human', 'Your device downloads 85 MB the first time you listen with one of these. Wi-Fi is best.'], ['light', 'Smaller download', 'These need 20 MB, once. A good choice for an older phone.']];
   const able = 'DecompressionStream' in window && 'caches' in window && 'WebAssembly' in window && !!(window.crypto && crypto.subtle);
   const chosen = () => able && LIST.find(v => 'app:' + v.id === ls('voice', '')) || null;
   const au = new Audio(), HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
@@ -36,12 +45,12 @@ const NV = (() => {
     const lost = () => { const w = waiting; waiting = {}; worker.terminate(); worker = null; for (const k in w) w[k].no(new Error('voice stopped')); };
     worker.onerror = lost;
     worker.onmessage = ({ data }) => {
-      if ('got' in data) { if (Object.keys(waiting).length) note(data.got < 1 ? `Getting the voices, this once\u2026 ${Math.floor(data.got * 100)}%` : 'Almost ready\u2026'); return; }
+      if ('got' in data) { if (Object.keys(waiting).length) note(data.got < 1 ? `Getting this voice, once\u2026 ${Math.floor(data.got * 100)}%` : 'Almost ready\u2026'); return; }
       const w = waiting[data.id]; delete waiting[data.id]; if (!w) return;
       data.error ? w.no(new Error(data.error)) : w.yes(data.sound);
     };
   }
-  const make = (v, text) => { const p = new Promise((yes, no) => { start(); waiting[++next] = { yes, no }; worker.postMessage({ id: next, text, sid: v.sid, lang: v.lang, len: v.len, rest: v.rest }); }); p.catch(() => {}); return p; };
+  const make = (v, text) => { const p = new Promise((yes, no) => { start(); waiting[++next] = { yes, no }; worker.postMessage({ id: next, set: v.set, text, sid: v.sid, lang: v.lang, len: v.len, rest: v.rest }); }); p.catch(() => {}); return p; };
 
   // phrases of a comfortable length, so the first words come quickly and a stop never waits for a long verse
   function phrases(text) {
@@ -111,11 +120,11 @@ const NV = (() => {
       box = document.createElement('dialog'); box.id = 'vcBox'; box.setAttribute('aria-labelledby', 'vcTitle');
       const row = (id, name, about, extra = '') => `<div class="vcRow"><label><input type="radio" name="vc" value="${id}"><span><b>${name}</b><small>${about}</small></span></label><button type="button" data-hear="${id}" aria-label="Hear ${name}"></button>${extra}</div>`;
       box.innerHTML = `<div class="vcTop"><h2 id="vcTitle">Choose a voice</h2><button type="button" data-vc="close" aria-label="Close">\u00d7</button></div>
-        ${able ? LIST.map(v => row(v.id, v.name, v.about)).join('') : ''}
-        ${syn ? row('device', 'Your device\u2019s voice', 'Choose from the ones already on it', '<select id="voice" aria-label="Voice on this device"></select>') : ''}
-        <p>${able ? 'The first time you listen with one of the six voices, your device downloads 20 MB. After that they are all ready.' : 'More voices are available in newer browsers.'}</p>
+        ${able ? SETS.map(([set, title, about]) => `<h3>${title}</h3><p>${about}</p>` + LIST.filter(v => v.set === set).map(v => row(v.id, v.name, v.about)).join('')).join('') : ''}
+        ${syn ? '<h3>On this device</h3>' + row('device', 'Your device\u2019s voice', 'Choose from the ones already on it', '<select id="voice" aria-label="Voice on this device"></select>') : ''}
+        ${able ? '' : '<p>More voices are available in newer browsers.</p>'}
         <button type="button" class="primary" data-vc="close">Done</button>
-        ${able ? '<p class="vcBy">Computer voices made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
+        ${able ? '<p class="vcBy">All of these are computer voices, not people. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
       document.body.append(box); fillVoices(); drawHear(null);
       box.addEventListener('click', e => {
         const b = e.target.closest('[data-hear]'); if (b) return hear(b.dataset.hear);

@@ -8,6 +8,7 @@ public for the voices to work; without them the app reads with the device's own 
 | File (gzip) | What it is | Source and licence |
 |---|---|---|
 | `voices.onnx.gz` | Piper voice `en_GB-vctk-medium`, 109 speakers, 8-bit | [Piper](https://github.com/rhasspy/piper) voice, 8-bit copy from [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models). Recordings: [VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443), University of Edinburgh, CC BY 4.0. Its model card says it was fine-tuned from Piper's `lessac` voice |
+| `human-*.onnx.gz`, `human-styles.bin.gz`, `human-letters.bin.gz` | Supertonic 2, ten voices, 8-bit | [Supertonic](https://github.com/supertone-inc/supertonic) by Supertone Inc., 8-bit copy from [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models), compressed here and otherwise unchanged. Copyright (c) 2025 Supertone Inc. The model is under the [OpenRAIL-M licence](https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE), whose use restrictions (Attachment A) apply to anyone who uses or passes on these files: among others, say that the speech is machine made, and don't use it to impersonate or harm anyone |
 | `runtime.wasm.gz` | ONNX Runtime Web 1.31.1 | [onnxruntime](https://github.com/microsoft/onnxruntime), MIT (`static/voices/ort.min.mjs` is part of it) |
 | `phonemizer.js.gz` | phonemizer 1.2.1, words to speech sounds | [phonemizer.js](https://github.com/xenova/phonemizer.js), Apache 2.0; contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng), GPL 3.0 |
 
