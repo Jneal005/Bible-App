@@ -129,6 +129,8 @@
   .reader h2 { font-size:clamp(34px,5vw,48px); line-height:1.05; text-align:center; font-weight:600; margin:0 0 28px; }
   .reader p { margin:0 0 .45em; padding:1px 6px; border-radius:6px; cursor:pointer; } .reader sup { font:600 .58em Inter,system-ui,sans-serif; color:var(--muted); margin-right:.45em; }
   .flow p { display:inline; padding:2px 0; box-decoration-break:clone; -webkit-box-decoration-break:clone; } .flow p::after { content:" "; }
+  .reader h2 small { font:600 15px Inter,system-ui,sans-serif; color:var(--muted); vertical-align:middle; } .reader .intro { font-style:italic; color:var(--muted); margin-bottom:.8em; } #rend .meta a { color:inherit; }
+  @media print { .reader.few p[data-v]:nth-of-type(n+101) { display:none; } }   /* API.Bible: no printing more than 100 verses */
   .reader p.hl { background:var(--mark); }
   .reader p.hc-yellow, .sw.hc-yellow { background:var(--hc-yellow); } .reader p.hc-green, .sw.hc-green { background:var(--hc-green); } .reader p.hc-blue, .sw.hc-blue { background:var(--hc-blue); } .reader p.hc-pink, .sw.hc-pink { background:var(--hc-pink); }
   .reader :is(.hl, .speaking, [class*=hc-]) sup, .ctx.hl sup { color:inherit; }   /* grey is too faint on a highlight */
@@ -424,6 +426,11 @@
     <div class="card" id="upBox"><h3>App updates</h3><p id="upState" role="status"></p><button type="button" id="upBtn">Check for updates</button></div>
   </section>
 
+  <section id="copyright" hidden>
+    <h2 class="pt">Translations and copyright</h2>
+    <div id="crBox"></div>
+  </section>
+
   <section id="notify" hidden>
     <h2 class="pt">Notifications</h2>
     <div class="meta">A verse for your day, a reminder to read, and news from the community. You choose what you get and when.</div>
@@ -438,7 +445,7 @@
   </section>
 
   <section id="read" hidden>
-    <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" title="King James Version">KJV</span>
+    <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" id="verOne" title="King James Version">KJV</span><select id="verSel" aria-label="Translation" hidden></select>
       <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
       <div id="rset" hidden>
         <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
@@ -456,7 +463,7 @@
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
   <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a href="/?tour=1" data-tour>App tour</a></div></div>
-  <p>King James Version. Related passages from OpenBible.info (CC-BY). <a href="/privacy">Privacy policy</a></p></footer>
+  <p>King James Version. Related passages from OpenBible.info (CC-BY). <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
 <script src="/static/picturebook-stories.js"></script>
@@ -478,7 +485,7 @@ window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
   USAGE.open(tab);
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
@@ -493,7 +500,7 @@ function route() {
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
   if (t0 === 'continue') { drawStart(); history.replaceState({}, '', $('[data-start]').getAttribute('href')); route(); return; }      // from the reading reminder
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify'].includes(t0) ? t0 : 'home';
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') { home(); drawHome(); }
   if (tab === 'verse') { home(); drawWeek(); }
@@ -505,6 +512,7 @@ function route() {
   if (tab === 'trivia') showTrivia();
   if (tab === 'community') showCommunity();
   if (tab === 'account') { showAccount(); UPDATE.show(); }
+  if (tab === 'copyright') showCopyright();
   if (tab === 'notify') NT.show();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
@@ -544,22 +552,68 @@ function fillChapters(book, ch) {
   $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('#chSel').value = ch;
 }
-async function loadChapter(book, ch) {
+/* `current` is always the KJV chapter: highlights, read-aloud and the AI features use only that. When another
+   translation is picked, its words are shown in place of the KJV's, for reading only (the publishers' terms). */
+let extras = null, shown = '', loadId = 0;             // extras: the other translations this site has switched on
+async function loadTranslations() {
+  try { extras = await api('/api/translations'); } catch (e) { return []; }     // extras stays null, so the next chapter tries again
+  $('#verOne').hidden = !!extras.length; $('#verSel').hidden = !extras.length;
+  $('#verSel').innerHTML = [{ id: 'KJV', name: 'King James Version' }, ...extras].map(t => `<option value="${t.id}" title="${esc(t.name)}">${t.id}</option>`).join('');
+  return extras;
+}
+const linksOf = t => t.links.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${esc(name)}</a>`).join(' \u00b7 ');
+function countView(token) {                            // API.Bible asks every site to report each chapter view with its own small script
+  if (!token) return;
+  window.fumsData = window.fumsData || []; window.fums = window.fums || function () { window.fumsData.push(arguments); };
+  if (!$('#fumsJs')) { const js = document.createElement('script'); js.id = 'fumsJs'; js.async = true; js.src = 'https://pkg.api.bible/fumsV3.min.js'; document.head.append(js); }
+  window.fums('trackView', token);
+}
+async function loadChapter(book, ch, part = 1) {
+  const my = ++loadId, late = () => my !== loadId;     // late: another chapter was opened while this one loaded
   if (!books.length) await loadBooks();
-  if (!current || current.book.toLowerCase() !== book.toLowerCase() || current.chapter !== ch) {
+  const others = extras || await loadTranslations();
+  const t = contFlag ? null : others.find(x => x.id === ls('translation', 'KJV'));     // listening is always the KJV
+  if (late()) return;
+  if (!current || current.book.toLowerCase() !== book.toLowerCase() || current.chapter !== ch || shown !== (t ? t.id : 'KJV') + part) {
     const res = await fetch(`/api/chapter/${encodeURIComponent(book)}/${ch}`);
+    if (late()) return;
     if (!res.ok) { $('#reader').innerHTML = '<div class="empty">Chapter not found.</div>'; return; }
-    current = await res.json();
-    $('#bookSel').value = current.book; fillChapters(current.book, current.chapter);
-    $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}</h2>` + PBK.link(current.book, current.chapter) +
-      current.verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
+    const kjv = await res.json();
+    let other = null, sorry = '';
+    if (t) {
+      const at = location.hash.match(/^#verse-(\d+)$/), url = n => `/api/translation/${t.id}/${encodeURIComponent(kjv.book)}/${ch}?part=${n}`;
+      try {
+        other = await api(url(part));
+        while (at && other.part < other.parts && +at[1] > other.verses.at(-1).verse) other = await api(url(other.part + 1));   // a link to a verse further on
+      } catch (e) { other = null; sorry = `${e.message || 'That translation could not be loaded.'} Here is the King James Version instead.`; }
+      if (late()) return;
+    }
+    current = kjv; shown = (other ? t.id : 'KJV') + (other ? other.part : 1);
+    const label = other ? t.id : 'KJV', n = (other ? other.part : 1), more = other && other.parts > 1;
+    $('#bookSel').value = current.book; fillChapters(current.book, current.chapter); $('#verSel').value = label;
+    $('#reader').classList.toggle('few', !!other && t.id === 'NIV'); $('#rl').hidden = !!other;
+    $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}${other ? ` <small>${label}</small>` : ''}</h2>` + (sorry ? `<div class="hint">${esc(sorry)}</div>` : '') + PBK.link(current.book, current.chapter) +
+      (other && other.intro ? `<div class="intro">${esc(other.intro)}</div>` : '') +
+      (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    $('#rend').innerHTML = (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') + `<div class="meta">King James Version. Tap a verse to highlight it. Highlights stay in ${kept()}.</div>`;
+    const tap = `Tap a verse to highlight it. Highlights stay in ${kept()}.`;
+    $('#rend').innerHTML = (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
+      (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') +
+      (other ? `<div class="meta">${tap}</div><div class="meta">${esc(t.notice)} ${linksOf(t)} \u00b7 <a class="nav" href="/?tab=copyright">About this translation</a></div>` : `<div class="meta">King James Version. ${tap}</div>`);
+    if (other) countView(other.token);
     lset('lastRead', `${current.book} ${current.chapter}`); drawStart();
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
   highlightFromHash();
   if (contFlag) { contFlag = false; readChapter(); }
+}
+$('#rend').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) { history.replaceState({}, '', readUrl(current.book, current.chapter)); loadChapter(current.book, current.chapter, +b.dataset.part); } });
+$('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
+async function showCopyright() {
+  const list = extras || await loadTranslations();
+  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p>' +
+    list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
+    (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
 function highlightFromHash() {
   document.querySelectorAll('.reader p.hl').forEach(p => p.classList.remove('hl'));
@@ -1005,7 +1059,7 @@ $('#reader').addEventListener('click', e => {
     const p = document.querySelector('.reader p.picked'); if (!p || !current) return;
     const v = +p.dataset.v, ref = hlRef(current.book, current.chapter, v), all = H.get(), color = sw.dataset.color;
     COLORS.forEach(c => p.classList.remove('hc-' + c));
-    if (color) { all[ref] = { color, text: current.verses.find(x => x.verse === v).text, link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
+    if (color) { all[ref] = { color, text: current.verses.find(x => x.verse === v)?.text || '', link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
     else delete all[ref];
     H.set(all); closeHlBar(); return;
   }
