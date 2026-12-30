@@ -1135,6 +1135,42 @@ def test_every_animated_story_can_be_counted():
     assert len(usage.CARDS) == len(client.get("/api/stories").json()["stories"])
 
 
+# ---- reviews and ideas ----
+def test_reviews_reach_only_the_owner(board):
+    send = lambda **b: client.post("/api/feedback", json=b)
+    assert send(stars=5, review=" Love it ", name="Ruth").json()["care"] is False
+    assert send(idea="A reading plan\x00").status_code == 200
+    assert send(stars=2).status_code == 200
+    assert client.get("/api/feedback").status_code == 401 and client.delete("/api/feedback/1").status_code == 401
+    r = client.get("/api/feedback", headers=ADMIN).json()
+    assert (r["total"], r["rated"], r["average"], r["more"]) == (3, 2, 3.5, False)
+    assert [(i["stars"], i["review"], i["idea"], i["name"]) for i in r["items"]] == [(2, "", "", ""), (0, "", "A reading plan", ""), (5, "Love it", "", "Ruth")]
+    assert client.delete("/api/feedback/1", headers=ADMIN).status_code == 200
+    assert client.get("/api/feedback", headers=ADMIN).json()["total"] == 2
+
+
+def test_empty_or_odd_reviews_are_refused(board):
+    for bad in ({}, {"review": "  \n "}, {"stars": 6}, {"stars": -1}, {"idea": "x" * 1201}):
+        main._hits.clear()
+        assert client.post("/api/feedback", json=bad).status_code == 422
+    main._hits.clear()
+    assert [client.post("/api/feedback", json={"stars": 4}).status_code for _ in range(6)] == [200] * 5 + [429]
+
+
+def test_a_heavy_review_points_to_help(board):
+    r = client.post("/api/feedback", json={"review": "Some nights I want to die"}).json()
+    assert r["care"] and "988" in r["message"]
+
+
+def test_older_reviews_come_a_page_at_a_time(board):
+    from app import feedback
+    for i in range(23):
+        feedback.submit(0, f"Review {i}", "", "")
+    first = client.get("/api/feedback", headers=ADMIN).json()
+    rest = client.get("/api/feedback", params={"before": first["items"][-1]["id"]}, headers=ADMIN).json()
+    assert first["more"] and not rest["more"] and [i["review"] for i in rest["items"]] == ["Review 2", "Review 1", "Review 0"]
+
+
 # ---- a place in the Bible typed into the search box ----
 @pytest.mark.parametrize("typed,reference,link", [
     ("John 3:16", "John 3:16", "/read/John/3#verse-16"),

@@ -1,4 +1,4 @@
-"""Push notifications: a daily verse, a nudge to keep reading, and news from the community.
+"""Push notifications: a daily verse, a nudge to keep reading, news from the community, and a weekly ask for a review.
 
   SIGNING UP    the browser makes an address (endpoint) and two keys for this site; we keep those with the hours the
                 person picked. It belongs to the device, not to an account, so it works signed out too.
@@ -26,8 +26,9 @@ from pywebpush import WebPusher
 from . import db, home, usage
 from .llm import log
 
-KINDS = ("verse", "reading", "community")
+KINDS = ("verse", "reading", "community", "feedback")
 OFF = -1                    # stored in place of an hour
+FEEDBACK_DAY, FEEDBACK_HOUR = 5, 17     # Saturday (Monday is 0) at 5 PM on each person's own clock; they can only turn it off
 LATE = 3                    # hours after the chosen one in which a missed notice is still worth sending
 KEEP = 6 * 3600             # seconds a push service may hold a notice for a phone that is switched off
 
@@ -61,6 +62,10 @@ db.register(
         private TEXT    NOT NULL
     )""",
 )
+# added later: devices that already had something on get it too, and those with everything off are left alone
+db.add_column("push_devices", "feedback", f"INTEGER NOT NULL DEFAULT {FEEDBACK_HOUR}",
+              then=f"UPDATE push_devices SET feedback = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF}")
+db.add_column("push_devices", "feedback_day", "TEXT NOT NULL DEFAULT ''")
 
 
 # ---------- our key ----------
@@ -140,22 +145,27 @@ def _posts(con) -> int:
     return con.run("SELECT COUNT(*) FROM posts WHERE status = 'approved'")[0][0]
 
 
-def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int]) -> None:
-    """Called when someone turns notices on or changes them, and whenever a device that has them opens the app."""
+def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | None]) -> None:
+    """Called when someone turns notices on or changes them, and whenever a device that has them opens the app.
+    An hour of None (from a page opened before that notice existed) leaves that notice as it was."""
     local = _now().astimezone(zone(tz))
     today = local.date().isoformat()
     with db.transaction() as con:
-        rows = con.run("SELECT verse, reading, community, verse_day, reading_day, community_day, posts_told "
+        rows = con.run(f"SELECT {', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)}, posts_told "
                        "FROM push_devices WHERE endpoint = ?", (endpoint,))
-        old = rows[0] if rows else (OFF, OFF, OFF, "", "", "", 0)
+        n = len(KINDS)
+        row = rows[0] if rows else (OFF,) * n + ("",) * n + (0,)
+        old, sent, told = dict(zip(KINDS, row)), dict(zip(KINDS, row[n:])), row[-1]
+        hours = {k: old[k] if hours[k] is None else hours[k] for k in KINDS}
         # an hour picked after it has already passed starts tomorrow, not a moment from now
-        days = [today if hours[k] != old[i] and local.hour >= hours[k] else old[i + 3] for i, k in enumerate(KINDS)]
-        told = _posts(con) if old[2] == OFF else old[6]
-        con.run("INSERT INTO push_devices (endpoint, p256dh, auth, tz, verse, reading, community, verse_day, reading_day, "
-                "community_day, seen_day, posts_told, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        days = [today if hours[k] != old[k] and local.hour >= hours[k] else sent[k] for k in KINDS]
+        told = _posts(con) if old["community"] == OFF else told
+        con.run("INSERT INTO push_devices (endpoint, p256dh, auth, tz, verse, reading, community, feedback, verse_day, reading_day, "
+                "community_day, feedback_day, seen_day, posts_told, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, tz = excluded.tz, "
-                "verse = excluded.verse, reading = excluded.reading, community = excluded.community, "
+                "verse = excluded.verse, reading = excluded.reading, community = excluded.community, feedback = excluded.feedback, "
                 "verse_day = excluded.verse_day, reading_day = excluded.reading_day, community_day = excluded.community_day, "
+                "feedback_day = excluded.feedback_day, "
                 "seen_day = excluded.seen_day, posts_told = excluded.posts_told",
                 (endpoint, p256dh, auth, tz, *(hours[k] for k in KINDS), *days, today, told, int(time.time())))
 
@@ -178,6 +188,10 @@ def _reading_notice(day: int) -> dict:
 def _community_notice(new: int) -> dict:
     return {"title": "New in the community", "tag": "community", "url": "/?tab=community&kind=prayer",
             "body": f"{'Someone has' if new == 1 else f'{new} people have'} shared since we last told you. Come and read, and pray with them."}
+
+
+FEEDBACK_NOTICE = {"title": "How is Scripture working for you?", "tag": "feedback", "url": "/?tab=feedback",
+                   "body": "Leave a quick review, and tell us what you'd like to see added."}
 
 
 def deliver(key: Vapid02, site: str, device: tuple[str, str, str], notice: dict) -> str:
@@ -211,10 +225,10 @@ def send_test(bible, endpoint: str, site: str) -> str:
 def _due(con, verse: dict) -> list[tuple]:
     """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before, their day)."""
     out, now, posts = [], _now(), _posts(con)
-    rows = con.run("SELECT endpoint, p256dh, auth, tz, verse, reading, community, verse_day, reading_day, community_day, "
-                   "seen_day, posts_told FROM push_devices")
+    rows = con.run("SELECT endpoint, p256dh, auth, tz, seen_day, posts_told, "
+                   f"{', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)} FROM push_devices")
     for row in rows:
-        device, tz, hours, days, seen, told = row[:3], zone(row[3]), row[4:7], row[7:10], row[10], row[11]
+        device, tz, seen, told, hours, days = row[:3], zone(row[3]), row[4], row[5], row[6:6 + len(KINDS)], row[6 + len(KINDS):]
         if not tz:
             continue
         local = now.astimezone(tz)
@@ -225,12 +239,14 @@ def _due(con, verse: dict) -> list[tuple]:
         for kind, hour, day in zip(KINDS, hours, days):
             if hour == OFF or day == today or not hour <= local.hour <= hour + LATE:
                 continue
-            if (kind == "reading" and seen == today) or (kind == "community" and posts == told):
+            if (kind == "reading" and seen == today) or (kind == "community" and posts == told) \
+                    or (kind == "feedback" and local.weekday() != FEEDBACK_DAY):
                 continue
             new_told = posts if kind == "community" else told
             if con.run(f"UPDATE push_devices SET {kind}_day = ?, posts_told = ? WHERE endpoint = ? AND {kind}_day = ? "
                        "RETURNING endpoint", (today, new_told, device[0], day)):
-                notice = verse if kind == "verse" else _reading_notice(local.toordinal()) if kind == "reading" else _community_notice(posts - told)
+                notice = verse if kind == "verse" else _reading_notice(local.toordinal()) if kind == "reading" \
+                    else FEEDBACK_NOTICE if kind == "feedback" else _community_notice(posts - told)
                 out.append((device, kind, notice, told, today))
     return out
 

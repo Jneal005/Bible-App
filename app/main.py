@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, home, llm, personal, push, related, search, stories, translations, trivia, usage
+from . import accounts, chat, community, feedback, home, llm, personal, push, related, search, stories, translations, trivia, usage
 
 ROOT = Path(__file__).parent.parent
 
@@ -305,6 +305,35 @@ def api_admin_delete(post_id: int):
     return {"ok": True}
 
 
+# ---- reviews and ideas: anyone can send one, only the owner can read them ----
+class FeedbackRequest(BaseModel):
+    stars: int = Field(default=0, ge=0, le=5)
+    review: str = Field(default="", max_length=feedback.TEXT_MAX)
+    idea: str = Field(default="", max_length=feedback.TEXT_MAX)
+    name: str = Field(default="", max_length=feedback.NAME_MAX)
+
+
+@app.post("/api/feedback")
+def api_feedback(req: FeedbackRequest, request: Request):
+    rate_limit(request, limit=5, window=600, bucket="feedback", message="You've sent a few just now. Please try again in a few minutes.")
+    done = feedback.submit(req.stars, req.review, req.idea, req.name)
+    if not done:
+        raise HTTPException(422, "Choose some stars or write something first.")
+    return done
+
+
+@app.get("/api/feedback", dependencies=[Depends(admin)])
+def api_feedback_list(before: int = Query(0, ge=0)):
+    return JSONResponse(feedback.report(before), headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/api/feedback/{item}", dependencies=[Depends(admin)])
+def api_feedback_delete(item: int):
+    if not feedback.delete(item):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+
 # ---- accounts: sign in, and keep the journal and highlights on every device ----
 COOKIE, GOOGLE_COOKIE = "session", "google_ticket"
 
@@ -456,6 +485,7 @@ class PushSettings(PushDevice):
     verse: Hour
     reading: Hour
     community: Hour
+    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # missing from pages opened before it existed
 
 
 def push_limit(request: Request):

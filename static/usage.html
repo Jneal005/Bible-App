@@ -24,6 +24,7 @@
   .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:6px; } .picked { min-height:24px; margin-top:8px; font-size:15px; }
   table { width:100%; border-collapse:collapse; margin-top:12px; } th { text-align:right; font-size:13px; font-weight:600; color:var(--muted); padding:6px 0; } th:first-child, td:first-child { text-align:left; } td { text-align:right; padding:9px 0; border-top:1px solid var(--soft2); font-variant-numeric:tabular-nums; white-space:nowrap; } td:first-child { width:60%; padding-right:18px; white-space:normal; }
   td + td, th + th { padding-left:14px; } .track { display:block; height:8px; margin-top:5px; } .track i { display:block; height:100%; background:var(--bar); border-radius:0 4px 4px 0; }
+  .said { padding:14px 0; border-top:1px solid var(--soft2); margin-top:14px; } .said p { margin:6px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; } .said .who { display:flex; gap:10px; align-items:center; justify-content:space-between; } .said .who button { font-size:14px; padding:0 14px; }
   .warn { color:light-dark(#c9252d,#ff7a80); } label { display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer; } label input { width:20px; height:20px; flex:none; } summary { cursor:pointer; min-height:44px; padding-top:12px; font-weight:600; }
 </style>
 </head>
@@ -39,6 +40,7 @@
   <section class="card"><h2>Time spent each day</h2><p class="meta">Everyone added together. Tap a bar for that day.</p>
     <div class="plot" id="plot"></div><div class="ends" id="ends"></div><div class="picked" role="status"></div>
     <details><summary>Show every day as a list</summary><table id="daily"></table></details></section>
+  <section class="card"><h2>Reviews and ideas</h2><p class="meta" id="rated"></p><div id="reviews"></div><button type="button" id="older" hidden style="margin-top:14px">Show older ones</button></section>
   <section class="card"><h2>What's used most</h2><p class="meta">Pages, by time spent on them</p><table id="pages"></table></section>
   <section class="card"><h2>Notifications</h2><p class="meta" id="noticed"></p><table id="notices"></table></section>
   <section class="card"><h2>Animated stories</h2><p class="meta" id="anyone"></p>
@@ -74,7 +76,19 @@ async function load() {
   kept(sessionStorage, 'adminKey', key);
   $('#keyForm').hidden = true; $('#msg').textContent = ''; $('#main').hidden = false;
   $('#intro').textContent = r.since ? `Counting since ${date(r.since)}. Only daily totals are kept, not who anyone is.` : 'Nothing has been counted yet. Numbers appear after people visit.';
-  draw(r);
+  draw(r); reviews();
+}
+let last = 0;                                               // the oldest review on the page
+async function reviews(more) {
+  let r;
+  try { const res = await fetch('/api/feedback' + (more ? '?before=' + last : ''), { headers: { 'X-Admin-Key': key } }); if (!res.ok) throw 0; r = await res.json(); }
+  catch (e) { $('#rated').textContent = 'The reviews could not be loaded. Please reload the page to try again.'; return; }
+  $('#rated').textContent = r.total ? `${count(r.total, 'message', 'messages')} so far.${r.rated ? ` ${r.average} out of 5 stars, from ${count(r.rated, 'rating', 'ratings')}.` : ''}` : 'Nobody has sent one yet.';
+  const html = r.items.map(x => `<div class="said" data-id="${x.id}"><div class="who"><span><b>${esc(x.name || 'No name given')}</b> <span class="meta">${new Date(x.created_at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${x.stars ? ` \u00b7 ${x.stars} of 5 stars` : ''}</span></span><button type="button" data-drop>Delete</button></div>
+    ${x.review ? `<p><b>Review:</b> ${esc(x.review)}</p>` : ''}${x.idea ? `<p><b>Would like added:</b> ${esc(x.idea)}</p>` : ''}</div>`).join('');
+  if (more) $('#reviews').insertAdjacentHTML('beforeend', html); else $('#reviews').innerHTML = html;
+  if (r.items.length) last = r.items.at(-1).id;
+  $('#older').hidden = !r.more;
 }
 function bars(plot, values, label, line, first) {
   const most = Math.max(...values), out = plot.parentElement.querySelector('.picked');
@@ -114,6 +128,14 @@ function draw(r) {
   $('#actions').innerHTML = table(r.actions, 'times', '<tr><th>Action</th><th>Used</th></tr>', a => `<td>${a.times.toLocaleString()}</td>`);
 }
 $('#keyForm').onsubmit = e => { e.preventDefault(); key = $('#key').value.trim(); $('#key').value = ''; load(); };
+$('#older').onclick = () => reviews(true);
+$('#reviews').onclick = async e => {                        // the first tap asks, the second deletes
+  const b = e.target.closest('[data-drop]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Delete for good?'; return; }
+  b.disabled = true;
+  const res = await fetch('/api/feedback/' + b.closest('.said').dataset.id, { method: 'DELETE', headers: { 'X-Admin-Key': key } }).catch(() => null);
+  if (res?.ok || res?.status === 404) reviews(); else { b.disabled = false; b.textContent = 'Try again'; }
+};
 $('#range').onclick = e => { const b = e.target.closest('[data-days]'); if (b) { days = +b.dataset.days; load(); } };
 $('#off').checked = kept(localStorage, 'usageOff') === '1'; $('#off').onchange = () => kept(localStorage, 'usageOff', $('#off').checked ? '1' : '');
 load();

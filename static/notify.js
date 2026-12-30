@@ -3,15 +3,21 @@
 const NT = (() => {
   const ROWS = [['verse', 'Verse of the day', 'Start your day with Scripture', 8],
                 ['community', 'Community', 'When there are new prayer requests or testimonies', 12],
-                ['reading', 'Reading reminder', 'Only on days you haven\u2019t opened the app', 19]];
+                ['reading', 'Reading reminder', 'Only on days you haven\u2019t opened the app', 19],
+                ['feedback', 'Reviews and ideas', 'Tell us how the app is doing and what to add', 17]];      // Saturdays only: the day and hour are set in app/push.py
   const DEFAULTS = Object.fromEntries(ROWS.map(r => [r[0], r[3]])), OFF = -1;
   const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let key = null, msg = '', busy = false, seenDay = '';
 
-  const prefs = () => jget('pushPrefs', 'null');
+  function prefs() {
+    const p = jget('pushPrefs', 'null');
+    if (p && p.feedback === undefined) p.feedback = Object.values(p).some(h => h !== OFF) ? DEFAULTS.feedback : OFF;      // saved before this one existed: the server chose the same way
+    return p;
+  }
   const today = () => new Date().toDateString();
   const clock = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const when = (id, h) => id === 'feedback' ? `${new Date(2000, 0, 1).toLocaleDateString([], { weekday: 'long' })}s, ${clock(h)}` : clock(h);      // 1 January 2000 was a Saturday
   const invite = () => document.querySelectorAll('[data-nt-invite]').forEach(e => e.hidden = !!prefs() || !(able || apple));
 
   /* ---------- talking to the browser and the server ---------- */
@@ -67,11 +73,11 @@ const NT = (() => {
     }
     box.innerHTML = `<form class="card">${ROWS.map(([id, title, about, usual]) => { const h = hours[id], ticked = h !== OFF, at = ticked ? h : usual;
       return `<div class="ntRow"><label><input type="checkbox" data-nt="${id}"${ticked ? ' checked' : ''}${off}><span><b>${title}</b><small>${about}</small></span></label>
-        <select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select></div>`; }).join('')}
+        ${id === 'feedback' ? `<span class="ntAt">${when(id, usual)}</span>` : `<select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select>`}</div>`; }).join('')}
       <div class="row" style="margin-top:18px">${on ? `<button type="button" data-do="test"${off}>Send me one now</button><button type="button" data-do="off"${off}>Turn off</button>` : `<button type="button" class="primary" data-do="on"${off}>Turn on notifications</button>`}</div>${note}
       <p class="meta" style="margin:14px 0 0">Times follow this device\u2019s clock and can be a few minutes late. Each device has its own settings.</p></form>`;
   }
-  const picked = () => Object.fromEntries(ROWS.map(([id]) => [id, $(`[data-nt=${id}]`).checked ? +$(`[data-at=${id}]`).value : OFF]));
+  const picked = () => Object.fromEntries(ROWS.map(([id]) => [id, $(`[data-nt=${id}]`).checked ? +($(`[data-at=${id}]`)?.value ?? DEFAULTS[id]) : OFF]));
   async function run(work) {
     if (busy) return; busy = true; msg = '';
     document.querySelectorAll('#ntBox button, #ntBox input, #ntBox select').forEach(e => e.disabled = true);
@@ -102,7 +108,7 @@ const NT = (() => {
     const box = document.createElement('dialog'); box.id = 'ntAsk'; box.setAttribute('aria-labelledby', 'ntAskT');
     const fill = (title, body, buttons) => { box.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><h2 id="ntAskT">${title}</h2>${body}<div class="row">${buttons}</div>`; };
     const choose = label => `<button type="button" data-ask="choose">${label}</button>`, done = '<button type="button" class="primary" data-ask="close">Done</button>';
-    fill('Stay in the Word every day', `<p>Allow notifications and Scripture will send you:</p><ul>${ROWS.map(([, title, about, h]) => `<li><b>${title}</b>, ${clock(h)}<small>${about}</small></li>`).join('')}</ul><p class="meta">You can change these or turn them off any time.</p>`,
+    fill('Stay in the Word every day', `<p>Allow notifications and Scripture will send you:</p><ul>${ROWS.map(([id, title, about, h]) => `<li><b>${title}</b>, ${when(id, h)}<small>${about}</small></li>`).join('')}</ul><p class="meta">You can change these or turn them off any time.</p>`,
       `<button type="button" class="primary" data-ask="allow">Allow notifications</button><button type="button" data-ask="close">Not now</button>`);
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-ask]'), act = b?.dataset.ask;
