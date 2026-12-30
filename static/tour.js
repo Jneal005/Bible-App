@@ -132,7 +132,7 @@ const TOUR = (() => {
     start() {
       const p = new URLSearchParams(location.search);
       if (p.has('tour')) { history.replaceState({}, '', '/'); open(); }
-      else $('#trInvite').hidden = !!(ls('tourSeen', '') || sget('tourLater'));
+      else $('#trInvite').hidden = !!(ls('tourSeen', '') || sget('tourLater') || NT.due());      // one invitation at a time
     },
   };
 })();
