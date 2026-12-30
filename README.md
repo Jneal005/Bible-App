@@ -19,7 +19,8 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Stories**: 25 well-known Bible stories as animated postcards, each opening the reader where the story begins.
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
 - **Home Screen**: added to a phone's Home Screen, the site opens full screen like an app. Phone visitors are invited to do that at the top of Home, with steps for their phone; it is also under More. Home shows one invitation at a time, so this one waits for the notifications pop-up and the tour offer.
-- **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks. A pop-up offers them once, soon after someone enters; they are also under More.
+- **Reviews and ideas**: under More, people can rate the app, write a review and say what they would like added. Only the owner can read them, on `/usage`. A notification asks for one every Saturday at 5 PM, on each person's own clock.
+- **Notifications**: a daily verse, community news and a reading reminder, each at an hour the person picks, and the Saturday ask for a review, which can be turned off. A pop-up offers them once, soon after someone enters; they are also under More.
 - **App updates**: the account page has a button that brings in the newest version, so an app opened from the Home Screen never has to be closed or added again (`static/update.js`). A changed app name or icon is the exception: phones keep those from when it was added.
 - **Light and dark mode**: the site follows the device until someone taps the sun or moon in the top bar. The choice stays in that browser (`static/theme.js`).
 - **Welcome survey**: someone's first visit opens two short questions: which books of the Bible they have read, and what their goals are. It can be skipped, and answers can be changed under More. They are kept in that browser (`survey` in local storage), and `/usage` shows how many people chose each one. A goal someone types is counted but its words are never sent. On that visit the notifications pop-up waits (`static/survey.js`).
@@ -44,6 +45,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
+| Reviews and ideas | `app/feedback.py`, `static/feedback.js` | Private messages to the owner, never sent to an AI |
 | Reading voices | `static/voices.js`, `static/voices/`, `voices/` | A small speech model runs in the browser, in a worker |
 | Time and usage | `app/usage.py`, `static/usage.js`, `static/usage.html` | Browsers send seconds per page; the server keeps one row per day and item. A new page needs its name in `PAGES`, a new picture book in `BOOKS` |
 | Tour | `static/tour.js` | A list of stops, each pointing at a real part of a page |

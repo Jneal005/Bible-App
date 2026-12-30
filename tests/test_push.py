@@ -28,9 +28,9 @@ class Phone:
         self.key, self.auth, self.endpoint = ec.generate_private_key(ec.SECP256R1()), b"0123456789abcdef", f"https://{host}/send/{name}"
         self.p256dh = b64(self.key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
 
-    def save(self, tz="America/New_York", verse=OFF, reading=OFF, community=OFF, **over):
+    def save(self, tz="America/New_York", verse=OFF, reading=OFF, community=OFF, feedback=OFF, **over):
         return client.post("/api/push/save", json={"endpoint": self.endpoint, "p256dh": self.p256dh, "auth": b64(self.auth), "tz": tz,
-                                                   "verse": verse, "reading": reading, "community": community, **over})
+                                                   "verse": verse, "reading": reading, "community": community, "feedback": feedback, **over})
 
 
 class Service:
@@ -216,7 +216,7 @@ def test_only_real_push_services_are_called(service, url):
 
 
 @pytest.mark.parametrize("over", [{"p256dh": "AAAA"}, {"p256dh": "é"}, {"auth": "AAAA"}, {"tz": "Mars/Base"}, {"tz": "../../etc/passwd"}, {"tz": ""},
-                                  {"verse": 24}, {"verse": -2}])
+                                  {"verse": 24}, {"verse": -2}, {"feedback": 9}])
 def test_bad_sign_ups_are_turned_away(service, over):
     assert service.phone().save(**{"verse": 8, **over}).status_code == 422
 
@@ -242,3 +242,43 @@ def test_sent_notifications_are_counted_on_the_persons_own_day(service, at):
     service.status = 500
     at(3, 12)
     assert db.run("SELECT SUM(times) FROM usage_daily")[0][0] == 2                     # one that failed was not sent
+
+
+def test_the_ask_for_a_review_comes_on_saturday_at_five(service, at):
+    at(1, 2, call=False)
+    service.phone("a").save("America/New_York", feedback=17)                           # 21:00 UTC
+    service.phone("b").save("Asia/Tokyo", feedback=17)                                 # 08:00 UTC
+    service.phone("c").save("America/New_York", verse=8)
+    at(3, 21); assert service.tags() == []                                             # a Friday
+    at(4, 8); assert service.tags() == [("b", "feedback")]                             # Saturday 4 July 2026
+    at(4, 12); service.tags()                                                          # c's verse
+    at(4, 20); assert service.tags() == []
+    at(4, 21); at(4, 22)
+    (who, notice), = service.got
+    assert who == "a" and notice["url"] == "/?tab=feedback" and client.get(notice["url"]).status_code == 200
+    service.got.clear()
+    at(5, 21); assert service.tags() == []
+    at(11, 21); assert service.tags() == [("a", "feedback")]                           # and again a week later (b's hour is long past)
+
+
+def test_a_page_from_before_the_review_notice_leaves_it_alone(service, at):
+    at(1, 2, call=False)
+    p = service.phone()
+    p.save(verse=8, feedback=17)
+    p.save(verse=8, feedback=None)
+    assert db.run("SELECT feedback FROM push_devices") == [(17,)]
+    service.phone("b").save(verse=8, feedback=None)
+    assert db.run("SELECT feedback FROM push_devices ORDER BY feedback") == [(OFF,), (17,)]
+
+
+def test_devices_signed_up_before_the_review_notice_get_it_unless_all_is_off(board, tmp_path, monkeypatch):  # noqa: F811
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    old = sqlite3.connect(path)
+    old.execute(next(s for s in db._schema if "push_devices" in s))                    # the table as it was
+    for name, verse in (("on", 8), ("off", OFF)):
+        old.execute("INSERT INTO push_devices (endpoint, p256dh, auth, tz, verse, reading, community, seen_day, posts_told, created_at) "
+                    "VALUES (?, '', '', 'UTC', ?, -1, -1, '', 0, 0)", (name, verse))
+    old.commit(); old.close()
+    monkeypatch.setenv("COMMUNITY_DB", path)
+    assert db.run("SELECT endpoint, feedback, feedback_day FROM push_devices ORDER BY endpoint") == [("off", OFF, ""), ("on", 17, "")]

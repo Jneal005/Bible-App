@@ -9,12 +9,18 @@ from contextlib import contextmanager
 from pathlib import Path
 
 _schema: list[str] = []
+_columns: list[tuple[str, str, str, str]] = []
 _ready: set[tuple[str, str, int]] = set()
 
 
 def register(*statements: str) -> None:
     """Each module lists the tables it needs. {id} becomes an auto-numbered primary key."""
     _schema.extend(statements)
+
+
+def add_column(table: str, column: str, definition: str, then: str = "") -> None:
+    """A column that came after its table went live. `then` runs once, just after it is added."""
+    _columns.append((table, column, definition, then))
 
 
 def target() -> tuple[str, str]:
@@ -48,10 +54,15 @@ def connect():
         raw = sqlite3.connect(where, isolation_level=None)
     con = Con(kind, raw)
     try:
-        key = (kind, where, len(_schema))
+        key = (kind, where, len(_schema) + len(_columns))
         if key not in _ready:
             for statement in _schema:
                 con.run(statement.replace("{id}", "BIGSERIAL PRIMARY KEY" if kind == "pg" else "INTEGER PRIMARY KEY AUTOINCREMENT"))
+            for table, column, definition, then in _columns:
+                if column not in [c[0] for c in raw.execute(f"SELECT * FROM {table} LIMIT 0").description]:
+                    con.run(f"ALTER TABLE {table} ADD COLUMN {'IF NOT EXISTS ' if kind == 'pg' else ''}{column} {definition}")
+                    if then:
+                        con.run(then)
             _ready.add(key)
         yield con
     finally:

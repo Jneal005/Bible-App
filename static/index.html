@@ -199,6 +199,13 @@
   @media (max-height:640px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
   #ntAsk > .ic { width:32px; height:32px; color:var(--accent); } #ntAsk h2 { margin:10px 0 6px; font-size:24px; line-height:1.2; } #ntAsk p { margin:0 0 12px; } #ntAsk ul { list-style:none; margin:0 0 14px; padding:0; } #ntAsk li { padding:9px 0; border-bottom:1px solid var(--line); } #ntAsk small { display:block; color:var(--muted); font-size:14px; }
 
+  .ntAt { flex:0 0 auto; max-width:46%; text-align:right; color:var(--muted); font-size:15px; }
+
+  /* reviews and ideas */
+  #fbForm { max-width:620px; margin-top:24px; } #fbForm fieldset { border:0; margin:0 0 20px; padding:0; } #fbForm legend { padding:0; } #fbForm label.qt { display:block; } #fbForm textarea { margin:8px 0 20px; }
+  #fbStars { display:flex; gap:2px; margin:6px 0 0 -8px; } #fbStars label { position:relative; width:48px; height:48px; display:grid; place-items:center; border-radius:12px; cursor:pointer; } #fbStars input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  #fbStars svg { width:34px; height:34px; fill:none; stroke:var(--muted); stroke-width:1.6; stroke-linejoin:round; } #fbStars .lit svg { fill:#f0a81c; stroke:#f0a81c; } #fbStars label:has(:focus-visible) { outline:3px solid #3b82f6; } #fbWord { min-height:21px; margin:2px 0 0; }
+
   /* choosing a reading voice */
   #vcOpen { max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #vcBox { width:min(460px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:20px 22px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); box-shadow:0 18px 50px rgba(0,0,0,.35); } #vcBox::backdrop { background:rgba(10,10,14,.6); }
@@ -283,6 +290,7 @@
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V10.5a6 6 0 0 1 12 0V16l1.5 2h-15zM10 21h4"/></symbol>
   <symbol id="i-tour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 6.5L12 2.5l4 4M8.5 10H6v11h12V10h-2.5"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/></symbol>
   <symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#c9252d"/><path d="M18 11.5C15.5 9.6 12 9 7.5 9v16c4.5 0 8 .7 10.5 2.5C20.5 25.7 24 25 28.5 25V9C24 9 20.5 9.6 18 11.5z" fill="#fff"/><path d="M18 11.5v16" stroke="#c9252d" stroke-width="1.8"/></symbol>
 </defs></svg>
 <div id="top">
@@ -309,6 +317,7 @@
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
+  <a href="/?tab=feedback" class="nav" data-tab="feedback"><svg class="ic"><use href="#i-star"/></svg><span>Reviews and ideas<small>Rate the app, ask for new features</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
   <a href="/" data-survey><svg class="ic"><use href="#i-pen"/></svg><span>My reading and goals<small>Books you've read, and why you're here</small></span></a>
   <a href="/" data-voices><svg class="ic"><use href="#i-play"/></svg><span>Reading voices<small>Choose who reads to you</small></span></a>
@@ -451,6 +460,21 @@
     <div id="ntBox"></div>
   </section>
 
+  <section id="feedback" hidden>
+    <h2 class="pt">Reviews and ideas</h2>
+    <div class="meta">Tell us how the app is working for you and what you would like added. Only the person who runs Scripture reads this. It is never shown to other visitors.</div>
+    <form id="fbForm" class="qb">
+      <fieldset><legend class="qt">How would you rate the app?</legend><div id="fbStars" class="fbStars"></div><p class="meta" id="fbWord" aria-live="polite"></p></fieldset>
+      <label class="qt" for="fbReview">Your review</label>
+      <textarea id="fbReview" rows="3" maxlength="1200" placeholder="What do you like? What could be better?"></textarea>
+      <label class="qt" for="fbIdea">What would you like added?</label>
+      <textarea id="fbIdea" rows="3" maxlength="1200" placeholder="A feature, a story, anything that would help you"></textarea>
+      <input type="text" id="fbName" maxlength="40" placeholder="Your name (optional)" aria-label="Your name (optional)" autocomplete="off">
+      <div class="row" style="margin-top:16px"><button class="primary" id="fbSend">Send</button></div>
+      <div id="fbMsg" role="status"></div>
+    </form>
+  </section>
+
   <section id="trivia" hidden>
     <h2 class="pt">Bible trivia</h2>
     <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
@@ -476,7 +500,7 @@
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
-  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a href="/?tour=1" data-tour>App tour</a></div></div>
+  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a class="nav" href="/?tab=feedback">Reviews and ideas</a><a href="/?tour=1" data-tour>App tour</a></div></div>
   <p>King James Version. Related passages from OpenBible.info (CC-BY). <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
@@ -499,7 +523,7 @@ window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
   USAGE.open(tab);
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
@@ -514,7 +538,7 @@ function route() {
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
   if (t0 === 'continue') { resume = true; drawStart(); history.replaceState({}, '', $('[data-start]').getAttribute('href')); route(); return; }      // from the reading reminder
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'copyright'].includes(t0) ? t0 : 'home';
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') { home(); drawHome(); HOME.start(); }
   if (tab === 'verse') { home(); drawWeek(); }
@@ -528,6 +552,7 @@ function route() {
   if (tab === 'account') { showAccount(); UPDATE.show(); }
   if (tab === 'copyright') showCopyright();
   if (tab === 'notify') NT.show();
+  if (tab === 'feedback') FB.show();
   if (tab === 'search') { const p = new URLSearchParams(location.search); $('#q').value = p.get('q') || ''; doSearch(+p.get('page') || 1, false); }
 }
 
@@ -1429,6 +1454,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
+<script src="/static/feedback.js"></script>
 <script src="/static/tour.js"></script>
 <script src="/static/homescreen.js"></script>
 <script src="/static/update.js"></script>
