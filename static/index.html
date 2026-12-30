@@ -9,7 +9,7 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
-<link rel="stylesheet" href="/static/tour.css">
+<link rel="stylesheet" href="/static/tour.css"><link rel="stylesheet" href="/static/survey.css">
 <style>
   /* ---------- look: white page, near-black type, rounded grey panels, one red accent; the dark theme is the same idea at night ---------- */
   :root { color-scheme:light dark; --bg:light-dark(#fff,#121212); --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --line:light-dark(#dddbdb,#353333);
@@ -287,6 +287,7 @@
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
+  <a href="/" data-survey><svg class="ic"><use href="#i-pen"/></svg><span>My reading and goals<small>Books you've read, and why you're here</small></span></a>
   <a href="/" data-voices><svg class="ic"><use href="#i-play"/></svg><span>Reading voices<small>Choose who reads to you</small></span></a>
   <a href="/" data-home-how hidden><svg class="ic"><use href="#i-home"/></svg><span>Add to Home Screen<small>Open Scripture like an app</small></span></a>
   <a href="/?tour=1" data-tour><svg class="ic"><use href="#i-tour"/></svg><span>Take the tour<small>See everything the app can do</small></span></a>
@@ -1242,6 +1243,7 @@ $('#rset').addEventListener('click', e => { const b = e.target.closest('[data-si
 $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); readingLook(); };
 readingLook(); drawStart(); labels();
 </script>
+<script src="/static/survey.js"></script>   <!-- first, so it can tell a new visitor before anything is remembered -->
 <script src="/static/voices.js"></script>
 <script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
@@ -1249,7 +1251,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/tour.js"></script>
 <script src="/static/homescreen.js"></script>
 <script>
-route(); startAccount(); NT.start(); TOUR.start(); HOME.start();
+route(); startAccount(); NT.start(); TOUR.start(); HOME.start(); SURVEY.start();
 </script>
 </body>
 </html>

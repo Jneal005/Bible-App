@@ -26,7 +26,7 @@ const TOUR = (() => {
     { part: 'Together', title: 'Community', url: () => '/?tab=community', at: '#cmKinds', text: 'Share what God has done, or ask others to pray for you. On a prayer request, tap \u201cI prayed\u201d to encourage someone. Posts are reviewed before they appear.' },
     { part: 'Together', title: 'Notifications', url: () => '/?tab=notify', at: '#ntBox', wait: '#ntBox > *', text: 'Get the daily verse, a reminder to read, or community news on this device. You choose which ones and when.' },
     { part: 'Together', title: 'Your account', when: () => AC.on, url: () => '/?tab=account', at: '#acBox', wait: '#acBox > *', text: 'Signing in is optional. It keeps your journal, highlights, saved verses and questions on every device you use.' },
-    { title: 'That\u2019s the tour', url: () => '/', at: '[data-more]', text: 'The other pages are under More, and so is this tour if you want to see it again.' },
+    { title: 'That\u2019s the tour', url: () => '/', at: '[data-more]', text: 'The other pages are under More. So are your reading and goals, and this tour if you want to see it again.' },
   ];
   const GAP = 14, EDGE = 12, PATIENCE = 5000, SETTLE = 1500;      // px, px, ms to wait for a page, ms to follow a page still filling in
   let box = null, stop = null, hadRead = true, moved = false, ready = false, since = 0, held = false, frame = 0;
