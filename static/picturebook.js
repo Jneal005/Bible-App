@@ -131,7 +131,6 @@ const PBK = (() => {
 
   return {
     close,
-    draw: sceneHtml,
     scene: (id, i) => sceneHtml(PB_STORIES.find(s => s.id === id).pages[i]),   // one picture on its own, for the front page
     show() {                                                            // the Picture Book tab: the shelf, or an open book
       const q = new URLSearchParams(location.search), story = PB_STORIES.find(s => s.id === q.get('book'));

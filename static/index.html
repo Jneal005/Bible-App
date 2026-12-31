@@ -88,11 +88,16 @@
   .band { padding:clamp(36px,5vw,64px) max(16px,calc((100vw - 1240px)/2)); } .band.soft { background:var(--soft); }
   .band h2 { font-size:clamp(27px,3.6vw,40px); line-height:1.1; margin:0; font-weight:700; } .band .sub { margin:8px 0 0; color:var(--muted); font-size:17px; max-width:56ch; }
   .bh { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:24px; } .bh .btn { flex:none; }
-  .hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(24px,5vw,72px); align-items:center; padding-block:clamp(20px,3vw,40px); }
-  .hero h1 { font-size:clamp(42px,6.4vw,80px); line-height:.98; letter-spacing:-.045em; font-weight:700; margin:0; } .hero p { font-size:clamp(18px,1.8vw,22px); color:var(--muted); margin:16px 0 26px; }
-  .pic { position:relative; overflow:hidden; border-radius:28px; background:var(--soft2); } .hero .pic { aspect-ratio:6/5; max-height:500px; width:100%; }
-  .hero .row { gap:10px; } .hero .btn { padding:15px 24px; font-size:16px; }
-  @media (max-width:760px) { .hero { grid-template-columns:minmax(0,1fr); } .hero .pic { aspect-ratio:16/10; order:-1; border-radius:22px; } .hero .btn { flex:1; text-align:center; white-space:nowrap; padding-inline:14px; } }
+  .hero { text-align:center; padding-block:clamp(28px,5vw,64px) clamp(28px,4vw,48px); }
+  .gw { margin:0 auto; max-width:940px; } .gw svg { display:block; width:100%; overflow:visible; }
+  .gw path { fill:var(--text); transform-box:fill-box; transform-origin:50% 100%; animation:gw-rise 1s cubic-bezier(.2,1.3,.4,1) calc(.25s + var(--i)*.14s) both, gw-shine 8s ease-in-out calc(3.2s + var(--i)*.14s) infinite; }   /* the letters rise once and stay; then a red shine passes along them now and then */
+  @keyframes gw-rise { from { transform:translateY(70px) scale(.5); opacity:0; } 50% { opacity:1; } to { transform:none; opacity:1; } }
+  @keyframes gw-shine { 0%,14%,100% { fill:var(--text); translate:0 0; } 7% { fill:var(--accent); translate:0 -12px; } }
+  @media (prefers-reduced-motion:reduce) { .gw path { animation:none; } }
+  .hero h2 { font-size:clamp(24px,2.8vw,34px); line-height:1.15; margin:clamp(18px,2.6vw,30px) 0 0; } .hero p { font-size:clamp(17px,1.6vw,20px); color:var(--muted); margin:6px 0 24px; }
+  .pic { position:relative; overflow:hidden; border-radius:28px; background:var(--soft2); }
+  .hero .row { gap:10px; justify-content:center; } .hero .btn { padding:15px 24px; font-size:16px; }
+  @media (max-width:560px) { .hero .btn { flex:1; text-align:center; white-space:nowrap; padding-inline:14px; } }
   .still .pb-scene *, .still .pb-cam { animation-play-state:paused !important; }
   #dcard { background:none; padding:0; }
   .vimg { display:block; position:relative; overflow:hidden; border-radius:28px; min-height:clamp(380px,42vw,500px); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:44px clamp(20px,6vw,90px); background:#20232b; isolation:isolate; }
@@ -336,9 +341,9 @@
   <section id="home" hidden>
     <div id="hsTip" role="region" aria-label="Add to Home Screen" hidden></div>
     <div class="band hero">
-      <div><h1>The Holy Bible</h1><p>Read the King James Bible online</p>
-        <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div></div>
-      <div class="pic" id="heroPic"></div>
+      <h1 class="gw" id="gw" aria-label="God’s Word"></h1>
+      <h2>The Holy Bible</h2><p>Read the King James Bible online</p>
+        <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div>
     </div>
     <div class="band" style="padding-top:8px" id="hslot"><div class="card" id="dcard"></div></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
@@ -1431,8 +1436,8 @@ $('#tlinks').innerHTML = ['Love', 'Healing', 'Anger', 'Life', 'Faith', 'Friend',
 const VPICS = [['creation', 8], ['creation', 2], ['nativity', 7], ['creation', 3], ['noah', 3], ['creation', 4], ['creation', 0]];   // the picture behind the verse changes with the day
 function versePic() { const d = Math.floor(Date.now() / 864e5) + off, [id, pg] = VPICS[((d % 7) + 7) % 7]; $('#dpic').innerHTML = PBK.scene(id, pg); }
 async function drawHome() {
-  if (!$('#heroPic').children.length) {
-    $('#heroPic').innerHTML = PBK.draw(GODS_WORD);
+  if (!$('#gw').children.length) {
+    $('#gw').innerHTML = GODS_WORD;
     $('#hBooks').innerHTML = PB_STORIES.slice(0, 3).map(s => `<a class="nav" href="/?tab=picture&book=${s.id}"><div class="pic">${PBK.scene(s.id, s.cover)}</div><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></a>`).join('');
   }
   if ($('#hStories').children.length) return;
