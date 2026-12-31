@@ -2,9 +2,10 @@
    the device already has. The "Choose a voice" window lists both, each with a Hear button; the choice stays in this browser
    as `voice`: 'app:<id>', the name of a device voice, or empty for the device's usual voice.
 
-   Someone who has never chosen gets USUAL. It is a big download, so the first time they listen the device's own voice starts
-   at once and USUAL takes over at the next verse after it is ready. A device that is too slow for it, is saving data, or
-   crashed while starting it, stays with its own voice (`voiceWeak`); choosing an app voice by hand still works there.
+   Someone who has never chosen gets USUAL, from the first word. It is a big download, so their first listen waits for it with
+   a progress line, and a button for anyone who would rather hear the device's voice that time. A device that is too slow or
+   too small for USUAL gets SMALL instead (`voiceSlow`). The device's own voice reads only when it is asked for, or when the
+   app's voices can't run at all.
 
    To add an app voice, add it to LIST. `set` is the model it belongs to and `sid` its number there ('light' has 109 speakers,
    'human' has these ten), `lang` the accent used for pronunciation in 'light', `len` how slowly it speaks and `rest` the
@@ -28,13 +29,19 @@ const NV = (() => {
   ];
   const SETS = [['human', 'More human', 'Your device downloads 85 MB the first time you listen with one of these. Wi-Fi is best.'], ['light', 'Smaller download', 'These need 20 MB, once. A good choice for an older phone.']];
   const able = 'DecompressionStream' in window && 'caches' in window && 'WebAssembly' in window && !!(window.crypto && crypto.subtle);
-  const USUAL = 'app:storyteller', TOO_SLOW = .8;           // seconds of work for each second of speech
+  const USUAL = 'app:storyteller', SMALL = 'app:narrator', TOO_SLOW = 1;      // seconds of work for each second of speech
   const flag = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };      // lset needs account.js, which loads later
   const own = () => ls('voice', null) !== null;             // picked by hand, which always wins
-  if (ls('voiceTry', '')) { flag('voiceTry', ''); if (!own()) flag('voiceWeak', '1'); }      // the last visit ended while it was starting
-  window.addEventListener('pagehide', () => { if (ls('voiceTry', '')) flag('voiceTry', ''); });      // left normally, so it wasn't a crash
-  const net = navigator.connection || {}, weak = () => !!ls('voiceWeak', '') || navigator.deviceMemory <= 2 || (!ls('voiceGot', '') && (net.saveData || net.type === 'cellular' || /2g|3g/.test(net.effectiveType)));
-  const chosen = () => { const c = own() ? ls('voice', '') : weak() ? '' : USUAL; return able && LIST.find(v => 'app:' + v.id === c) || null; };
+  if (!ls('voiceReset', '')) {                              // once, when Storyteller became everyone's voice: forget a device voice kept from before
+    flag('voiceReset', '1'); try { localStorage.removeItem('voiceWeak'); if (!ls('voice', '').startsWith('app:')) localStorage.removeItem('voice'); } catch (e) {}
+  }
+  // `voiceTry` is set while a voice starts. Still there on the next visit, it means the page crashed: use a smaller voice, then none
+  const calm = () => { if (ls('voiceTry', '')) flag('voiceTry', ''); };
+  if (ls('voiceTry', '')) { if (!own()) flag('voiceSlow', ls('voiceTry', '') === 'light' ? 'none' : '1'); calm(); }
+  window.addEventListener('pagehide', calm); document.addEventListener('visibilitychange', () => document.hidden && calm());      // left normally, so not a crash
+  let skipped = false, backup = false;                      // for this visit only: asked for the device's voice, or USUAL failed
+  const usual = () => skipped || ls('voiceSlow', '') === 'none' ? '' : backup || ls('voiceSlow', '') || navigator.deviceMemory <= 2 ? SMALL : USUAL;
+  const chosen = () => { const c = own() ? ls('voice', '') : usual(); return able && LIST.find(v => 'app:' + v.id === c) || null; };
   const au = new Audio(), HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
 
   /* ---------- a line at the bottom while a voice downloads, or when it can't ---------- */
@@ -44,40 +51,31 @@ const NV = (() => {
     if (!text) { if (n) n.hidden = true; return; }
     if (!n) { n = document.createElement('div'); n.id = 'vcNote'; n.setAttribute('role', 'status'); }
     ($('#vcBox[open]') || document.body).append(n);          // an open window would cover it
-    if (!n.firstChild) n.innerHTML = '<span></span><button type="button">Not now</button>';
+    if (!n.firstChild) n.innerHTML = '<span></span><button type="button">Use this device\u2019s voice</button>';
     if (n.firstChild.textContent !== text) n.firstChild.textContent = text;
     n.lastChild.hidden = !skip; n.lastChild.onclick = skip || null; n.hidden = false; if (ms) timer = setTimeout(() => note(''), ms);
   }
 
   /* ---------- the worker ---------- */
   let worker = null, waiting = {}, next = 0;
+  function quit(why) { if (!worker) return; const w = waiting; waiting = {}; worker.terminate(); worker = null; calm(); note(''); for (const k in w) w[k].no(new Error(why)); }
+  const skip = () => { skipped = true; quit('skipped'); draw(); };
   function start() {
     if (worker) return;
     worker = new Worker('/static/voices/worker.js', { type: 'module' });
-    const lost = () => { const w = waiting; waiting = {}; worker.terminate(); worker = null; for (const k in w) w[k].no(new Error('voice stopped')); };
-    worker.onerror = lost;
+    worker.onerror = () => quit('voice stopped');
     worker.onmessage = ({ data }) => {
-      if (data.starting) { if (warming) flag('voiceTry', '1'); return; }
-      if ('got' in data) { if (warming) { if (tts.on) note(data.got < 1 ? `Getting Storyteller, 85 MB once: ${Math.floor(data.got * 100)}%` : 'Storyteller is almost ready\u2026', 0, notNow); } else if (Object.keys(waiting).length) note(data.got < 1 ? `Getting this voice, once\u2026 ${Math.floor(data.got * 100)}%` : 'Almost ready\u2026'); return; }
+      if (data.starting) { if (!own()) flag('voiceTry', chosen()?.set || ''); return; }
+      if ('got' in data) {
+        const v = chosen(); if (!v || !Object.keys(waiting).length) return;
+        note(data.got < 1 ? `Getting ${v.name}, ${v.set === 'human' ? 85 : 20} MB once: ${Math.floor(data.got * 100)}%` : `${v.name} is almost ready\u2026`, 0, !own() && syn && syn.getVoices().length ? skip : null); return;
+      }
+      calm();
       const w = waiting[data.id]; delete waiting[data.id]; if (!w) return;
       data.error ? w.no(new Error(data.error)) : w.yes(data);
     };
   }
-  const make = (v, text, keep) => { const p = new Promise((yes, no) => { start(); waiting[++next] = { yes, no, keep }; worker.postMessage({ id: next, keep, set: v.set, text, sid: v.sid, lang: v.lang, len: v.len, rest: v.rest }); }); p.catch(() => {}); return p; };
-
-  /* ---------- getting the usual voice while the device's own voice reads ---------- */
-  let warming = false, ready = false;
-  function warm() {                                          // true: start with the device's voice for now
-    if (own() || ready || ls('voiceGot', '') || !chosen() || !syn || !syn.getVoices().length) return false;
-    wake(); if (warming) return true;
-    warming = true;
-    make(chosen(), 'The LORD is my shepherd; I shall not want.', true).then(({ pace }) => {
-      if (pace > TOO_SLOW) { flag('voiceWeak', '1'); worker.terminate(); worker = null; } else { ready = true; flag('voiceGot', '1'); }
-    }, e => console.warn('Reading voice:', e)).then(() => { warming = false; flag('voiceTry', ''); note(''); draw(); });
-    return true;
-  }
-  function quit() { if (!warming) return; warming = false; worker.terminate(); worker = null; waiting = {}; flag('voiceTry', ''); note(''); }
-  function notNow() { quit(); lset('voice', ''); draw(); }
+  const make = (v, text) => { const p = new Promise((yes, no) => { start(); waiting[++next] = { yes, no }; worker.postMessage({ id: next, set: v.set, text, sid: v.sid, lang: v.lang, len: v.len, rest: v.rest }); }); p.catch(() => {}); return p; };
 
   // phrases of a comfortable length, so the first words come quickly and a stop never waits for a long verse
   function phrases(text) {
@@ -88,7 +86,7 @@ const NV = (() => {
     return out.flatMap(s => s.length > 200 ? s.match(/.{60,}?(?:,(?=\s)|$)|.+$/gs) : [s]).map(s => s.trim()).filter(s => /\w/.test(s));
   }
 
-  function stop() { au.pause(); au.onended = au.onerror = null; if (worker) worker.postMessage({ drop: true }); for (const k in waiting) if (!waiting[k].keep) delete waiting[k]; note(''); drawHear(null); }
+  function stop() { au.pause(); au.onended = au.onerror = null; if (worker) worker.postMessage({ drop: true }); waiting = {}; note(''); drawHear(null); }
 
   // the first sound must start inside the tap itself, or phones refuse the ones that come after a download
   function wake() { au.src = HUSH; au.play().catch(() => {}); }
@@ -99,20 +97,25 @@ const NV = (() => {
   /* reads the items in order, starting at `from`. `live` says whether this reading is still wanted, `mark` lights up an item,
      `end` runs after the last one and `instead` takes over from item i when the voice can't be used. */
   async function read(items, { from = 0, live, mark, end, instead }) {
-    const v = chosen(), queue = items.flatMap((it, i) => phrases(it.text).map((text, k) => ({ text, i, first: k === 0 }))).filter(q => q.i >= from), made = [];
+    const v = chosen(), queue = items.flatMap((it, i) => phrases(it.text).map((text, k) => ({ text, i, first: k === 0 }))).filter(q => q.i >= from), made = []; let best = Infinity;
     const ahead = n => { for (let k = n; k < Math.min(n + 3, queue.length); k++) made[k] ||= make(v, queue[k].text); };
     wake(); const slow = setTimeout(() => live() && $('#vcNote')?.hidden !== false && note(`Getting ${v.name} ready\u2026`), 700);
+    const smaller = i => { stop(); draw(); return read(items, { from: i, live, mark, end, instead }); };
     for (let n = 0; n < queue.length; n++) {
       let url = '';
       try {
-        ahead(n); const { sound } = await made[n]; made[n] = null; clearTimeout(slow); if (!live()) return;
+        ahead(n); const { sound, pace } = await made[n]; made[n] = null; clearTimeout(slow); if (!live()) return;
+        best = Math.min(best, pace); if (n === 2 && best > TOO_SLOW && !own() && v.set === 'human') { flag('voiceSlow', '1'); return smaller(queue[n].i); }
         note(''); if (queue[n].first) mark(items[queue[n].i]);
         url = URL.createObjectURL(new Blob([sound], { type: 'audio/wav' })); await play(url);
       } catch (e) {
         clearTimeout(slow); if (!live()) return;
         stop();
         if (e.name === 'NotAllowedError') { note('The voice is ready. Tap Listen again to hear it.', 6000); stopSpeech(true); return; }
-        console.warn('Reading voice:', e); instead(queue[n].i); note(`${v.name} isn\u2019t available right now, so this is your device\u2019s own voice.`, 6000); return;
+        if (e.message === 'skipped') return instead(queue[n].i);
+        console.warn('Reading voice:', e);
+        if (!own() && v.set === 'human' && e.message !== 'sound') { backup = true; return smaller(queue[n].i); }
+        instead(queue[n].i); note(`${v.name} isn\u2019t available right now, so this is your device\u2019s own voice.`, 6000); return;
       } finally { if (url) URL.revokeObjectURL(url); }
       if (!live()) return;
     }
@@ -158,7 +161,7 @@ const NV = (() => {
         if (e.target === box || e.target.closest('[data-vc=close]')) box.close();
       });
       box.addEventListener('change', e => {
-        quit();
+        skipped = false; quit('changed');
         if (e.target.name === 'vc') lset('voice', e.target.value === 'device' ? $('#voice').value : 'app:' + e.target.value);
         else if (e.target.id === 'voice') { stopSpeech(); lset('voice', e.target.value); }
         draw();
@@ -172,8 +175,13 @@ const NV = (() => {
     s.innerHTML = '<option value="">Usual voice</option>' + syn.getVoices().filter(v => /^en/i.test(v.lang)).map(v => `<option>${esc(v.name)}</option>`).join('');
     const c = ls('voice', ''); s.value = c.startsWith('app:') ? '' : c; if (s.selectedIndex < 0) s.value = '';
   }
+  // the device's voice: the one picked, or, when nobody picked it, a man's voice if there is one to tell by name
+  function deviceVoice() {
+    const all = syn.getVoices(), c = ls('voice', ''); if (own() && !c.startsWith('app:')) return all.find(x => x.name === c);
+    return all.find(x => /^en/i.test(x.lang) && /\b(Daniel|David|Alex|Aaron|Arthur|Fred|Guy|Mark|James|George|Ryan|Male)\b/i.test(x.name));
+  }
   if (syn) syn.onvoiceschanged = fillVoices;
   document.addEventListener('click', e => { if (e.target.closest('[data-voices]')) { e.preventDefault(); settings(false); menu(false); open(); } });
   draw();
-  return { chosen, read, stop, open, warm, ready: () => ready };
+  return { chosen, read, stop, open, deviceVoice };
 })();
