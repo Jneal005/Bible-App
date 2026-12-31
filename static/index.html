@@ -506,6 +506,7 @@
 <script src="/static/picturebook-art.js"></script>
 <script src="/static/picturebook-stories.js"></script>
 <script src="/static/picturebook.js"></script>
+<script src="/static/godsword.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1431,7 +1432,7 @@ const VPICS = [['creation', 8], ['creation', 2], ['nativity', 7], ['creation', 3
 function versePic() { const d = Math.floor(Date.now() / 864e5) + off, [id, pg] = VPICS[((d % 7) + 7) % 7]; $('#dpic').innerHTML = PBK.scene(id, pg); }
 async function drawHome() {
   if (!$('#heroPic').children.length) {
-    $('#heroPic').innerHTML = PBK.scene('noah', 5);
+    $('#heroPic').innerHTML = PBK.draw(GODS_WORD);
     $('#hBooks').innerHTML = PB_STORIES.slice(0, 3).map(s => `<a class="nav" href="/?tab=picture&book=${s.id}"><div class="pic">${PBK.scene(s.id, s.cover)}</div><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></a>`).join('');
   }
   if ($('#hStories').children.length) return;

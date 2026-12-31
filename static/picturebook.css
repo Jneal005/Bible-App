@@ -103,3 +103,9 @@
 .pb-l .tap.boing > * { animation:pb-boing .8s cubic-bezier(.3,1.6,.5,1) !important; transform-box:fill-box; transform-origin:50% 100%; }
 @keyframes pb-boing { 0%,100% { scale:1 1; translate:0 0 } 18% { scale:1.08 .88 } 45% { scale:.95 1.08; translate:0 -34px } 72% { scale:1.05 .94; translate:0 0 } }
 @media (prefers-reduced-motion:reduce) { .pb-l [class^="k-"], .pb-cam, .pb-page, .pb-page::after, .pb-l .tap.boing > * { animation:none !important; } .pb-l .k-flash, .pb-l .k-shoot, .pb-l .k-rain { opacity:.4; } .pb-l .k-flash { opacity:0; } .pb-cover { transition:none; } }
+
+/* Home's "God's Word" picture: the letters rise from the book once and stay; a leaf turns now and then */
+.pb-l .k-rise { animation:gw-rise 1.7s cubic-bezier(.2,.8,.3,1) both; } @keyframes gw-rise { from { transform:translate(var(--x),var(--y)) scale(.12); opacity:0 } 35% { opacity:1 } to { transform:none; opacity:1 } }
+.pb-l .k-bob { animation:gw-bob 6s ease-in-out infinite; } @keyframes gw-bob { 50% { transform:translateY(-9px) } }
+.pb-l .k-leaf { animation:gw-leaf 9s ease-in-out infinite; transform-origin:0 50%; } @keyframes gw-leaf { 0%,58% { transform:none } 69% { transform:scaleX(.03) skewY(-14deg) } 80%,100% { transform:scaleX(-1) } }
+@media (prefers-reduced-motion:reduce) { .pb-l .k-rise, .pb-l .k-bob, .pb-l .k-leaf { animation:none; } }
