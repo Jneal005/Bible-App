@@ -26,6 +26,8 @@ class Static(StaticFiles):
         response = super().file_response(full_path, *args, **kwargs)
         if str(full_path).endswith((".js", ".mjs", ".css", ".json")):
             response.headers["Cache-Control"] = "no-cache"
+        elif str(full_path).endswith(".mp4"):
+            response.headers["Cache-Control"] = "public, max-age=2592000"      # a changed clip needs a new name
         return response
 
 
