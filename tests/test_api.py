@@ -713,6 +713,16 @@ def test_page_assets_load_from_any_address(page):
     assert len(assets) >= 10 and all(client.get(a).status_code == 200 for a in assets)      # relative paths would break under /read/
 
 
+def test_every_verse_picture_has_a_clip_and_a_photo():
+    import re
+    names = re.findall(r"'(\w+)'", re.search(r"const VPICS = \[(.*?)\]", client.get("/").text)[1])
+    assert len(names) == 7
+    for n in names:
+        assert client.get(f"/static/verse/{n}.jpg").status_code == 200
+        part = client.get(f"/static/verse/{n}.mp4", headers={"Range": "bytes=0-1"})      # iPhones only play video served in parts
+        assert part.status_code == 206 and part.headers["content-type"] == "video/mp4" and "max-age" in part.headers["cache-control"]
+
+
 def test_reading_voice_files_match_what_the_app_expects():
     """Browsers refuse a voice file whose fingerprint is wrong, so a changed file would silently turn the voices off."""
     import hashlib, json, re
