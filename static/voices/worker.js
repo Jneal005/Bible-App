@@ -108,7 +108,7 @@ async function human({ text, sid, len, rest }, [duration, encoder, estimator, vo
 
 let jobs = [], busy = false;
 onmessage = async ({ data }) => {
-  if (data.drop) jobs = jobs.filter(j => j.keep); else jobs.push(data);       // drop: the reader stopped, so forget what was waiting
+  if (data.drop) jobs = []; else jobs.push(data);       // drop: the reader stopped, so forget what was waiting
   if (busy) return;
   busy = true;
   for (let j; (j = jobs.shift());) {
