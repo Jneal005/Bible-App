@@ -118,10 +118,19 @@
     #hStories { scroll-snap-type:x mandatory; gap:14px; } #hStories .story { flex:0 0 44%; scroll-snap-align:start; } #tlinks .chip { flex:none; }
     #home .band { padding-block:28px; } #home .bh { margin-bottom:16px; } #hAudio { display:none; } #home .tile { min-height:0; }   /* Listen is at the top of Home */
   }
-  .duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; } @media (max-width:760px) { .duo { grid-template-columns:minmax(0,1fr); } }
   .tile { border-radius:28px; padding:clamp(24px,3.4vw,44px); display:flex; flex-direction:column; align-items:flex-start; min-height:280px; } .tile .btn, .tile form { margin-top:auto; } .tile .sub { margin-bottom:28px; }
   .tile.dark { background:light-dark(#121212,#2a2828); color:#fff; } .tile.dark .sub { color:#cfcaca; } .tile.dark .btn { background:#fff; color:#121212; }
   .tile.red { background:#c9252d; color:#fff; } .tile.red .sub { color:#fff; } .tile.red form { display:flex; gap:8px; width:100%; } .tile.red input { background:#fff; color:#121212; border-radius:999px; padding-inline:20px; } .tile.red input::placeholder { color:#636161; } .tile.red button { background:#121212; color:#fff; }
+  #home #hAsk { padding-top:0; } #hAsk .tile { min-height:0; padding:clamp(22px,2.8vw,36px); } #hAsk .sub { margin-bottom:18px; } #hAsk .sub { max-width:none; } #hAsk form { margin:0; } #hAsk input { height:54px; font-size:17px; } #hAsk form button { min-height:54px; padding-inline:26px; }
+  #haskChips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; } #haskChips button { background:none; border-color:rgba(255,255,255,.65); color:#fff; } #haskChips button:hover { background:rgba(255,255,255,.14); filter:none; }
+  /* the feature library: a square for everything in More (library.js) */
+  #lib { display:grid; grid-template-columns:repeat(auto-fill,minmax(212px,1fr)); gap:18px; }
+  #lib a { display:flex; flex-direction:column; aspect-ratio:1; overflow:clip; border-radius:22px; background:var(--card); border:1px solid var(--line); text-decoration:none; font-weight:700; font-size:17px; line-height:1.25; letter-spacing:-.01em; }
+  #lib .art { flex:1 1 0; min-height:88px; overflow:hidden; } #lib .art svg { display:block; width:100%; height:100%; font-family:Inter,system-ui,sans-serif; transition:transform .35s ease; } #lib a:hover .art svg { transform:scale(1.05); }
+  #lib .plain { display:grid; place-items:center; background:var(--soft2); } #lib .plain .ic { width:52px; height:52px; } #lib.rest .art * { animation-play-state:paused; }
+  #lib a > span { padding:12px 14px 14px; } #lib small { display:block; margin-top:3px; font-size:14px; font-weight:400; letter-spacing:0; line-height:1.35; color:var(--muted); }
+  @media (max-width:620px) { #lib { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } #lib a { font-size:16px; border-radius:18px; } #lib a > span { padding:10px 12px 12px; } #lib small { font-size:13px; } #haskChips button:nth-child(n+3) { display:none; } }
+  @media (prefers-reduced-motion:reduce) { #lib .art svg { transition:none; } }
   #pcard { padding:clamp(24px,3.4vw,44px); border-radius:28px; } #pcard p { max-width:68ch; }
   .pcover { margin:0; } .pcover summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0; color:var(--text); list-style:none; } .pcover summary::-webkit-details-marker { display:none; }
   .pcover b { display:block; font-size:clamp(20px,2.4vw,26px); line-height:1.2; letter-spacing:-.01em; } .pcover small { display:block; margin-top:6px; color:var(--muted); font-size:15px; font-weight:400; } .pcover[open] small { display:none; }
@@ -346,7 +355,10 @@
       <h2>The Holy Bible</h2><p>Read the King James Bible online</p>
         <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div>
     </div>
-    <div class="band" style="padding-top:8px" id="hslot"><div class="card" id="dcard"></div></div>
+    <div class="band" id="hAsk"><div class="tile red"><h2>Ask the Bible</h2><p class="sub">Chat with AI about anything in the Bible. Each answer comes with the verses behind it.</p><form id="hask"><input type="text" id="haskq" maxlength="500" placeholder="What is faith?" aria-label="Your question" autocomplete="off"><button>Ask</button></form>
+      <div id="haskChips" role="group" aria-label="Questions to try"><button type="button">Who was Moses?</button><button type="button">What is grace?</button><button type="button">What does it say about anxiety?</button></div></div></div>
+    <div class="band" style="padding-top:0" id="hslot"><div class="card" id="dcard"></div></div>
+    <div class="band" style="padding-top:0"><div class="bh"><div><h2>Everything you can do here</h2><p class="sub">Tap a square to try it.</p></div></div><div id="lib"></div></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
     <div class="band soft">
       <h2>Bible verses about…</h2><div class="chips" id="tc"></div>
@@ -355,10 +367,7 @@
     </div>
     <div class="band"><div class="bh"><div><h2>Picture books</h2><p class="sub">See the Bible in a fresh way.</p></div><a class="btn nav" href="/?tab=picture">See all</a></div><div class="books still" id="hBooks"></div></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Bible stories</h2><p class="sub">Faith, failure and hope.</p></div><a class="btn nav" href="/?tab=stories">See all</a></div><div class="stgrid" id="hStories"></div></div>
-    <div class="band duo" style="padding-top:0">
-      <div class="tile dark" id="hAudio"><h2>Bible audio</h2><p class="sub">Listen to Scripture throughout your day. Pick a chapter and your device reads it aloud.</p><button type="button" class="btn" id="hlisten2">Try audio</button></div>
-      <div class="tile red"><h2>Ask the Bible</h2><p class="sub">Ask a question and get an answer drawn from the verses themselves.</p><form id="hask"><input type="text" id="haskq" maxlength="500" placeholder="What is faith?" aria-label="Your question" autocomplete="off"><button>Ask</button></form></div>
-    </div>
+    <div class="band" style="padding-top:0" id="hAudio"><div class="tile dark"><h2>Bible audio</h2><p class="sub">Listen to Scripture throughout your day. Pick a chapter and your device reads it aloud.</p><button type="button" class="btn" id="hlisten2">Try audio</button></div></div>
     <div id="trInvite" role="region" aria-label="App tour" hidden><b>See what’s here</b><p>Try everything the app can do, one step at a time.</p><div class="row"><button type="button" class="primary" data-tour>Take the tour</button><button type="button" data-tour-no>Not now</button></div><label><input type="checkbox" id="trNever"> Don’t ask again</label></div>
   </section>
 
@@ -1464,6 +1473,7 @@ $('#rset').addEventListener('click', e => { const b = e.target.closest('[data-si
 $('#lines').onchange = () => { lset('rflow', $('#lines').checked ? '' : '1'); readingLook(); };
 readingLook(); drawStart(); labels();
 </script>
+<script src="/static/library.js"></script>   <!-- before the ones that show and hide menu items, so they treat its squares the same way -->
 <script src="/static/survey.js"></script>   <!-- first, so it can tell a new visitor before anything is remembered -->
 <script src="/static/voices.js"></script>
 <script src="/static/usage.js"></script>
