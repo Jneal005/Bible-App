@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, feedback, home, llm, personal, push, related, search, stories, translations, trivia, usage
+from . import accounts, chat, community, feedback, home, llm, personal, prayer, push, related, search, stories, translations, trivia, usage
 
 ROOT = Path(__file__).parent.parent
 
@@ -181,6 +181,11 @@ def api_compare(reference: str = Query(..., max_length=40), q: str = Query("", m
 @app.get("/api/daily")
 def api_daily(offset: int = Query(0, ge=-3650, le=3650), con=Depends(get_con)):
     return home.daily(con, offset)
+
+
+@app.get("/api/prayer")
+def api_prayer(con=Depends(get_con)):
+    return prayer.today(con, get_llm)
 
 
 @app.get("/api/topic/{name}")
