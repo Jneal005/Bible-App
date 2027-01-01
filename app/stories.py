@@ -2,7 +2,7 @@
 
 The list lives here (not in the page) so the server can check every story against the database:
 a story whose starting verse is missing from our KJV is left out rather than shown with a dead link.
-Each story names an "art" key; the page draws the matching animated picture for its card.
+Each story names an "art" key; its card shows the picture static/stories/<art>.jpg.
 """
 from .search import verse_link
 
