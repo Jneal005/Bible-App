@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, dictionary, feedback, home, learn, llm, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, home, learn, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -186,6 +186,21 @@ def api_daily(offset: int = Query(0, ge=-3650, le=3650), con=Depends(get_con)):
 @app.get("/api/prayer")
 def api_prayer(con=Depends(get_con)):
     return prayer.today(con, get_llm)
+
+
+class MomentRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=120)
+
+
+@app.get("/api/moments")
+def api_moments():
+    return list(moments.MOMENTS)
+
+
+@app.post("/api/moments")
+def api_moment(req: MomentRequest, request: Request, con=Depends(get_con)):
+    rate_limit(request, limit=30, bucket="moment", message="That was a lot at once. Please wait a minute.")
+    return moments.read_this(con, req.text, get_llm)
 
 
 @app.get("/api/topic/{name}")

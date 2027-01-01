@@ -107,7 +107,9 @@
   .vimg::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(12,14,22,.5),rgba(12,14,22,.6)); }
   .vimg .meta { color:#fff; font-weight:600; font-size:15px; margin:0 0 16px; } .vimg .vt { font:700 clamp(22px,3vw,38px)/1.32 Fraunces,Georgia,serif; margin:0 0 18px; max-width:26em; text-wrap:balance; }
   .vimg a { color:#fff; font-weight:700; text-underline-offset:4px; } .vimg .speaking { background:rgba(255,255,255,.2); color:#fff; }
-  .topics a { background:var(--card); border:1px solid var(--line); }
+  #tform h2 { line-height:1.5; } #tform h2 span { white-space:nowrap; }   /* When ____ read this */
+  #tform #tblank { width:min(100% - 3.3em,14em); min-height:0; height:1.45em; padding:0 .2em; border:0; border-bottom:3px solid var(--text); border-radius:0; background:none; color:var(--accent); font:inherit; letter-spacing:inherit; text-align:center; } #tform #tblank:focus { background:var(--card); border-radius:10px 10px 0 0; }
+  #tform .chip { background:var(--card); border:1px solid var(--line); } #tnote p { margin:18px 0 0; max-width:62ch; }
   .stgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:28px 20px; }
   .story { display:block; color:inherit; text-decoration:none; } .story .art { aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:#223; } .story .art svg { display:block; width:100%; height:100%; transition:transform .35s ease; }
   .story:hover .art svg { transform:scale(1.05); } .story .st { padding:12px 2px 0; } .story b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.01em; } .story .where { font-size:14px; color:var(--muted); } .story p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--muted); }
@@ -116,8 +118,8 @@
   .books { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .books .pic { aspect-ratio:16/10; border-radius:18px; } .books a { text-decoration:none; } .books b { display:block; margin-top:12px; font-size:18px; letter-spacing:-.01em; } .books span { font-size:14px; color:var(--muted); }
   @media (max-width:700px) { .books { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; } .books a { flex:0 0 78%; scroll-snap-align:start; } }
   @media (max-width:700px) {   /* phones: long lists become rows to swipe, and Home stays short */
-    #hStories, #home #tlinks { display:flex; flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; }
-    #hStories { scroll-snap-type:x mandatory; gap:14px; } #hStories .story { flex:0 0 44%; scroll-snap-align:start; } #tlinks .chip { flex:none; }
+    #hStories, #home #tc { display:flex; flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; }
+    #hStories { scroll-snap-type:x mandatory; gap:14px; } #hStories .story { flex:0 0 44%; scroll-snap-align:start; } #tc .chip { flex:none; }
     #home .band { padding-block:28px; } #home .bh { margin-bottom:16px; } #hAudio { display:none; } #home .tile { min-height:0; }   /* Listen is at the top of Home */
   }
   .duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; } @media (max-width:760px) { .duo { grid-template-columns:minmax(0,1fr); } }
@@ -362,9 +364,11 @@
     <div class="band" id="hPlan" hidden></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
     <div class="band soft">
-      <h2>Bible verses about…</h2><div class="chips" id="tc"></div>
-      <div class="card" id="tcard" style="background:var(--card);margin-bottom:18px" hidden></div>
-      <div class="chips topics" id="tlinks" style="margin-bottom:0"></div>
+      <form id="tform"><h2><label for="tblank">When</label> <input type="text" id="tblank" maxlength="120" autocomplete="off" autocapitalize="off" enterkeyhint="go" aria-describedby="thint"> <span>read this</span></h2>
+        <p class="sub" id="thint">Tap the blank, then type your own words or pick one below it.</p>
+        <div id="tpick" hidden><div class="chips" id="tc" role="group" aria-label="Ways to fill the blank"></div><button class="primary">Show my verse</button></div></form>
+      <div id="tnote" role="status"></div>
+      <div class="card" id="tcard" style="background:var(--card);margin-top:22px" hidden></div>
     </div>
     <div class="band"><div class="bh"><div><h2>Picture books</h2><p class="sub">See the Bible in a fresh way.</p></div><a class="btn nav" href="/?tab=picture">See all</a></div><div class="books still" id="hBooks"></div></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Bible stories</h2><p class="sub">Faith, failure and hope.</p></div><a class="btn nav" href="/?tab=stories">See all</a></div><div class="stgrid" id="hStories"></div></div>
@@ -816,7 +820,7 @@ function readChapter() {
 $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
 
 /* ---------- home: verse of the day + topics ---------- */
-const cur = {}; let off = 0, lastTopic = '';
+const cur = {}; let off = 0, moment = { verses: [], at: 0, label: '' };
 const saved = () => { try { return JSON.parse(localStorage.getItem('saved') || '[]'); } catch (e) { return []; } };
 const verseRow = v => `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`;
 const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)(?:-\d+)?$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
@@ -825,7 +829,7 @@ const card = k => `<div class="meta" id="${k}l"></div><div class="vt" id="${k}v"
   k === 'd' ? '<span style="flex:1"></span><button id="dp">\u2190</button><button id="db">Today</button><button id="dn">\u2192</button>' : '<button id="ta">Another</button>'}</div>`;
 $('#dcard').innerHTML = card('d').replace(/^(.*<div id="dr"><\/div>)/s, '<div class="vimg"><div id="dpic"></div>$1</div>').replace('id="dp">\u2190', 'id="dp" aria-label="Previous day">\u2190').replace('id="dn">\u2192', 'id="dn" aria-label="Next day">\u2192'); $('#tcard').innerHTML = card('t');
 $('#dcard').insertAdjacentHTML('afterend', '<div class="card" id="prcard" hidden></div>');
-$('#tc').innerHTML = ['Peace', 'Strength', 'Hope', 'Wisdom', 'Forgiveness', 'Courage'].map(t => `<button class="chip" type="button">${t}</button>`).join('');
+fetch('/api/moments').then(r => r.json()).then(all => { $('#tc').innerHTML = all.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join(''); }).catch(() => {});
 function drawSaved() {
   const sv = saved();
   for (const k of ['d', 't']) if (cur[k]) $('#' + k + 'sv').textContent = sv.some(x => x.reference === cur[k].reference) ? '\u2605 Saved' : '\u2606 Save';
@@ -855,9 +859,29 @@ async function drawPrayer() {
   box.hidden = off !== 0;
 }
 $('#prcard').addEventListener('click', e => { if (e.target.closest('#prListen')) listen([{ text: prayer.text, el: $('#prText') }]); });
-async function topic(name) { lastTopic = name; $('#tcard').hidden = false; paint('t', await (await fetch('/api/topic/' + name)).json(), name); }
+/* "When ____ read this": the blank takes their own words or a tag, and app/moments.py finds the verses */
+const showMoment = () => paint('t', moment.verses[moment.at % moment.verses.length], moment.label);
+async function readThis() {
+  const text = $('#tblank').value.trim(), note = html => { $('#tnote').innerHTML = html ? `<p>${html}</p>` : ''; };
+  if (!text) return $('#tblank').focus();
+  const mine = moment = { verses: [], at: 0, label: `When ${text}` };      // a later answer replaces this one
+  $('#tcard').hidden = true; note('Finding a verse\u2026');
+  let d;
+  try {
+    const r = await fetch('/api/moments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    d = await r.json(); if (!r.ok) throw r.status === 429 ? d.detail : 0;
+  } catch (e) { if (mine === moment) note(esc(typeof e === 'string' ? e : 'That didn\u2019t load. Check your connection and try again.')); return; }
+  if (mine !== moment) return;
+  note(d.care ? esc(d.care) : d.verses.length ? '' : `We don\u2019t have a verse picked for that yet. Try other words or one of the tags, or <a class="nav" href="/?tab=search&q=${encodeURIComponent(text)}">search the Bible for it</a>.`);
+  if (!d.verses.length) return $('#tpick').hidden = false;
+  if (d.care) mine.label = 'A verse for you';
+  mine.verses = d.verses; mine.at = d.care ? 0 : Math.floor(Math.random() * d.verses.length);
+  $('#tpick').hidden = true; $('#tcard').hidden = false; showMoment();
+}
+for (const ev of ['focus', 'click', 'input']) $('#tblank').addEventListener(ev, () => { $('#tpick').hidden = false; });
+$('#tform').onsubmit = e => { e.preventDefault(); $('#tblank').blur(); readThis(); };
 for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
-  const chip = e.target.closest('button.chip'); if (chip) return topic(chip.textContent);
+  const chip = e.target.closest('#tc .chip'); if (chip) { $('#tblank').value = chip.textContent; return readThis(); }
   const b = e.target.closest('button, .vt'); if (!b || !b.id) return;
   const k = b.id[0], act = b.id.slice(1), v = cur[k];
   if (act === 'v' || act === 'd') go(devoUrl(v.reference));
@@ -865,7 +889,7 @@ for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
   else if (act === 'sv') { let a = saved(); const had = a.some(x => x.reference === v.reference); if (!had) USAGE.did('save'); a = had ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
   else if (act === 'sh') STUDY.share({ ref: v.reference, text: v.text, link: v.link });
   else if (act === 'p') { off--; home(); } else if (act === 'n') { off++; home(); } else if (act === 'b') { off = 0; home(); }
-  else if (act === 'a') topic(lastTopic);
+  else if (act === 'a') { moment.at++; showMoment(); }
 });
 
 /* ---------- journal: answers with version history (kept in this browser, and in the account when signed in) ---------- */
@@ -1507,7 +1531,6 @@ function drawStart() {                                  // "Bible" and "Start re
   $('[data-start]').textContent = l ? `Continue ${l.book} ${l.chapter}` : 'Start reading';
 }
 $('#hlisten').onclick = $('#hlisten2').onclick = () => { contFlag = true; go($('[data-start]').getAttribute('href')); };
-$('#tlinks').innerHTML = ['Love', 'Healing', 'Anger', 'Life', 'Faith', 'Friend', 'Death', 'Family', 'Marriage', 'Thanks', 'Mercy', 'Joy'].map(t => `<a class="chip nav" href="/?tab=search&q=${t}">${t}</a>`).join('');
 const VPICS = ['ocean', 'hills', 'lake', 'clouds', 'stream', 'sunset', 'rain'];   // real footage behind the verse, a different one each day (static/verse/)
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function versePic() {
