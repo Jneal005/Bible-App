@@ -16,10 +16,10 @@ PAGES = {"home": "Home", "read": "Bible", "verse": "Today's verse", "devo": "Dai
          "community": "Community", "trivia": "Trivia", "notify": "Notifications", "feedback": "Reviews and ideas", "account": "Account",
          "copyright": "Translations and copyright"}
 ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "save": "Save a verse", "journal": "Write in the journal",
-           "ask": "Ask a question", "trivia": "Start a trivia round", "pray": "Tap \"I prayed\"", "post": "Share in Community", "feedback": "Send a review or idea",
+           "ask": "Ask a question", "trivia": "Start a trivia round", "question": "Answer the question of the day", "pray": "Tap \"I prayed\"", "post": "Share in Community", "feedback": "Send a review or idea",
            "personal": "Turn on the personalized devotional"}
 DEVICES = {"phone": "Phone or tablet browser", "app": "Home Screen app", "computer": "Computer"}
-NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas"}
+NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day"}
 # the animated stories: books opened in Picture Book, taps on the things that move inside them, and pictures in Stories
 BOOKS = {"creation": "In the Beginning", "noah": "Noah and the Ark", "nativity": "The Birth of Jesus"}
 CARDS = {s[7]: s[0] for s in stories.STORIES}
@@ -108,4 +108,4 @@ def report(today: date, days: int, bible: list[str]) -> dict:
                        "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
                        "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
-                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0")[0][0]}}
+                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0")[0][0]}}

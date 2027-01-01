@@ -1,10 +1,13 @@
-"""Push notifications: a daily verse, a nudge to keep reading, news from the community, and a weekly ask for a review.
+"""Push notifications: a daily verse, a question to help it stick, a nudge to keep reading, news from the community,
+and a weekly ask for a review.
 
   SIGNING UP    the browser makes an address (endpoint) and two keys for this site; we keep those with the hours the
                 person picked. It belongs to the device, not to an account, so it works signed out too.
   THE CLOCK     a free host sleeps when nobody visits, so the app can't watch the clock itself. Something outside
                 calls POST /api/push/send every hour (see clock/). send_due() works out who is due by their own
                 clock, and marks each notice as sent first, so calling it twice never sends anything twice.
+  GOING QUIET   someone who hasn't opened the app for a week is not asked questions or told community news, and the
+                nudge to read comes once a week. Messages people ignore teach them to switch everything off.
   OUR KEY       push services want every message signed by the same sender. The key is made once and kept in the
                 database beside the sign-ups, because neither is any use without the other.
 """
@@ -14,7 +17,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
@@ -23,12 +26,13 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from py_vapid import Vapid02
 from pywebpush import WebPusher
 
-from . import db, home, usage
+from . import db, home, learn, usage
 from .llm import log
 
-KINDS = ("verse", "reading", "community", "feedback")
+KINDS = ("verse", "reading", "community", "feedback", "learn")
 OFF = -1                    # stored in place of an hour
 FEEDBACK_DAY, FEEDBACK_HOUR = 5, 17     # Saturday (Monday is 0) at 5 PM on each person's own clock; they can only turn it off
+AWAY = 7                    # days without opening the app before it goes quiet
 LATE = 3                    # hours after the chosen one in which a missed notice is still worth sending
 KEEP = 6 * 3600             # seconds a push service may hold a notice for a phone that is switched off
 
@@ -40,6 +44,9 @@ NUDGES = ["Take a few quiet minutes with God. Your place in the Bible is saved."
           "Before the day ends, spend a little time in the Word.",
           "One chapter is enough for today. Pick up where you left off.",
           "Come and read for a while. Your Bible is open where you left it."]
+WELCOME = ["It's been a little while, and that's all right. Start again with one chapter.",
+           "No catching up needed. Open your Bible and read a few verses today.",
+           "Your place is still saved. Come back whenever you're ready."]
 
 db.register(
     """CREATE TABLE IF NOT EXISTS push_devices (
@@ -66,6 +73,9 @@ db.register(
 db.add_column("push_devices", "feedback", f"INTEGER NOT NULL DEFAULT {FEEDBACK_HOUR}",
               then=f"UPDATE push_devices SET feedback = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF}")
 db.add_column("push_devices", "feedback_day", "TEXT NOT NULL DEFAULT ''")
+db.add_column("push_devices", "learn", "INTEGER NOT NULL DEFAULT 15",
+              then=f"UPDATE push_devices SET learn = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF}")
+db.add_column("push_devices", "learn_day", "TEXT NOT NULL DEFAULT ''")
 
 
 # ---------- our key ----------
@@ -160,13 +170,9 @@ def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | 
         # an hour picked after it has already passed starts tomorrow, not a moment from now
         days = [today if hours[k] != old[k] and local.hour >= hours[k] else sent[k] for k in KINDS]
         told = _posts(con) if old["community"] == OFF else told
-        con.run("INSERT INTO push_devices (endpoint, p256dh, auth, tz, verse, reading, community, feedback, verse_day, reading_day, "
-                "community_day, feedback_day, seen_day, posts_told, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, tz = excluded.tz, "
-                "verse = excluded.verse, reading = excluded.reading, community = excluded.community, feedback = excluded.feedback, "
-                "verse_day = excluded.verse_day, reading_day = excluded.reading_day, community_day = excluded.community_day, "
-                "feedback_day = excluded.feedback_day, "
-                "seen_day = excluded.seen_day, posts_told = excluded.posts_told",
+        fields = ["p256dh", "auth", "tz", *KINDS, *(k + "_day" for k in KINDS), "seen_day", "posts_told"]
+        con.run(f"INSERT INTO push_devices (endpoint, {', '.join(fields)}, created_at) VALUES ({', '.join('?' * (len(fields) + 2))}) "
+                f"ON CONFLICT (endpoint) DO UPDATE SET {', '.join(f'{f} = excluded.{f}' for f in fields)}",
                 (endpoint, p256dh, auth, tz, *(hours[k] for k in KINDS), *days, today, told, int(time.time())))
 
 
@@ -181,8 +187,14 @@ def verse_notice(bible) -> dict:
             "url": f"/devotional/{quote(v['book'])}/{v['chapter']}/{v['verse']}"}
 
 
-def _reading_notice(day: int) -> dict:
-    return {"title": "Time to read", "body": NUDGES[day % len(NUDGES)], "tag": "reading", "url": "/?tab=continue"}
+def _reading_notice(day: int, away: bool) -> dict:
+    """sw.js adds where they left off, which only their own device knows. `away` tells it to keep these words."""
+    words = WELCOME[day // 7 % len(WELCOME)] if away else NUDGES[day % len(NUDGES)]
+    return {"title": "Time to read", "body": words, "tag": "reading", "url": "/?tab=continue", "away": away}
+
+
+def _days_since(day: str, today: date) -> int:
+    return (today - date.fromisoformat(day)).days if day else 9999
 
 
 def _community_notice(new: int) -> dict:
@@ -222,9 +234,9 @@ def send_test(bible, endpoint: str, site: str) -> str:
     return result
 
 
-def _due(con, verse: dict) -> list[tuple]:
+def _due(con, bible) -> list[tuple]:
     """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before, their day)."""
-    out, now, posts = [], _now(), _posts(con)
+    out, now, posts, verse, questions = [], _now(), _posts(con), verse_notice(bible), {}
     rows = con.run("SELECT endpoint, p256dh, auth, tz, seen_day, posts_told, "
                    f"{', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)} FROM push_devices")
     for row in rows:
@@ -233,6 +245,7 @@ def _due(con, verse: dict) -> list[tuple]:
             continue
         local = now.astimezone(tz)
         today = local.date().isoformat()
+        away = _days_since(seen, local.date()) >= AWAY
         if posts < told:                            # posts were removed: count new ones from here
             con.run("UPDATE push_devices SET posts_told = ? WHERE endpoint = ?", (posts, device[0]))
             told = posts
@@ -242,18 +255,22 @@ def _due(con, verse: dict) -> list[tuple]:
             if (kind == "reading" and seen == today) or (kind == "community" and posts == told) \
                     or (kind == "feedback" and local.weekday() != FEEDBACK_DAY):
                 continue
+            if away and (kind in ("learn", "community") or (kind == "reading" and _days_since(day, local.date()) < 7)):
+                continue
             new_told = posts if kind == "community" else told
             if con.run(f"UPDATE push_devices SET {kind}_day = ?, posts_told = ? WHERE endpoint = ? AND {kind}_day = ? "
                        "RETURNING endpoint", (today, new_told, device[0], day)):
-                notice = verse if kind == "verse" else _reading_notice(local.toordinal()) if kind == "reading" \
-                    else FEEDBACK_NOTICE if kind == "feedback" else _community_notice(posts - told)
+                if kind == "learn" and today not in questions:
+                    questions[today] = learn.notice(bible, local.date())
+                notice = verse if kind == "verse" else _reading_notice(local.toordinal(), away) if kind == "reading" \
+                    else FEEDBACK_NOTICE if kind == "feedback" else questions[today] if kind == "learn" else _community_notice(posts - told)
                 out.append((device, kind, notice, told, today))
     return out
 
 
 def send_due(bible, site: str) -> dict[str, int]:
     with db.connect() as con:
-        due = _due(con, verse_notice(bible))
+        due = _due(con, bible)
     if not due:
         return {}
     key, counts, sent = _key(), {}, {}
