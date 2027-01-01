@@ -282,3 +282,43 @@ def test_devices_signed_up_before_the_review_notice_get_it_unless_all_is_off(boa
     old.commit(); old.close()
     monkeypatch.setenv("COMMUNITY_DB", path)
     assert db.run("SELECT endpoint, feedback, feedback_day FROM push_devices ORDER BY endpoint") == [("off", OFF, ""), ("on", 17, "")]
+
+
+def test_the_question_of_the_day_matches_the_page(service, at):
+    at(1, 2, call=False)
+    p = service.phone()
+    p.save(learn=15)                                                                   # 19:00 UTC
+    for day in (1, 2):
+        at(day, 19); at(day, 20)
+        (_, notice), = service.got
+        service.got.clear()
+        q = client.get("/api/question", params={"day": f"2026-07-0{day}"}).json()
+        assert notice["tag"] == "learn" and q["question"] in notice["body"] and notice["url"] == f"/?tab=trivia&day=2026-07-0{day}"
+        assert client.get(notice["url"]).status_code == 200
+
+
+def test_it_goes_quiet_when_someone_is_away(service, at):
+    at(1, 2, call=False)                                                               # 30 June in New York
+    p = service.phone()
+    p.save(verse=8, reading=19, community=19, learn=19)                                # 23:00 UTC
+    got = {}
+    for day in range(1, 31):
+        share('{"decision":"approve"}')
+        at(day, 12); at(day, 23)
+        for _, n in service.got:
+            got.setdefault(n["tag"], []).append((day, n.get("away")))
+        service.got.clear()
+    days = lambda k: [d for d, _ in got[k]]
+    assert days("verse") == list(range(1, 31))                                         # the verse keeps coming
+    assert days("learn") == days("community") == list(range(1, 7))
+    assert got["reading"] == [(d, False) for d in range(1, 7)] + [(13, True), (20, True), (27, True)]
+    at(30, 15, call=False); p.save(verse=8, reading=19, community=19, learn=19)        # back again
+    at(31, 23); assert service.tags() == [("a", "community"), ("a", "learn"), ("a", "reading")]
+
+
+def test_pages_opened_before_the_question_existed_leave_it_as_it_was(service, at):
+    at(1, 2, call=False)
+    p = service.phone()
+    p.save(verse=8, learn=10)
+    p.save(verse=8)
+    assert db.run("SELECT learn FROM push_devices") == [(10,)]

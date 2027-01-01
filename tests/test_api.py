@@ -1209,3 +1209,69 @@ def test_a_book_name_alone_is_offered_but_still_searched():
 @pytest.mark.parametrize("typed", ["", "faith", "John 99", "John 3:99", "jo 3", "Hezekiah 9:9", "God so loved", "lov*", "3:16", "John 3:16 love", "in 1"])
 def test_words_are_not_mistaken_for_a_place(typed):
     assert client.get("/api/search", params={"q": typed}).json()["passage"] is None
+
+
+# ---- prayer for today ----
+PRAYER = "Father, thank You for the love this verse shows us. " + "Help us to trust You and to be kind today. " * 4 + "In Jesus' name, amen."
+
+
+class PrayerAI:
+    def __init__(self, reply):
+        self.reply, self.calls = reply, []
+
+    def complete(self, system, messages, max_tokens=0):
+        self.calls.append(messages)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply
+
+
+@pytest.fixture
+def praying(board, monkeypatch):
+    from app import prayer
+    monkeypatch.setitem(prayer._wait, "until", 0.0)
+
+    def use(reply):
+        ai = PrayerAI(reply)
+        monkeypatch.setattr(main, "get_llm", lambda: ai)
+        return ai
+    return use
+
+
+def test_prayer_is_written_once_a_day_from_the_daily_verse(praying):
+    ai = praying(PRAYER)
+    first, again = client.get("/api/prayer").json(), client.get("/api/prayer").json()
+    verse = client.get("/api/daily").json()
+    assert first == again == {"mode": "ai", "text": PRAYER, "reference": verse["reference"]}
+    assert len(ai.calls) == 1 and verse["text"] in ai.calls[0][0]["content"]
+
+
+@pytest.mark.parametrize("bad", [
+    RuntimeError("down"), "", PRAYER.replace(" In Jesus' name, amen.", ""), "Amen.",
+    PRAYER.replace("today.", "today, as John 3:16 says.", 1), PRAYER.replace("Father", 'You said, "Fear not". Father'),
+])
+def test_unusable_prayer_is_replaced_and_not_saved(praying, bad, monkeypatch):
+    from app import prayer
+    ai = praying(bad)
+    r = client.get("/api/prayer").json()
+    assert r["mode"] == "ready" and r["text"] in prayer.READY
+    client.get("/api/prayer")
+    assert len(ai.calls) == 1                   # a failing AI is left alone for a while
+    praying(PRAYER)
+    monkeypatch.setitem(prayer._wait, "until", 0.0)
+    assert client.get("/api/prayer").json()["mode"] == "ai"
+
+
+def test_prayer_without_ai(praying, monkeypatch):
+    from app import prayer
+    monkeypatch.setattr(main, "get_llm", lambda: None)
+    assert client.get("/api/prayer").json()["mode"] == "ready"
+    assert all(prayer.tidy(p) == p for p in prayer.READY)
+
+
+def test_reading_and_notes_follow_the_person(auth):
+    a, b = sign_in(), sign_in()
+    push(a, ("chapters", "John 3", {"at": 5}, True), ("days", "2027-01-01", {"at": 5}, True), ("plans", "john", {"start": 1, "at": 1}, True),
+         ("memory", "John 3:16", {"text": "For God", "level": 2, "due": "2027-01-04", "at": 9}, True), ("notes", "John 3:16", {"text": "Love", "at": 9}, True))
+    got = {i["kind"]: i["value"] for i in push(b, ("memory", "John 3:16", {"text": "For God", "level": 0, "due": "2027-01-01", "at": 3}, True))["items"]}
+    assert set(got) == {"chapters", "days", "plans", "memory", "notes"} and got["memory"]["level"] == 2      # the later practice counts

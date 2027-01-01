@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, feedback, home, llm, personal, push, related, search, stories, translations, trivia, usage
+from . import accounts, chat, community, feedback, home, learn, llm, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -183,6 +183,11 @@ def api_daily(offset: int = Query(0, ge=-3650, le=3650), con=Depends(get_con)):
     return home.daily(con, offset)
 
 
+@app.get("/api/prayer")
+def api_prayer(con=Depends(get_con)):
+    return prayer.today(con, get_llm)
+
+
 @app.get("/api/topic/{name}")
 def api_topic(name: str, con=Depends(get_con)):
     verse = home.topic_verse(con, name)
@@ -199,6 +204,32 @@ def api_trivia_categories():
 @app.get("/api/trivia")
 def api_trivia(category: str = "random", n: int = Query(8, ge=1, le=20)):
     return trivia.get_questions(category, n)
+
+
+@app.get("/api/question")
+def api_question(day: date, con=Depends(get_con)):
+    return learn.question(con, day)
+
+
+@app.get("/api/plans")
+def api_plans(con=Depends(get_con)):
+    return plans.plans(con)
+
+
+@app.get("/api/words")
+def api_words(reference: str = Query(..., max_length=40), con=Depends(get_con)):
+    data = words.verse(con, reference)
+    if not data:
+        raise HTTPException(404, "Verse not found")
+    return data
+
+
+@app.get("/api/word/{code}")
+def api_word(code: str, page: int = Query(1, ge=1, le=1000), con=Depends(get_con)):
+    data = words.places(con, code, page)
+    if not data:
+        raise HTTPException(404, "Word not found")
+    return data
 
 
 class ExplainRequest(BaseModel):
@@ -487,7 +518,8 @@ class PushSettings(PushDevice):
     verse: Hour
     reading: Hour
     community: Hour
-    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # missing from pages opened before it existed
+    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # these two are missing from pages opened before they existed
+    learn: Hour | None = None
 
 
 def push_limit(request: Request):
