@@ -54,6 +54,9 @@ db.register(
 )
 
 
+on_delete: list = []                               # other modules add what must go when an account is deleted: f(con, user_id)
+
+
 class SignInError(Exception):
     """Carries a message that is safe and useful to show to the person signing in."""
     def __init__(self, message: str, status: int = 400):
@@ -165,6 +168,11 @@ def open_session(user: dict) -> str:
     return token
 
 
+def session_key(token: str | None) -> str:
+    """What a session is stored under. Push notifications keep this beside a device, so signing out cuts the tie."""
+    return _hash(token) if token else ""
+
+
 def session_user(token: str | None) -> dict | None:
     if not token or not enabled():
         return None
@@ -181,6 +189,8 @@ def close_session(token: str | None) -> None:
 def delete_account(user_id: str) -> None:
     """Removes everything: saved things, every device's session, and the sign-in record itself."""
     with db.transaction() as con:
+        for clean_up in on_delete:
+            clean_up(con, user_id)
         for table in ("account_items", "account_sessions", "accounts"):
             con.run(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
         if con.kind == "pg" and con.run("SELECT to_regclass('neon_auth.\"user\"')")[0][0]:

@@ -1,0 +1,997 @@
+# Written by hand for this app: short, everyday meanings. Used in the Dictionary instead of WordNet's, which are often stiff or miss the sense the Bible uses.
+# Small words, words the big dictionaries would explain wrongly for a Bible reader, and the commonest words. One to a line; then run build_dictionary.py.
+a: one; any one
+Aaron: the brother of Moses, and Israel’s first high priest
+Abel: the second son of Adam and Eve, a shepherd killed by his brother Cain
+abomination: something God hates; something disgusting
+about: around; near; on the subject of
+above: higher than
+Abraham: the man God called to a new land and promised to make into a great nation; first called Abram
+Abram: the first name of Abraham, the man God promised to make into a great nation
+Absalom: a son of David who tried to take his throne
+accord: agreement; “of its own accord” means by itself
+according: in the way that; in agreement with
+Adam: the first man
+adoption: being made a full child of a family
+adultery: being unfaithful to a husband or wife
+aforetime: in earlier times
+afraid: feeling fear
+after: later than; following
+again: one more time
+against: opposed to; touching
+ah: a cry of feeling
+aha: a cry of surprise or scorn
+Ahab: a king of Israel who turned the people to Baal
+alas: a cry of sorrow
+albeit: although
+all: every one; the whole
+allege: to put forward as proof
+Almighty: having all power; a name for God
+also: as well, too
+altar: a raised place where offerings were made to God
+although: even if
+am: form of “be”, used with I
+ambushment: a surprise attack from hiding
+amen: so be it; it is true
+among: in the middle of; one of
+amongst: in the middle of; one of
+an: one; any one
+and: joins words or sentences together
+Andrew: an apostle, the brother of Peter
+angel: a messenger from God
+anger: strong displeasure
+anoint: to pour oil on someone, to show God has chosen them
+another: one more; a different one
+answer: to reply; a reply
+any: one or some, no matter which
+anything: any thing at all
+apostle: someone sent out; one of those Jesus sent to tell the good news
+arise: to get up
+ark: a chest or large boat: Noah’s ark, or the chest that held the Ten Commandments
+armour: coverings worn for protection in battle
+army: a large group of soldiers
+arrogancy: great pride
+art: are: said to one person
+artillery: weapons such as bows and arrows
+as: in the same way; while; because
+ashamed: feeling shame
+ask: to put a question; to request
+ass: a donkey
+Assyria: the empire that conquered the northern kingdom of Israel
+at: in or near a place or time
+atonement: making things right between people and God
+attent: listening closely
+away: to another place
+Baal: a false god worshipped in Canaan
+Babylon: the great city whose army destroyed Jerusalem and took its people away
+Babylonia: the land around Babylon, in what is now Iraq
+baptism: being dipped in or washed with water, as a sign of turning to God
+Baptist: the name given to John, who baptized people in the Jordan
+baptist: someone who baptizes; the name given to John, who baptized people in the Jordan
+baptize: to dip in or wash with water, as a sign of turning to God
+bare: carried; gave birth to; also uncovered
+barley: a grain used for bread, often by the poor
+Barnabas: a believer known for encouraging others, who travelled with Paul
+bastard: a child born outside marriage
+battle: a fight between armies
+be: to exist; to happen; used to say what something is
+bear: to carry; to put up with; to give birth to; also a large wild animal
+beast: an animal
+because: for the reason that
+before: in front of; earlier than
+beforetime: in earlier times
+beget: to become the father of
+begin: to start
+believe: to trust that something is true; to rely on someone
+beloved: dearly loved
+Benjamin: the youngest son of Jacob; also his tribe
+beside: next to; in the King James Bible also “apart from”
+besides: as well
+Bethlehem: the town where Jesus was born, and where David came from
+between: in the middle of two
+beware: to be careful, to watch out
+bind: to tie up
+bird: an animal with feathers and wings
+birth: being born
+bishop: an overseer, a leader in the church
+bless: to speak or do good to someone; to praise God
+blessed: happy, favoured by God; praised
+blind: not able to see
+blood: the red liquid in the body; often stands for life, or for death
+bloodguiltiness: the guilt of killing someone
+body: the whole of a person’s physical self; the church is called the body of Christ
+bond: something that ties or holds
+bondage: slavery
+bondman: a slave
+bondservant: a slave
+bondservice: slavery
+bondwoman: a female slave
+bondwomen: female slaves
+book: writing kept together; in Bible times, a scroll
+border: the edge of a land
+born: brought into life
+bosom: the chest; a place held close
+both: the two together
+bow: to bend low in respect; also a weapon that shoots arrows
+brasen: made of brass, which was most likely bronze
+brass: a yellow-brown metal. In the Bible it is most likely bronze or copper
+bread: food baked from flour; often, food of any kind
+breastplate: armour for the chest; also the special piece worn by the high priest
+bride: a woman about to be married or just married
+bridechamber: the room for a wedding
+bridegroom: a man about to be married or just married
+bring: to carry or lead to a place
+brother: a son of the same parents; often a fellow believer or relative
+build: to put together, such as a house
+bullock: a young bull
+buried: put in the ground or a tomb after death
+burn: to be on fire; to destroy with fire
+bury: to put a dead body in the ground or a tomb
+buryingplace: a place to bury the dead
+but: on the other hand; except
+by: near; through the work of
+Cain: the first son of Adam and Eve, who killed his brother Abel
+call: to speak loudly to; to name; to invite
+camel: a large desert animal that carries loads
+can: is able to
+Canaan: the land God promised to Abraham’s family; also a grandson of Noah
+cannot: is not able to
+captain: a leader of soldiers
+captivity: being held prisoner, often far from home
+carriage: baggage, things carried
+carriages: baggage, things carried
+carry: to take from one place to another
+cast: to throw
+caterpiller: a worm-like insect that eats plants
+cattle: cows and oxen; often farm animals of all kinds
+cause: to make happen; a reason; a case at law
+chapman: a trader
+chapmen: traders
+charge: a duty or order; to order
+chariot: a two-wheeled cart pulled by horses, used in war
+charity: giving and kindness; in the King James Bible, love
+cherub: a winged heavenly being
+cherubim: winged heavenly beings
+cherubims: winged heavenly beings
+chesnut: a kind of tree, probably the plane tree
+child: a young person; a son or daughter of any age
+chode: scolded, argued
+choose: to pick out
+Christ: a title for Jesus meaning “the anointed one”, the saviour God promised. In Hebrew the word is Messiah
+christ: the anointed one, the Messiah. In Hebrew the word is Messiah and in Greek it is Christ
+church: the people who follow Jesus; not a building
+circumcise: to cut away the foreskin of a boy, the sign of God’s covenant with Abraham
+circumcision: cutting away the foreskin of a boy, the sign of God’s covenant with Abraham
+city: a large town, often with a wall around it
+clothe: to dress
+cloud: a white or grey mass in the sky; often a sign that God is present
+clovenfooted: having a hoof split in two
+cock: a rooster
+collop: a slice of meat or fat
+come: to move toward a place; to arrive
+comfort: to ease someone’s sadness; help and peace in sadness
+command: to give an order
+commandment: an order, above all one from God
+communicate: to share, to give
+concerning: about
+congregation: a gathering of people, often all Israel together
+consume: to eat up, to destroy
+corn: grain of any kind, such as wheat or barley
+could: was able to
+counsel: advice; a plan
+country: a land; the land outside the city
+countryman: someone from the same land
+countrymen: people from the same land
+covenant: a solemn promise that binds two sides together
+covenantbreaker: someone who breaks a solemn promise
+cracknel: a hard, thin biscuit
+craftsman: someone skilled at making things
+create: to make, above all from nothing, as God made the world
+crookbackt: having a bent back
+cross: the wooden beams on which Jesus died
+crown: a ring worn on the head by a king, or given to a winner
+crucify: to kill by nailing or tying to a cross
+cry: to call out loudly; to weep
+curse: to wish or speak harm on; the harm itself
+cut: to divide with something sharp
+Cæsar: the title of the Roman emperors
+Daniel: a man taken to Babylon as a youth, who stayed faithful to God and was kept safe among lions
+darkness: having no light; often a picture of evil or ignorance
+daughter: a female child; in some places, any female descendant
+David: the shepherd who beat Goliath and became Israel’s great king; many psalms bear his name
+day: the time from one sunrise to the next, or the hours of light; in some places, a longer time
+deacon: someone who serves in the church
+dead: no longer alive
+deaf: not able to hear
+deal: to act toward; to share out; a part or amount
+death: the end of life
+Deborah: a prophetess and judge who led Israel to victory
+debt: what is owed
+debtor: someone who owes
+deep: going far down; the deep is the sea
+deliver: to set free, to rescue; to hand over
+depart: to go away
+desert: dry, empty land
+desire: to want very much
+desolate: empty, ruined, alone
+destroy: to ruin completely
+devil: the enemy of God and of people; an evil spirit
+devour: to eat up quickly, to destroy
+die: to stop living
+disannul: to cancel, to do away with
+disciple: a follower who learns from a teacher
+disputing: arguing
+do: to carry out; to act
+dog: an animal that lives with people; in Bible times most ran wild and were thought unclean
+door: the way into a house or room
+doubletongued: saying one thing to one person and another to someone else
+dove: a bird like a pigeon; a sign of peace and of the Holy Spirit
+down: toward a lower place
+draw: to pull; to come near
+drink: to swallow water or another liquid
+dryshod: without getting one’s feet wet
+dumb: not able to speak
+dung: animal waste, used as fuel or to feed the soil
+during: all through the time of
+durst: dared
+dust: fine, dry earth
+dwellingplace: a home
+each: every one by itself
+eagle: a large bird of prey
+ear: the part of the body that hears; a head of grain; to plough (old use)
+earth: the world; dry land; soil
+east: where the sun rises
+eat: to take in food
+Eden: the garden where the first man and woman lived
+Edom: another name for Esau; also the nation that came from him
+Egypt: the country by the Nile where Israel were slaves before God set them free
+either: one or the other of two
+elder: older; also a leader of the people or of a church
+Elias: the New Testament name for the prophet Elijah
+Elijah: a prophet who stood up to King Ahab and the worship of Baal; called Elias in the New Testament
+Elisha: the prophet who followed Elijah
+else: other; otherwise
+Emmanuel: a name for Jesus meaning “God with us”
+end: the last part; the purpose
+enemy: someone who hates you or fights against you
+ensample: an example
+ensue: to follow after
+enter: to go in
+envy: being unhappy at what others have
+Ephraim: a son of Joseph; also his tribe, and often the whole northern kingdom
+Esaias: the New Testament name for the prophet Isaiah
+Esau: the older twin brother of Jacob, who sold him his birthright for a meal
+escape: to get away from
+Esther: the Jewish queen of Persia who saved her people
+etc: and so on
+eternal: having no end or beginning
+Eve: the first woman
+even: as much as; just so; in some places, evening
+eveningtide: evening
+ever: always; at any time
+everlasting: having no end
+every: each one of all
+evil: wicked, harmful; harm or trouble
+except: but not; in the King James Bible also “unless”
+eye: the part of the body that sees
+eyesalve: a cream for sore eyes
+eyeservice: working only when being watched
+Ezekiel: a prophet to the people taken away to Babylon
+Ezra: the priest who taught God’s law to the people back from Babylon
+face: the front of the head; the presence of someone
+faggot: a bundle of sticks
+faith: trust; believing God and relying on him
+faithful: loyal, able to be trusted
+fall: to drop down; to be defeated
+family: parents, children and relatives
+fast: to go without food, often to pray; also quick, or firmly
+father: a male parent; also an ancestor; God as the one who made us and cares for us
+fatherless: without a father
+fatling: a young animal fattened for eating
+fear: being afraid; also deep respect, as in “the fear of the LORD”
+feast: a large, happy meal; a holy day
+feignedly: in a pretending way
+fellowlabourer: someone who works beside another
+fellowprisoner: someone in prison with another
+fellowservant: someone who serves the same master
+fellowsoldier: someone who serves beside another
+felt: touched; had a feeling
+field: open land, often for growing food
+fight: to struggle against with force
+finally: last of all
+find: to come upon; to discover
+fire: flames and heat
+firepan: a pan for carrying hot coals
+first: before all others
+firstbegotten: the firstborn
+firstborn: the oldest child, who had special rights
+firstfruits: the first of the harvest, given to God
+firstling: the first young one born to an animal
+firstripe: the first to ripen
+fish: an animal that lives in water
+five: the number 5
+flee: to run away
+flesh: the soft part of the body; people; human weakness
+fleshhook: a large fork for lifting meat
+fleshhooks: large forks for lifting meat
+flock: a group of sheep or goats
+follow: to go after; to obey and learn from
+fool: a person without wisdom, often one who ignores God
+foolish: not wise
+foot: the part of the body at the end of the leg
+footman: a soldier or messenger on foot
+for: because; meant to help or belong to
+forasmuch: because, since
+foreknew: knew beforehand
+foreknow: to know beforehand
+foresaw: knew or saw beforehand
+foresee: to know before it happens
+foretold: told beforehand
+forgive: to stop holding a wrong against someone
+forgiveness: no longer holding a wrong against someone
+forgot: did not remember
+form: the shape of something; to shape
+fornication: sex outside marriage
+forth: out, forward
+found: came upon, discovered; also to begin or set up
+four: the number 4
+fourfooted: having four feet
+free: not a slave, not tied; costing nothing
+fro: back; “to and fro” means back and forth
+from: out of; starting at
+frowardness: stubbornness, crookedness
+fruit: what grows on trees and plants; often, the results of how someone lives
+full: holding all it can
+Gabriel: the angel who told Mary she would have a son
+Galilee: the northern area where Jesus grew up and did much of his teaching
+garden: land where plants and trees are grown
+garlick: garlic, a strong-tasting bulb
+garment: a piece of clothing
+gate: the way in through a wall. City gates were where people met and judges sat
+gather: to bring together
+gay: fine, showy (of clothes)
+gazingstock: someone people stare at in scorn
+generation: all the people born around the same time
+gentile: someone who is not Jewish
+Gentiles: people who are not Jewish
+gerah: a small weight, about half a gram
+gerahs: small weights, about half a gram each
+ghost: spirit; the Holy Ghost is the Holy Spirit
+Gideon: a judge who beat a huge army with only 300 men
+give: to hand over, to let someone have
+glad: happy
+glory: great honour, splendour and beauty
+go: to move from one place to another
+goat: a farm animal with horns
+god: the maker and ruler of all things; with a small g, a false god or idol
+godly: living in a way that honours God
+gold: a precious yellow metal
+Goliath: the giant David beat with a sling and a stone
+good: right, kind, pleasing
+goodliness: beauty
+goodly: fine, beautiful, large
+goodman: the man in charge of a house
+gospel: good news; the message about Jesus
+grace: kindness that has not been earned; God’s free favour
+grapegatherer: someone who picks grapes
+grave: a place where the dead are buried
+graveclothes: the cloths wrapped around a dead body
+grayheaded: old, with grey hair
+great: large; important
+groaning: a deep sound of pain or sadness
+ground: the surface of the earth; soil; also crushed to powder
+ha: a cry of surprise or joy
+hand: the part of the body at the end of the arm; often a picture of power or care
+handywork: what someone has made
+Hannah: the mother of Samuel, who prayed for a child
+happy: joyful, blessed
+harlot: a woman who sells sex; sometimes a picture of people leaving God for idols
+harp: a musical instrument with strings
+harvest: the time for gathering crops; the crops gathered
+hate: to dislike very strongly
+have: to own or hold; also used to show something is finished
+he: the man, boy or person just spoken of
+head: the top part of the body; a leader
+heal: to make well
+hear: to notice with the ears; to listen and obey
+heart: the part of the body that pumps blood; in the Bible, the place of thoughts, feelings and choices
+heaven: the sky; the place where God is
+heavens: the sky, with the sun, moon and stars
+heir: someone who will receive what another leaves behind
+hell: the place of the dead, or the place of punishment
+helmet: a hard covering for the head
+hen: a mother bird
+her: the woman or girl just spoken of; belonging to her
+herdman: someone who looks after cattle or sheep
+herdmen: people who look after cattle or sheep
+here: in this place
+hereby: by this
+herein: in this
+hereof: of this
+heretofore: before now
+hereunto: to this
+Herod: the name of several rulers; one tried to kill Jesus as a baby
+hers: belonging to her
+herself: her, and no one else
+Hezekiah: a good king of Judah who trusted God when Assyria attacked
+hide: to put or stay out of sight; an animal’s skin
+high: far above the ground; important
+highminded: proud
+him: the man, boy or person just spoken of
+himself: him, and no one else
+his: belonging to him; in the King James Bible also “its”
+ho: a call to get someone’s attention
+hold: to keep in the hand
+holily: in a holy way
+holy: set apart for God; pure
+holyday: a feast day
+homeborn: born in that house or land
+honor: great respect; to show great respect
+hope: looking forward to something good; trust
+horse: a large animal used for riding and in war
+horseman: a soldier or traveller riding a horse
+hosen: clothing for the legs
+host: a great number, often an army
+hosts: great numbers, often armies
+houghed: cut the leg tendons of an animal so it could not run
+house: a building to live in; also a family and its descendants
+how: in what way
+howbeit: however, but
+howsoever: in any case; however
+humble: not proud; to make low
+hundred: the number 100
+hunger: the need for food
+hungred: hungry
+i: the person speaking
+idol: a false god; something worshipped in place of God
+if: supposing that
+image: a likeness; often a statue made to be worshipped
+Immanuel: a name meaning “God with us”
+in: inside; during; by means of
+inasmuch: because; to the degree that
+incense: spices burned to make a sweet smell in worship; often a picture of prayer
+inhabitant: someone who lives in a place
+inheritance: what is passed on to the children; often, the land God gave Israel
+insomuch: so much that
+into: to the inside of
+Isaac: the son God promised to Abraham and Sarah, and the father of Jacob and Esau
+Isaiah: a prophet in Jerusalem whose book tells of God’s coming servant; called Esaias in the New Testament
+isle: an island, or land by the sea
+Israel: the name God gave Jacob; also the nation that came from him
+it: the thing just spoken of
+its: belonging to it
+itself: it, and nothing else
+Jacob: the son of Isaac, also named Israel. His twelve sons began the twelve tribes
+James: the brother of John and an apostle; also the name of a brother of Jesus
+jeoparded: put in danger
+Jeremiah: a prophet who warned Jerusalem before it was destroyed
+Jerusalem: the main city of God’s people, where the temple stood
+Jesus: God’s Son, born in Bethlehem. He taught, healed, died on a cross and rose from the dead
+Jew: one of the people of Judah; later, anyone from the people of Israel
+Jezebel: the wife of King Ahab, who led Israel to worship Baal
+Job: a good man who suffered greatly and asked God why
+John: an apostle of Jesus; also John the Baptist, who told people to get ready for him
+Jonah: the prophet who ran from God, was swallowed by a great fish, and then preached in Nineveh
+Jonathan: the son of King Saul, and David’s close friend
+Jordan: the river Israel crossed into the promised land, and where Jesus was baptized
+Joseph: the son of Jacob who was sold as a slave and became a ruler in Egypt; also the husband of Mary, the mother of Jesus
+Joshua: the leader who took Israel into the promised land after Moses
+joy: deep gladness
+Judaea: the southern area around Jerusalem in the time of Jesus
+Judah: a son of Jacob; also his tribe, and the southern kingdom with Jerusalem in it
+Judas: the apostle who handed Jesus over to his enemies; also the name of several other men
+judge: someone who decides what is right; to decide. In the book of Judges, a leader who saved Israel
+judgment: a decision about right and wrong; punishment; justice
+Judæa: the southern area around Jerusalem in the time of Jesus
+just: fair, doing what is right; only
+justice: fairness; doing what is right
+justified: declared right with God
+justify: to declare that someone is right with God
+keep: to hold on to; to guard; to obey
+kill: to end a life
+kind: gentle and caring; a sort or type
+king: the man who rules a country
+kingdom: the land and people a king rules; the kingdom of God is where God rules
+kinsman: a male relative
+kinsmen: relatives
+kneadingtrough: a bowl for making dough
+know: to have something in the mind, to be sure of it; to be close to someone
+knowledge: what is known and understood
+labourer: someone who works, often in the fields
+lamb: a young sheep. Jesus is called the Lamb of God
+lame: not able to walk well
+lamp: a light, often a small clay bowl of oil with a wick
+land: ground; a country
+laugh: to make the sound of joy, or of scorn
+law: a rule to be obeyed; often the law God gave through Moses, or the first five books of the Bible
+lay: was resting flat; also to put down
+Lazarus: the friend Jesus raised from the dead; also a poor man in one of his stories
+Leah: the first wife of Jacob
+leathern: made of leather
+leave: to go away from; to let something stay behind
+Lebanon: a mountain land north of Israel, known for its cedar trees
+left: the side opposite to right; also went away from, or let stay behind
+leper: someone with a skin disease, who had to live apart from others
+leprosy: a word for several skin diseases
+lest: so that it does not happen that
+let: to allow; in a few places, to hold back
+Levi: a son of Jacob, whose tribe served at the temple
+Levites: the tribe of Levi, who served at the tabernacle and temple
+liberty: freedom
+lie: to rest flat; to say what is not true; something untrue
+life: being alive
+lift: to raise
+light: what makes things easy to see; often stands for truth and for God; not heavy
+like: the same as, similar to
+likeminded: thinking the same way
+lion: a large, strong wild cat
+little: small; not much
+live: to be alive; to have a home somewhere
+lo: look, see
+locust: an insect like a grasshopper; great swarms eat all the crops
+loin: the waist and hips
+loins: the waist and hips
+look: to turn the eyes toward
+lookingglass: a mirror
+lord: a master or ruler; often God. LORD in capital letters stands for God’s own name in Hebrew
+Lot: the nephew of Abraham, who escaped when Sodom was destroyed
+lot: a small stone or stick used to make a choice, with the outcome left to God; also a person’s share
+love: deep care for someone; to care deeply for someone
+loved: dearly cared for; cared deeply
+lovingkindness: faithful, steady love and kindness
+Luke: a doctor who travelled with Paul; the third Gospel and Acts are said to be his
+lust: a strong wrong desire
+maidservant: a female servant
+make: to cause something to be; to build or create
+man: a grown male person; often, any person
+Manasseh: a son of Joseph; also his tribe, and a king of Judah
+manner: a way of doing something; a kind
+many: a large number
+Mark: a helper of Paul and Peter; the second Gospel bears his name
+mark: a sign or spot; to put a sign on; to notice carefully
+Martha: the sister of Mary and Lazarus, friends of Jesus
+Mary: the mother of Jesus; also the name of several other women, such as Mary Magdalene
+Matthew: a tax collector who became an apostle; the first Gospel bears his name
+may: is allowed to; might
+me: the person speaking
+measure: to find the size of; an amount
+menpleasers: people who only try to please others
+menservants: male servants
+menstruous: having a monthly period
+merchantman: a trader
+merchantmen: traders
+mercy: kindness to someone who could be punished
+merryhearted: happy, cheerful
+messiah: the anointed one, the saviour God promised
+Michael: a leading angel; also the name of several men
+midst: the middle
+might: perhaps will; also great strength
+mighty: very strong
+mine: belonging to me
+minister: someone who serves; to serve
+miracle: a wonder done by God’s power
+Moab: a nation east of the Dead Sea; also the son of Lot it came from
+month: about 30 days, counted from one new moon to the next
+more: a greater amount; again
+morning: the first part of the day
+Moses: the leader who brought Israel out of slavery in Egypt and gave them God’s law
+motheaten: with holes eaten by moths
+mother: a female parent
+mountain: very high land
+mourn: to show deep sadness, above all for the dead
+mouth: the part of the body used to eat and speak
+move: to go or cause to go from one place to another; to stir the feelings
+much: a large amount
+murder: to kill a person unlawfully
+must: has to
+my: belonging to me
+myself: me, and no one else
+naked: without clothes
+name: what someone is called; often, who a person is and what they are known for
+nation: a people with their own land or ruler
+Nazareth: the town in Galilee where Jesus grew up
+near: close by
+Nebuchadnezzar: the king of Babylon who destroyed Jerusalem
+neesing: sneezing
+Nehemiah: the man who led the rebuilding of Jerusalem’s walls
+neighbor: someone who lives near; Jesus taught that it means anyone we can help
+neither: not one and not the other
+nephew: the son of a brother or sister; in the King James Bible also a grandson
+nephews: the sons of a brother or sister; in the King James Bible also grandsons
+new: not seen or known before; fresh
+night: the dark hours
+Nineveh: the chief city of Assyria, where Jonah was sent
+no: not any; the opposite of yes
+Noah: the man who built the ark and was saved with his family from the flood
+none: not one
+nor: and not
+not: in no way
+nothing: not any thing
+now: at this time
+number: how many; to count
+o: a cry used when speaking to someone
+obey: to do what one is told
+occupy: to use, to trade with
+of: belonging to; from; about
+off: away from
+offer: to hold out as a gift; to bring a sacrifice to God
+offering: a gift brought to God
+offscouring: dirt that is scraped off and thrown away
+oh: a cry of feeling
+oil: a liquid pressed from olives, used for food, lamps and anointing
+old: having lived or lasted a long time
+olive: a small fruit pressed for oil
+oliveyard: land where olive trees grow
+on: touching the top of; at the time of
+one: the number 1; a single person or thing
+only: just one; no more than
+open: not shut
+or: one or the other
+orphan: a child whose parents have died
+ospray: a large bird that eats fish
+other: a different one
+others: other people or things
+our: belonging to us
+ours: belonging to us
+ourselves: us, and no one else
+out: away from the inside
+outwent: went faster than
+over: above; across; in charge of
+overlaid: covered over; also lay on top of
+overpast: gone by
+overseer: someone who is in charge of others
+own: belonging to oneself
+ox: a strong animal used to pull a plough
+paps: the breasts
+part: a piece of something; a share
+pass: to go by; to happen, as in “it came to pass”
+pastor: a shepherd; someone who cares for God’s people
+patience: waiting calmly; going on without giving up
+Paul: the apostle who carried the good news to many lands and wrote many New Testament letters
+peace: quiet, without war or worry; wholeness and being well
+people: men, women and children; often one whole nation
+perfect: complete, with nothing missing; without fault
+perish: to die, to be destroyed; to be lost
+Peter: a fisherman who became a leading apostle of Jesus; also called Simon and Cephas
+Pharaoh: the title of the kings of Egypt
+Pharisees: a group known for keeping the Jewish law strictly
+Philistines: a people on the coast of Canaan who often fought Israel
+Pilate: the Roman governor who sentenced Jesus to death
+pillar: a tall post of stone or wood, or something shaped like one
+piss: to pass water
+place: a spot, a position; to put
+plague: a terrible sickness or disaster
+plumbline: a string with a weight, used to see if a wall is straight
+poor: having little money; weak
+pour: to make a liquid flow
+pourtray: to draw or carve a picture
+power: strength; the right to rule
+praise: to say how good someone is; words that do this
+pray: to speak with God; also “please”, as in “I pray thee”
+prayer: speaking with God
+preach: to tell God’s message to people
+pressfat: the tank under a winepress
+pride: thinking too highly of oneself
+priest: a man who offered sacrifices and led worship for the people
+prince: the son of a king; a ruler or leader
+promise: to say that one will surely do something; what was said
+prophesy: to speak God’s message, sometimes about the future
+prophet: someone who speaks God’s message
+pruninghook: a curved blade for trimming vines
+psalm: a song to God
+pure: clean, not mixed with anything wrong
+put: to set in a place
+putrifying: rotting
+quicken: to make alive
+Rachel: the wife Jacob loved most, mother of Joseph and Benjamin
+ravin: prey; to tear like a wild animal
+Rebekah: the wife of Isaac, and mother of Jacob and Esau
+receive: to be given; to accept
+reign: to rule as king
+rejoice: to be very glad
+remain: to stay; to be left
+remember: to keep in mind; to call back to mind
+rest: to stop and be still; what is left over
+resurrection: rising from the dead to live again
+return: to come or go back
+reward: what is given in return for what was done
+rib: one of the bones around the chest
+rie: a grain, probably spelt
+right: correct, just; the side opposite to left
+ringstraked: marked with rings or stripes
+rise: to get up, to go up
+river: a large stream of water
+Rome: the chief city of the Roman empire
+round: shaped like a ball or ring; on all sides
+rule: to be in charge; a law
+Ruth: a woman from Moab who stayed with Naomi, and became the great-grandmother of David
+sabbath: the day of rest, the seventh day of the week
+sacrifice: something given up to God, often an animal offered on an altar
+Sadducees: a group of leading Jewish families who did not believe the dead will rise
+saint: someone who belongs to God
+sake: “for the sake of” means because of, or to help
+salt: white grains used to flavour food and keep it fresh
+saltpit: a place where salt is dug
+salvation: being rescued; being saved from sin and death
+Samaria: the capital of the northern kingdom of Israel, and later the area around it
+same: not different
+Samson: a judge with great strength, who fought the Philistines
+Samuel: the prophet who anointed Saul and then David as king
+sanctuary: a holy place set apart for God
+Sarah: the wife of Abraham, who had Isaac in her old age; first called Sarai
+Satan: the enemy of God and of people; the name means one who stands against
+Saul: the first king of Israel; also the Hebrew name of the apostle Paul
+save: to rescue from danger, sin or death; in a few places, “except”
+saw: noticed with the eyes; also a tool for cutting
+say: to speak words
+scall: a scaly patch on the skin
+scripture: the holy writings
+scriptures: the holy writings
+sea: a great body of salt water, or a large lake
+see: to notice with the eyes; to understand
+seed: what a plant grows from; often, children and descendants
+seek: to look for
+selah: a word found in the Psalms, perhaps telling the singers or players to pause
+self: one’s own person
+selfwilled: wanting only one’s own way
+selves: people themselves
+send: to make someone or something go
+seraphims: fiery winged heavenly beings
+serpent: a snake
+servant: someone who works for or serves another
+serve: to work for; to worship
+set: to put in a place; to fix
+seven: the number 7, often a sign of completeness in the Bible
+shall: will; is going to, or must
+she: the woman or girl just spoken of
+sheep: a woolly farm animal; often a picture of God’s people
+sheepshearer: someone who cuts the wool from sheep
+shepherd: someone who looks after sheep; often a picture of God, Jesus or a leader
+shield: something held up for protection in battle
+shipman: a sailor
+shipmaster: the captain of a ship
+shipmen: sailors
+shoelatchet: a strap for a sandal
+should: ought to; would
+shoulderpiece: a strap over the shoulder
+sick: ill
+side: the left or right part; an edge
+sight: seeing; what is seen
+sign: something that shows or points to something else; often a wonder from God
+silver: a precious white metal, used as money
+Simon: the first name of Peter; also the name of several other men
+sin: doing what God says is wrong, or not doing what is right
+Sinai: the mountain where God gave Moses the law
+since: from that time; because
+sit: to rest on a seat
+sixscore: 120
+slay: to kill
+smite: to hit hard; to strike down or kill
+snuffdish: a small dish for burnt lamp wicks
+so: in this way; for that reason; very
+Sodom: a city destroyed for its great wickedness
+soever: of any kind, at all
+Solomon: the son of David, a king known for his wisdom, who built the temple in Jerusalem
+some: a few; a part of
+something: a thing not named
+son: a male child; in some places, any descendant
+sorrow: deep sadness
+soul: the life inside a person; the whole person
+sparrow: a small, common bird
+speak: to say words
+spear: a long pole with a sharp point
+spin: to twist wool or flax into thread
+spirit: the part of a person that is not the body; a being without a body; the Holy Spirit
+spirits: beings without a body
+spoil: things taken in war; to rob; to ruin
+spun: twisted wool or flax into thread
+spunge: a sponge
+stand: to be on one’s feet; to stay firm
+staves: long sticks or poles
+steal: to take what belongs to someone else
+Stephen: the first follower of Jesus to be killed for his faith
+steward: someone who looks after another’s house or money
+stiffnecked: stubborn
+stone: a piece of rock; to kill by throwing stones
+straitness: hardship, being hemmed in
+strange: not known; foreign
+stranger: a person from another land; someone not known
+strength: being strong
+strong: having power
+stumblingblock: something that makes a person trip or fall into sin
+stumblingstone: a stone people trip over
+such: of that kind
+suck: to drink milk from the breast
+suffer: to feel pain; also to allow
+sun: the star that gives us light by day
+surely: without doubt
+swear: to make a solemn promise; to take an oath
+sword: a weapon with a long blade
+sycomore: a kind of fig tree
+Syria: the land north-east of Israel; its main city was Damascus
+tabret: a small hand drum
+take: to get hold of; to carry away
+teach: to help someone learn
+tear: a drop of water from the eye; to rip
+teat: the breast
+tell: to say to someone; in some places, to count
+temple: the building where people worshipped; in Jerusalem, the house of God
+ten: the number 10
+tent: a shelter made of cloth or skins
+testament: a covenant, a solemn agreement; a will
+testimony: what a witness says is true; in some places, the law God gave
+than: compared with
+that: the one over there, or the one just spoken of; who or which; so that
+the: used before a person or thing already known
+their: belonging to them
+theirs: belonging to them
+them: the people or things just spoken of
+themselves: them, and no one else
+then: at that time; next
+there: in that place
+thereat: at it; in it
+thereby: by it
+therefore: for that reason
+therein: in it
+thereof: of it
+thereon: on it
+thereout: out of it
+thereto: to it
+thereunto: to that
+thereupon: on that; then
+therewith: with it
+these: the ones here
+they: the people or things just spoken of
+thief: someone who steals
+thing: an object, a matter or an event
+thirst: the need for water
+thirtyfold: thirty times as much
+this: the one here
+thitherward: toward that place
+Thomas: the apostle who wanted to see the risen Jesus for himself
+those: the ones there
+though: even if
+thousand: the number 1,000
+three: the number 3
+threshingfloor: a flat, hard place where grain was beaten out of its husks
+throne: a king’s seat; his right to rule
+through: from one side to the other; by means of
+thyself: yourself
+till: up to the time that
+time: when something happens; minutes, days and years
+Timothy: a young helper of Paul, who wrote him two letters
+to: toward; in the direction of
+together: with each other
+tongue: the part of the mouth used to speak; a language
+toward: in the direction of
+tree: a tall plant with a trunk; in some places, the cross
+trespass: to do wrong to someone, to break a law; a wrong
+tribe: a large family group; Israel had twelve
+trouble: difficulty, worry; to disturb
+trumpet: a horn blown to call people or make music
+trust: to rely on; to be sure of
+truth: what is real and right
+turn: to go another way; to change
+two: the number 2
+twoedged: sharp on both sides
+unbeliever: someone who does not believe
+unblameable: without fault
+uncircumcised: not circumcised; often, people outside God’s covenant with Israel
+uncircumcision: not being circumcised; people who are not Jewish
+unclean: not clean; not allowed by God’s law for worship or food
+under: below; ruled by
+undersetter: a support
+undersetters: supports
+understand: to know what something means
+understanding: knowing what something means; good sense
+unless: except if
+unmoveable: not able to be moved
+unsearchable: too great to be fully understood
+until: up to the time that
+unto: to
+unwalled: without a wall
+unwashen: not washed
+up: toward a higher place
+upon: on
+upright: honest, good
+us: the people speaking
+valley: low land between hills
+very: greatly; truly
+vessel: a container such as a pot or jar; a ship; a person God uses
+vine: a plant that climbs, above all the one grapes grow on. Jesus said “I am the true vine”
+vinedresser: someone who looks after grape vines
+vineyard: land where grapes grow
+virgin: a woman who has not had sex; a young unmarried woman
+voice: the sound made by speaking
+void: empty
+vow: a solemn promise made to God
+wait: to stay until something happens
+walk: to go on foot; often, the way a person lives
+wall: a tall barrier of stone or brick
+war: fighting between nations
+washpot: a bowl for washing
+watchman: a guard who looks out for danger
+water: what rivers and seas are made of, and what people drink
+waterpot: a jar for water
+waterspring: a place where water comes out of the ground
+way: a road or path; the manner in which someone lives
+we: the people speaking
+weary: very tired
+well: in a good way; healthy; also a deep hole for water
+wellbeloved: dearly loved
+wellpleasing: giving pleasure
+whale: a very large sea animal; in the King James Bible, any great sea creature
+what: which thing; that which
+whatsoever: anything that
+wheat: a grain used to make bread
+when: at what time; at the time that
+whensoever: at any time that
+where: in what place
+whereas: while on the other hand
+whereby: by which
+wherefore: why; for this reason
+wherein: in which
+whereinsoever: in whatever way
+whereinto: into which
+whereof: of which
+whereon: on which
+wheresoever: anywhere that
+whereto: to what, to which
+whereunto: to which
+whereupon: on which; and then
+wherewith: with which
+whether: if it is one or the other
+which: what one; that; in the King James Bible also “who”
+while: during the time that
+whilst: during the time that
+whithersoever: to any place that
+who: which person; the person that
+whole: complete; healthy
+whom: which person; the person that
+whomsoever: anyone whom
+whore: a woman who sells sex, or who is unfaithful; often a picture of people leaving God for idols
+whoredom: sex outside marriage; often a picture of worshipping idols
+whorish: unfaithful
+whose: belonging to which person
+whosesoever: belonging to anyone who
+whoso: anyone who
+wicked: evil, doing what is wrong
+widow: a woman whose husband has died
+wife: a married woman
+wilderness: empty land where few people live, often desert
+will: is going to; to want or choose; what someone wants
+wind: moving air; to twist or wrap
+wine: a drink made from grapes
+wisdom: knowing what is right and how to live by it
+wise: having good judgment; also a way or manner, as in “in no wise”
+with: together; by means of
+within: inside
+without: not having; in the King James Bible also “outside”
+witness: someone who saw and tells what happened
+wolf: a wild animal like a large dog
+woman: a grown female person
+womb: the place in a mother where a baby grows
+womenservants: female servants
+wonder: something that amazes, a miracle; to be amazed
+word: something said; a message. Jesus is called the Word
+work: something done or made; to do a task
+workman: someone who does a job with skill
+world: the earth and everyone in it; in some places, this age
+worm: a small crawling animal
+worship: to honour God with love and respect; in a few places, to bow to a person
+would: was willing to; was going to
+wound: a hurt or cut in the body; also wrapped around
+wrath: great anger
+write: to put words on a page or stone
+ye: you: said to more than one person
+year: twelve months
+yesternight: last night
+yet: still; until now; but
+yoke: a wooden bar that joins two animals to pull together
+you: the person or people spoken to
+young: not old
+your: belonging to you
+yours: belonging to you
+yourself: you, and no one else
+yourselves: you, and no one else
+Zion: a hill in Jerusalem; often the whole city, or God’s people

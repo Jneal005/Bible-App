@@ -12,3 +12,5 @@ psycopg[binary]>=3.1
 # push notifications: encrypts and signs messages; tzdata because small Docker images have no time zone list
 pywebpush>=2.0
 tzdata
+# listening together: a live connection to each device
+websockets>=13

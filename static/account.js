@@ -4,7 +4,7 @@
    How keeping in step works: after each sync we remember a fingerprint of every item (syncBase). Next time, an item
    whose fingerprint changed is sent, and one that is gone is sent as deleted. The server answers with whatever this
    browser hasn't seen. */
-const AC = { on: false, user: null, email: '', step: 'email', msg: '', busy: false, state: '', timer: 0, last: 0 };
+const AC = { on: false, known: false, user: null, email: '', step: 'email', msg: '', busy: false, state: '', timer: 0, last: 0 };
 const KINDS = ['journal', 'highlights', 'saved', 'asked', 'notes', 'chapters', 'days', 'plans', 'memory'], BATCH = 200;
 
 function kept() { return `<span data-kept>${AC.user ? 'your account' : 'this browser'}</span>`; }
@@ -125,7 +125,7 @@ async function acTry(work) {                             // one thing at a time,
   AC.busy = false; drawAccount(); $('#acC')?.focus();
 }
 const sendCode = () => api('/api/account/code', { method: 'POST', body: JSON.stringify({ email: AC.email }) });
-function signedIn(user) { AC.user = user; AC.step = 'email'; AC.state = 'Saving\u2026'; drawAccountLabels(); syncNow().catch(() => {}); }
+function signedIn(user) { AC.user = user; AC.step = 'email'; AC.state = 'Saving\u2026'; drawAccountLabels(); syncNow().catch(() => {}); NT.owner(); FRIENDS.ready(); }
 $('#acBox').addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'acEmail') { AC.email = $('#acE').value.trim(); acTry(async () => { await sendCode(); AC.step = 'code'; }); }
@@ -142,15 +142,16 @@ $('#acBox').addEventListener('click', e => {
     await api('/api/account/signout', { method: 'POST' });
     clearHeld(); forgetAll(); leave('You are signed out. Your things are safe in your account and no longer on this device.');
   });
-  else if (act === 'delete' && confirm('Delete your account and everything saved in it? This can\u2019t be undone. What is on this device stays here.')) acTry(async () => {
+  else if (act === 'delete' && confirm('Delete your account and everything saved in it, including your friends? This can\u2019t be undone. What is on this device stays here.')) acTry(async () => {
     await api('/api/account', { method: 'DELETE' });
     localStorage.removeItem('syncBase'); leave('Your account and everything saved in it has been deleted.');
   });
 });
-function leave(msg) { clearTimeout(AC.timer); AC.user = null; AC.email = ''; AC.step = 'email'; AC.msg = msg; current = null; $('#log').innerHTML = ''; chat = []; drawAccountLabels(); redraw(); }
+function leave(msg) { clearTimeout(AC.timer); AC.user = null; AC.email = ''; AC.step = 'email'; AC.msg = msg; current = null; $('#log').innerHTML = ''; chat = []; drawAccountLabels(); redraw(); NT.owner(); FRIENDS.ready(); }
 
 async function startAccount() {
-  try { const r = await api('/api/account'); AC.on = r.enabled; AC.user = r.user; } catch (err) { return; }   // unreachable: carry on as before
+  try { const r = await api('/api/account'); AC.on = r.enabled; AC.user = r.user; AC.known = true; } catch (err) { AC.known = true; FRIENDS.ready(); return; }   // unreachable: carry on as before
   drawAccountLabels(); if (!$('#account').hidden) drawAccount();
   if (AC.user) syncNow().catch(() => {});
+  NT.owner(); FRIENDS.ready();
 }
