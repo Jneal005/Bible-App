@@ -6,6 +6,7 @@ const NT = (() => {
                 ['inspire', 'Encouragement', 'A motivating scripture or saying, once a day', 0],      // app/push.py picks a different hour each day; 0 is on
                 ['community', 'Community', 'When there are new prayer requests or testimonies', 12],
                 ['reading', 'Reading reminder', 'Only on days you haven\u2019t opened the app', 19],
+                ['friends', 'Friends', 'Verses, challenges and prayers from people you\u2019ve added', 0],      // sent the moment it happens; 0 is on
                 ['feedback', 'Reviews and ideas', 'Tell us how the app is doing and what to add', 17]];      // Saturdays only: the day and hour are set in app/push.py
   const DEFAULTS = Object.fromEntries(ROWS.map(r => [r[0], r[3]])), OFF = -1;
   const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -14,13 +15,13 @@ const NT = (() => {
 
   function prefs() {
     const p = jget('pushPrefs', 'null');
-    if (p) for (const id of ['feedback', 'learn', 'inspire']) if (p[id] === undefined) p[id] = Object.values(p).some(h => h !== OFF) ? DEFAULTS[id] : OFF;      // saved before these existed: the server chose the same way
+    if (p) for (const id of ['feedback', 'learn', 'friends', 'inspire']) if (p[id] === undefined) p[id] = Object.values(p).some(h => h !== OFF) ? DEFAULTS[id] : OFF;      // saved before these existed: the server chose the same way
     return p;
   }
   const today = () => new Date().toDateString();
   const clock = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const fixed = id => id === 'feedback' || id === 'inspire';
-  const when = (id, h) => id === 'inspire' ? 'at a random time' : id === 'feedback' ? `${new Date(2000, 0, 1).toLocaleDateString([], { weekday: 'long' })}s, ${clock(h)}` : clock(h);      // 1 January 2000 was a Saturday
+  const fixed = id => ['feedback', 'friends', 'inspire'].includes(id);
+  const when = (id, h) => id === 'inspire' ? 'at a random time' : id === 'friends' ? 'right away' : id === 'feedback' ? `${new Date(2000, 0, 1).toLocaleDateString([], { weekday: 'long' })}s, ${clock(h)}` : clock(h);      // 1 January 2000 was a Saturday
   const invite = () => document.querySelectorAll('[data-nt-invite]').forEach(e => e.hidden = !!prefs() || !(able || apple));
 
   /* ---------- talking to the browser and the server ---------- */
@@ -76,7 +77,7 @@ const NT = (() => {
     }
     box.innerHTML = `<form class="card">${ROWS.map(([id, title, about, usual]) => { const h = hours[id], ticked = h !== OFF, at = ticked ? h : usual;
       return `<div class="ntRow"><label><input type="checkbox" data-nt="${id}"${ticked ? ' checked' : ''}${off}><span><b>${title}</b><small>${about}</small></span></label>
-        ${fixed(id) ? `<span class="ntAt">${when(id, usual).replace('at a r', 'R')}</span>` : `<select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select>`}</div>`; }).join('')}
+        ${fixed(id) ? `<span class="ntAt">${when(id, usual).replace(/^(at a )?r/, 'R')}</span>` : `<select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select>`}</div>`; }).join('')}
       <div class="row" style="margin-top:18px">${on ? `<button type="button" data-do="test"${off}>Send me one now</button><button type="button" data-do="off"${off}>Turn off</button>` : `<button type="button" class="primary" data-do="on"${off}>Turn on notifications</button>`}</div>${note}
       <p class="meta" style="margin:14px 0 0">Times follow this device\u2019s clock and can be a few minutes late. Each device has its own settings.</p></form>`;
   }
@@ -153,8 +154,13 @@ const NT = (() => {
   function checkIn() {
     if (able && prefs() && Notification.permission === 'granted' && seenDay !== today()) { seenDay = today(); save(prefs()).catch(() => { seenDay = ''; }); }
   }
+  /* The server sends news from friends to the devices a person is signed in on, so it must hear when that changes. */
+  function owner() {
+    const who = AC.user ? AC.user.id : ''; if (!able || !prefs() || Notification.permission !== 'granted' || ls('pushOwner', '') === who) return;
+    save(prefs()).then(() => lset('pushOwner', who)).catch(() => {});
+  }
   return {
-    due, read, note,
+    due, read, note, owner,
     show() { msg = ''; draw(); if (able) prepare(); },
     start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };

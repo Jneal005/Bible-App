@@ -97,7 +97,7 @@ const STUDY = (() => {
   const opened = new Set();                              // lists left open stay open when the page is drawn again
   const dayRow = (p, s, d) => `<li><label><input type="checkbox" data-day="${p.id}|${d}"${s.done[d] ? ' checked' : ''}><span>Day ${d + 1}</span></label><span class="stLinks">${p.days[d].map(ch => `<a class="nav" href="${chUrl(ch)}">${esc(ch)}</a>`).join(', ')}</span></li>`;
   const planCard = (p, s) => `<div class="card stPlan" data-plan="${p.id}"><h3>${esc(p.title)}</h3><p class="meta">${s.at < 0 ? `Finished. All ${length(p).toLowerCase()} done.` : `Day ${s.at + 1} of ${p.days.length}`}</p>${bar(s.count, p.days.length)}
-      <div class="row">${s.at < 0 ? '<button type="button" data-pl="start">Read it again</button>' : `<a class="btn primary nav" href="${chUrl(s.next)}">Read ${esc(s.next)}</a>`}<button type="button" data-pl="stop">${s.at < 0 ? 'Remove' : 'Stop this plan'}</button></div>
+      <div class="row">${s.at < 0 ? '<button type="button" data-pl="start">Read it again</button>' : `<a class="btn primary nav" href="${chUrl(s.next)}">Read ${esc(s.next)}</a>`}<button type="button" data-fr="plan" data-plan="${p.id}">Read with a friend</button><button type="button" data-pl="stop">${s.at < 0 ? 'Remove' : 'Stop this plan'}</button></div>
       <details data-open="plan:${p.id}"${opened.has('plan:' + p.id) ? ' open' : ''}><summary>All ${length(p) === 'One year' ? '365 days' : length(p)}</summary><ol class="stDays"></ol></details></div>`;
   function suggested() {                                 // plans that suit the goals from the welcome survey come first
     const goals = jget('survey', '{}')?.goals || [];
@@ -171,10 +171,12 @@ const STUDY = (() => {
   const IDEAS = ['John 3:16', 'Psalms 23:1', 'Philippians 4:13', 'Proverbs 3:5', 'Joshua 1:9', 'Romans 8:28'];
   const dueList = () => Object.entries(all('memory')).filter(([, m]) => m.due <= dayKey()).sort((a, b) => a[1].due < b[1].due ? -1 : a[1].due > b[1].due ? 1 : a[1].at - b[1].at).map(([ref]) => ref);
   let ME = null;                                         // the practice on screen: { ref, step, shown, queue, said }
-  function memorize(ref, text, link) {
+  function learn(ref, text, link) {
     const mine = all('memory');
     if (!mine[ref]) { mine[ref] = { text, link, level: 0, due: dayKey(), at: Date.now() }; put('memory', mine); USAGE.did('memorize'); note(); }
-    go('/?tab=memory'); practise([ref]);
+  }
+  function memorize(ref, text, link) {
+    learn(ref, text, link); go('/?tab=memory'); practise([ref]);
   }
   function practise(queue) {
     const ref = queue[0], m = all('memory')[ref]; if (!m) { ME = null; return drawMemory(); }
@@ -208,7 +210,7 @@ const STUDY = (() => {
       (due.length ? `<div class="card stDue"><h3>${plural(due.length, 'verse')} to practise</h3><p>It takes about a minute each.</p><button type="button" class="primary" data-mm="all">Start</button></div>` : refs.length ? '<div class="card stDue"><h3>Nothing to practise today</h3><p>Each verse comes back after a longer wait every time you know it. That is what makes it stay.</p></div>' : '') +
       `<form id="mmForm" class="row"><input type="text" id="mmQ" maxlength="60" aria-label="Verse to learn" placeholder="Add a verse, like John 3:16" autocomplete="off"><button class="primary">Add</button></form><div id="mmErr" class="meta" role="alert"></div>
       ${IDEAS.some(r => !mine[r]) ? `<div class="chips">${IDEAS.filter(r => !mine[r]).map(r => `<button type="button" class="chip" data-add="${r}">${r}</button>`).join('')}</div>` : ''}
-      ${refs.length ? '<h3 class="h3">Your verses</h3>' + refs.sort((a, b) => mine[a].due < mine[b].due ? -1 : 1).map(r => `<div class="verse"><a class="ref nav" href="${mine[r].link}">${esc(r)}</a>${esc(mine[r].text)}<div class="row stRow"><span class="meta">${state(mine[r])} \u00b7 next ${pretty(mine[r].due)}</span><button type="button" data-prac="${esc(r)}">Practise</button><button type="button" data-drop="${esc(r)}">Remove</button></div></div>`).join('') : ''}`;
+      ${refs.length ? '<h3 class="h3">Your verses</h3>' + refs.sort((a, b) => mine[a].due < mine[b].due ? -1 : 1).map(r => `<div class="verse"><a class="ref nav" href="${mine[r].link}">${esc(r)}</a>${esc(mine[r].text)}<div class="row stRow"><span class="meta">${state(mine[r])} \u00b7 next ${pretty(mine[r].due)}</span><button type="button" data-prac="${esc(r)}">Practise</button><button type="button" data-fr="memory" data-ref="${esc(r)}">With a friend</button><button type="button" data-drop="${esc(r)}">Remove</button></div></div>`).join('') : ''}`;
     said = '';
   }
   let said = '';
@@ -220,13 +222,14 @@ const STUDY = (() => {
     said = knew ? `Well done. ${ref} comes back ${pretty(m.due) === 'tomorrow' ? 'tomorrow' : 'on ' + pretty(m.due)}.` : `That\u2019s all right. ${ref} comes back tomorrow.`;
     if (ME.queue.length) practise(ME.queue); else { ME = null; drawMemory(); window.scrollTo({ top: 0 }); }
   }
+  async function lookup(q) {                             // one verse, however it was typed: 'psalm 23:1' -> Psalms 23:1
+    let at; try { at = (await api('/api/search?per_page=1&q=' + encodeURIComponent(q))).passage; } catch (err) { throw new Error('That verse could not be loaded. Please try again.'); }
+    if (!at?.exact || !/:\d+$/.test(at.reference)) throw new Error('Please type one verse, such as Romans 8:28.');
+    return at;
+  }
   async function add(q) {
     $('#mmErr').textContent = '';
-    try {
-      const at = (await api('/api/search?per_page=1&q=' + encodeURIComponent(q))).passage;
-      if (!at?.exact || !/:\d+$/.test(at.reference)) { $('#mmErr').textContent = 'Please type one verse, such as Romans 8:28.'; return; }
-      memorize(at.reference, at.text, at.link);
-    } catch (err) { $('#mmErr').textContent = 'That verse could not be loaded. Please try again.'; }
+    try { const at = await lookup(q); memorize(at.reference, at.text, at.link); } catch (err) { $('#mmErr').textContent = err.message; }
   }
   $('#memory').addEventListener('submit', e => { e.preventDefault(); const q = $('#mmQ').value.trim(); if (q) add(q); });
   $('#memory').addEventListener('click', e => {
@@ -340,7 +343,7 @@ const STUDY = (() => {
     const looks = [...VPICS, ...Object.keys(PLAIN)], url = new URL(v.link, location.origin).href, words = `\u201c${v.text}\u201d ${v.ref} (KJV)`;
     const into = dialog(`Share ${esc(v.ref)}`, `<canvas id="stPic" width="${SIZE}" height="${SIZE}" role="img" aria-label="${esc(v.ref)} on a picture"></canvas>
       <div class="stLooks" role="group" aria-label="Background">${looks.map(l => `<button type="button" data-look="${l}" aria-label="${l[0].toUpperCase() + l.slice(1)}" style="background:${PLAIN[l] ? PLAIN[l][0] : `url(/static/verse/${l}.jpg) center/cover`}"></button>`).join('')}</div>
-      <div class="row"><button type="button" class="primary" data-sh="share">Share picture</button><button type="button" data-sh="save">Save picture</button><button type="button" data-sh="copy">Copy words</button></div><p class="meta" id="stSaid" role="status"></p>`);
+      <div class="row"><button type="button" class="primary" data-sh="share">Share picture</button><button type="button" data-fr="verse" data-ref="${esc(v.ref)}">Send to a friend</button><button type="button" data-sh="save">Save picture</button><button type="button" data-sh="copy">Copy words</button></div><p class="meta" id="stSaid" role="status"></p>`);
     const canvas = $('#stPic'), say = t => { const e = $('#stSaid'); if (e) e.textContent = t; }; let file = null;
     const pick = async look => {                         // the file is ready before the tap, because phones only share during one
       canvas.dataset.look = look; file = null; into.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
@@ -374,9 +377,11 @@ const STUDY = (() => {
       verses: Object.entries(all('memory')).sort((a, b) => a[1].due < b[1].due ? -1 : 1).slice(0, 20).map(([ref, m]) => ({ ref, due: m.due, start: m.text.split(' ').slice(0, 6).join(' ') })) });
   }
   return {
+    dialog, lookup, learn, memorize,
+    begin(id) { const mine = all('plans')[id]; if (!mine || state(PLANS.find(p => p.id === id))?.at < 0) start(id); },      // unless they are already in the middle of it
     chapter, finish, share, showPlans, drawHomeCard, drawNotes, tools, load,
     showMemory() { ME = null; drawMemory(); },
-    async next() { if (!Object.keys(all('plans')).length) return null; try { await load(); } catch (err) { return null; } const now = active()[0]; return now ? chUrl(now.s.next) : null; },
+    async next(id) { if (!Object.keys(all('plans')).length) return null; try { await load(); } catch (err) { return null; } const now = active().find(x => !id || x.p.id === id); return now ? chUrl(now.s.next) : null; },
     redraw() { marks(); changed(); if (!$('#memory').hidden && !ME) drawMemory(); if (!$('#journal').hidden) drawNotes(); },
     start() { if (Object.keys(all('plans')).length) load().then(note).catch(() => {}); },
   };

@@ -4,15 +4,17 @@ import time
 from datetime import date
 from collections import defaultdict, deque
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, dictionary, feedback, home, inspire, learn, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -514,12 +516,14 @@ class SyncRequest(BaseModel):
 
 
 @app.post("/api/account/sync")
-def api_account_sync(req: SyncRequest, request: Request, user=Depends(signed_in)):
+def api_account_sync(req: SyncRequest, request: Request, bg: BackgroundTasks, user=Depends(signed_in)):
     count_hit(f"sync|{user['id']}", 120, 60, "Saving a little too often. It will catch up in a minute.")
     changes = [c.model_dump() for c in req.changes]
     if not all(accounts.valid(c["kind"], c["value"]) for c in changes):
         raise HTTPException(422, "Something in this list isn't in the right shape.")
-    return {"user_id": user["id"], **accounts.sync(user["id"], req.cursor, changes)}
+    done = accounts.sync(user["id"], req.cursor, changes)
+    friends.learned(user["id"], changes, teller(bg, request))
+    return {"user_id": user["id"], **done}
 
 
 @app.post("/api/account/signout")
@@ -536,6 +540,226 @@ def api_account_delete(user=Depends(signed_in)):
     response = JSONResponse({"ok": True})
     response.delete_cookie(COOKIE, path="/")
     return response
+
+
+# ---- friends: see friends.py for who may see what, and listen.py for listening together ----
+@app.exception_handler(friends.FriendError)
+def friend_error(request: Request, e: friends.FriendError):
+    return JSONResponse({"detail": e.message}, status_code=e.status)
+
+
+def teller(bg: BackgroundTasks, request: Request):
+    """Notifications go out after the answer does, so nobody waits for them."""
+    def tell(people: list[str], title: str, body: str, url: str, tag: str) -> None:
+        bg.add_task(push.tell, site(request), people, {"title": title, "body": body, "url": url, "tag": tag, "kind": "friends"})
+    return tell
+
+
+def friend_limit(user=Depends(signed_in)) -> dict:
+    count_hit(f"friends|{user['id']}", 40, 300, "That was a lot at once. Please wait a few minutes.")
+    return user
+
+
+Pid = Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]
+Pids = Annotated[list[Pid], Field(max_length=friends.SEND_MAX)]
+Id = Annotated[int, Field(ge=1, lt=2 ** 53)]
+Token = Annotated[str, Field(max_length=40)]
+
+
+class FriendMe(BaseModel):
+    name: str = Field(min_length=1, max_length=friends.NAME_MAX)
+    sharing: bool = False
+
+
+class FriendAdd(BaseModel):
+    code: str = Field(default="", max_length=20)
+    invite: Token = ""
+
+
+class FriendSend(BaseModel):
+    kind: Literal["verse", "prayer", "cheer"]
+    to: Pids = []
+    group: int = Field(default=0, ge=0, lt=2 ** 53)
+    reference: str = Field(default="", max_length=40)
+    note: str = Field(default="", max_length=friends.PRAYER_MAX)
+
+
+class FriendStart(BaseModel):
+    kind: Literal["trivia", "plan", "memory", "group"]
+    to: Pids = []
+    group: int = Field(default=0, ge=0, lt=2 ** 53)
+    what: str = Field(min_length=1, max_length=60)
+
+
+class FriendsTo(BaseModel):
+    to: Pids
+
+
+class FriendPlay(BaseModel):
+    picks: list[Annotated[int, Field(ge=-1, le=9)]] = Field(max_length=20)
+
+
+class ListenStart(BaseModel):
+    to: Pids = []
+    group: int = Field(default=0, ge=0, lt=2 ** 53)
+    book: str = Field(max_length=40)
+    chapter: int = Field(ge=1, le=150)
+
+
+def private(data) -> JSONResponse:
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/friends")
+def api_friends(user=Depends(signed_in), con=Depends(get_con)):
+    return private(friends.page(con, user["id"]))
+
+
+@app.get("/api/friends/news")
+def api_friends_news(user=Depends(signed_in)):
+    return private({"n": friends.news(user["id"])})
+
+
+@app.post("/api/friends/me")
+def api_friends_me(req: FriendMe, user=Depends(friend_limit)):
+    friends.save_me(user["id"], req.name, req.sharing)
+    return {"ok": True}
+
+
+@app.post("/api/friends/code")
+def api_friends_code(user=Depends(friend_limit)):
+    friends.new_code(user["id"])
+    return {"ok": True}
+
+
+@app.post("/api/friends/invite")
+def api_friends_invite(user=Depends(friend_limit)):
+    return private({"invite": friends.invite(user["id"])})
+
+
+@app.get("/api/friends/invite/{token}")
+def api_friends_invited(token: str, request: Request):
+    """Whose invite link this is, so someone who isn't signed in yet can see who asked them"""
+    rate_limit(request, limit=20, bucket="invite", message="Please wait a minute and try again.")
+    return private({"name": friends.who_invited(token)})
+
+
+@app.post("/api/friends/add")
+def api_friends_add(req: FriendAdd, request: Request, bg: BackgroundTasks, user=Depends(signed_in)):
+    count_hit(f"friend-add|{user['id']}", 15, 3600, "That was a lot of tries. Please wait an hour.")      # codes can't be guessed
+    return friends.add(user["id"], req.code, req.invite, teller(bg, request))
+
+
+@app.post("/api/friends/people/{pid}/{act}")
+def api_friends_answer(pid: Pid, act: Literal["accept", "decline", "cancel", "remove", "block", "unblock"], request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    friends.answer(user["id"], pid, act, teller(bg, request))
+    return {"ok": True}
+
+
+@app.post("/api/friends/send")
+def api_friends_send(req: FriendSend, request: Request, bg: BackgroundTasks, user=Depends(friend_limit), con=Depends(get_con)):
+    return friends.send(con, user["id"], req.kind, req.to, req.group, req.reference, req.note, teller(bg, request))
+
+
+@app.post("/api/friends/posts/{post}/react")
+def api_friends_react(post: Id, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    friends.react(user["id"], post, teller(bg, request))
+    return {"ok": True}
+
+
+@app.delete("/api/friends/posts/{post}")
+def api_friends_post_delete(post: Id, user=Depends(friend_limit)):
+    friends.delete_post(user["id"], post)
+    return {"ok": True}
+
+
+@app.post("/api/friends/things")
+def api_friends_start(req: FriendStart, request: Request, bg: BackgroundTasks, user=Depends(friend_limit), con=Depends(get_con)):
+    return {"id": friends.start(con, user["id"], req.kind, req.to, req.group, req.what, teller(bg, request))}
+
+
+@app.get("/api/friends/things/{thing}")
+def api_friends_thing(thing: Id, user=Depends(signed_in), con=Depends(get_con)):
+    return private(friends.thing_page(con, user["id"], thing))
+
+
+@app.post("/api/friends/things/{thing}/join")
+def api_friends_join(thing: Id, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    friends.join(user["id"], thing, teller(bg, request))
+    return {"ok": True}
+
+
+@app.post("/api/friends/things/{thing}/leave")
+def api_friends_leave(thing: Id, user=Depends(friend_limit)):
+    friends.leave(user["id"], thing)
+    return {"ok": True}
+
+
+@app.post("/api/friends/things/{thing}/ask")
+def api_friends_ask(thing: Id, req: FriendsTo, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    friends.ask_more(user["id"], thing, req.to, teller(bg, request))
+    return {"ok": True}
+
+
+@app.post("/api/friends/things/{thing}/play")
+def api_friends_play(thing: Id, req: FriendPlay, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    friends.play(user["id"], thing, req.picks, teller(bg, request))
+    return {"ok": True}
+
+
+@app.delete("/api/friends/things/{thing}")
+def api_friends_thing_delete(thing: Id, user=Depends(friend_limit)):
+    friends.delete_thing(user["id"], thing)
+    return {"ok": True}
+
+
+@app.delete("/api/friends/things/{thing}/people/{pid}")
+def api_friends_take_out(thing: Id, pid: Pid, user=Depends(friend_limit)):
+    friends.take_out(user["id"], thing, pid)
+    return {"ok": True}
+
+
+def chapter_size(book: str, chapter) -> tuple[str, int, int] | None:
+    con = search.connect()
+    try:
+        data = search.get_chapter(con, book, chapter) if isinstance(chapter, int) else None
+    finally:
+        con.close()
+    return (data["book"], data["chapter"], len(data["verses"])) if data else None
+
+
+@app.post("/api/friends/listen")
+def api_friends_listen(req: ListenStart, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    place = chapter_size(req.book, req.chapter)
+    if not place:
+        raise HTTPException(404, "Chapter not found")
+    me, others, group = friends.listeners(user["id"], req.to, req.group)
+    room = listen.open_room(user["id"], me["name"], others, *place, req.group)
+    if others:
+        teller(bg, request)(others, f"{me['name']} is listening to {place[0]} {place[1]}", f"Join in and hear it together{', in ' + group if group else ''}.",
+                            f"/?tab=friends&listen={room.id}", f"listen-{room.id}")
+    return {"id": room.id}
+
+
+@app.websocket("/api/friends/listen/{room_id}")
+async def api_friends_room(ws: WebSocket, room_id: str):
+    # a browser says which site's page is calling, and only this site's own pages may
+    if urlsplit(ws.headers.get("origin", "")).netloc != ws.headers.get("host"):
+        await ws.close(4403)
+        return
+    user = await run_in_threadpool(accounts.session_user, ws.cookies.get(COOKIE))
+    await ws.accept()
+    room = listen.ROOMS.get(room_id)
+    if not user or not room or user["id"] not in room.invited or len(room.people) >= listen.PEOPLE_MAX:
+        await ws.close(4401 if not user else 4404)
+        return
+    try:
+        me = await run_in_threadpool(friends.person, user["id"])
+        await listen.attend(room, listen.Listener(ws, user["id"], me["pid"], me["name"]), lambda book, n: run_in_threadpool(chapter_size, book, n))
+    except friends.FriendError:
+        await ws.close(4404)
+    except (WebSocketDisconnect, RuntimeError, ValueError, KeyError):      # left, or sent something that isn't ours
+        pass
 
 
 # ---- notifications: a daily verse, a nudge to read, and community news ----
@@ -557,6 +781,7 @@ class PushSettings(PushDevice):
     feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # these are missing from pages opened before they existed
     learn: Hour | None = None
     inspire: Literal[push.OFF, 0] | None = None
+    friends: Literal[push.OFF, 0] | None = None
 
 
 def push_limit(request: Request):
@@ -569,12 +794,13 @@ def api_push_key():
 
 
 @app.post("/api/push/save", dependencies=[Depends(push_limit)])
-def api_push_save(req: PushSettings):
+def api_push_save(req: PushSettings, request: Request):
     if not push.valid_endpoint(req.endpoint) or not push.valid_keys(req.p256dh, req.auth):
         raise HTTPException(422, "This browser's notification service isn't one this site can use.")
     if not push.zone(req.tz):
         raise HTTPException(422, "This device's time zone wasn't recognised.")
-    push.save(req.endpoint, req.p256dh, req.auth, req.tz, {k: getattr(req, k) for k in push.KINDS})
+    push.save(req.endpoint, req.p256dh, req.auth, req.tz, {k: getattr(req, k) for k in push.KINDS},
+              req.friends, accounts.session_key(request.cookies.get(COOKIE)))
     return {"ok": True}
 
 
