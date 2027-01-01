@@ -29,7 +29,7 @@ self.addEventListener('push', e => {
   try { n = e.data.json(); } catch (err) {}
   // something must always be shown: browsers take permission away from sites that receive a message and stay silent
   e.waitUntil(personal(n).then(n => self.registration.showNotification(n.title || 'Scripture', {
-    body: n.body || 'Open the app to read today\u2019s verse.', tag: n.tag || 'scripture', data: { url: n.url || '/', kind: n.tag },
+    body: n.body || 'Open the app to read today\u2019s verse.', tag: n.tag || 'scripture', data: { url: n.url || '/', kind: n.kind || n.tag },
     icon: '/static/icons/icon-192.png', badge: '/static/icons/badge-96.png',
   })));
 });

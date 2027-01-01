@@ -6,6 +6,8 @@ and a weekly ask for a review.
   THE CLOCK     a free host sleeps when nobody visits, so the app can't watch the clock itself. Something outside
                 calls POST /api/push/send every hour (see clock/). send_due() works out who is due by their own
                 clock, and marks each notice as sent first, so calling it twice never sends anything twice.
+  FRIENDS       news from friends goes out the moment it happens, see tell(). A device remembers the session it was signed in
+                with, not the account, so signing out (or the session ending) is enough to stop it.
   GOING QUIET   someone who hasn't opened the app for a week is not asked questions or told community news, and the
                 nudge to read comes once a week. Messages people ignore teach them to switch everything off.
   OUR KEY       push services want every message signed by the same sender. The key is made once and kept in the
@@ -76,6 +78,10 @@ db.add_column("push_devices", "feedback_day", "TEXT NOT NULL DEFAULT ''")
 db.add_column("push_devices", "learn", "INTEGER NOT NULL DEFAULT 15",
               then=f"UPDATE push_devices SET learn = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF}")
 db.add_column("push_devices", "learn_day", "TEXT NOT NULL DEFAULT ''")
+
+db.add_column("push_devices", "friends", "INTEGER NOT NULL DEFAULT 0",      # 0 is on, like an hour that isn't used
+              then=f"UPDATE push_devices SET friends = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF} AND learn = {OFF}")
+db.add_column("push_devices", "session", "TEXT NOT NULL DEFAULT ''")
 
 
 # ---------- our key ----------
@@ -155,25 +161,26 @@ def _posts(con) -> int:
     return con.run("SELECT COUNT(*) FROM posts WHERE status = 'approved'")[0][0]
 
 
-def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | None]) -> None:
+def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | None], friends: int | None = None, session: str = "") -> None:
     """Called when someone turns notices on or changes them, and whenever a device that has them opens the app.
     An hour of None (from a page opened before that notice existed) leaves that notice as it was."""
     local = _now().astimezone(zone(tz))
     today = local.date().isoformat()
     with db.transaction() as con:
-        rows = con.run(f"SELECT {', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)}, posts_told "
+        rows = con.run(f"SELECT {', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)}, posts_told, friends "
                        "FROM push_devices WHERE endpoint = ?", (endpoint,))
         n = len(KINDS)
-        row = rows[0] if rows else (OFF,) * n + ("",) * n + (0,)
-        old, sent, told = dict(zip(KINDS, row)), dict(zip(KINDS, row[n:])), row[-1]
+        row = rows[0] if rows else (OFF,) * n + ("",) * n + (0, OFF)
+        old, sent, told = dict(zip(KINDS, row)), dict(zip(KINDS, row[n:])), row[-2]
+        friends = row[-1] if friends is None else friends
         hours = {k: old[k] if hours[k] is None else hours[k] for k in KINDS}
         # an hour picked after it has already passed starts tomorrow, not a moment from now
         days = [today if hours[k] != old[k] and local.hour >= hours[k] else sent[k] for k in KINDS]
         told = _posts(con) if old["community"] == OFF else told
-        fields = ["p256dh", "auth", "tz", *KINDS, *(k + "_day" for k in KINDS), "seen_day", "posts_told"]
+        fields = ["p256dh", "auth", "tz", *KINDS, *(k + "_day" for k in KINDS), "seen_day", "posts_told", "friends", "session"]
         con.run(f"INSERT INTO push_devices (endpoint, {', '.join(fields)}, created_at) VALUES ({', '.join('?' * (len(fields) + 2))}) "
                 f"ON CONFLICT (endpoint) DO UPDATE SET {', '.join(f'{f} = excluded.{f}' for f in fields)}",
-                (endpoint, p256dh, auth, tz, *(hours[k] for k in KINDS), *days, today, told, int(time.time())))
+                (endpoint, p256dh, auth, tz, *(hours[k] for k in KINDS), *days, today, told, friends, session, int(time.time())))
 
 
 def forget(endpoint: str) -> None:
@@ -289,3 +296,25 @@ def send_due(bible, site: str) -> dict[str, int]:
     usage.record_sent(sent)
     log.info("Notifications: %s", counts)
     return counts
+
+
+def tell(site: str, people: list[str], notice: dict) -> None:
+    """News from a friend, straight away, on every device where one of these people is signed in and wants it"""
+    if not people:
+        return
+    with db.connect() as con:
+        rows = con.run(f"SELECT DISTINCT d.endpoint, d.p256dh, d.auth, d.tz FROM push_devices d JOIN account_sessions s ON s.token_hash = d.session "
+                       f"WHERE d.friends >= 0 AND s.expires_at > ? AND s.user_id IN ({', '.join('?' * len(people))})", (int(time.time()), *people))
+    if not rows:
+        return
+    key = _key()
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda r: deliver(key, site, r[:3], notice), rows))
+    sent = {}
+    for (endpoint, _, _, tz), result in zip(rows, results):
+        if result == "gone":
+            forget(endpoint)
+        elif result == "sent" and zone(tz):
+            day = _now().astimezone(zone(tz)).date().isoformat()
+            sent[day, "friends"] = sent.get((day, "friends"), 0) + 1
+    usage.record_sent(sent)
