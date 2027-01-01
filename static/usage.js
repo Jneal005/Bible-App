@@ -44,7 +44,7 @@ const USAGE = (() => {
   function use(key) { if (off() || touring()) return; const u = held.uses[key] = held.uses[key] || { times: 0 }; u.times = Math.min(u.times + 1, 500); }
   function story(key) { use(key); use('any:stories'); }                      // an animated story: 'book:noah', 'tap:noah' or 'card:ark'
   function answered(keys) { if (!off()) held.survey.push(...keys); }          // survey.js decides which, and tells each one once
-  function tapped(kind) { if (['verse', 'community', 'reading', 'feedback'].includes(kind)) { use('notice:' + kind); use('any:notices'); } }      // a notification
+  function tapped(kind) { if (['verse', 'community', 'reading', 'feedback', 'learn', 'friends'].includes(kind)) { use('notice:' + kind); use('any:notices'); } }      // a notification
   {
     const here = new URL(location.href), from = here.searchParams.get('from');      // set by sw.js when a tapped notification opens the site
     if (from) { tapped(from); here.searchParams.delete('from'); history.replaceState({}, '', here); }

@@ -90,8 +90,8 @@ const NV = (() => {
 
   // the first sound must start inside the tap itself, or phones refuse the ones that come after a download
   function wake() { au.src = HUSH; au.play().catch(() => {}); }
-  function play(src) {
-    return new Promise((yes, no) => { au.onended = yes; au.onerror = () => no(new Error('sound')); au.src = src; au.playbackRate = +ls('rate', 1); au.play().catch(e => { if (e.name !== 'AbortError') no(e); }); });
+  function play(src, rate) {
+    return new Promise((yes, no) => { au.onended = yes; au.onerror = () => no(new Error('sound')); au.src = src; au.playbackRate = rate || +ls('rate', 1); au.play().catch(e => { if (e.name !== 'AbortError') no(e); }); });
   }
 
   /* reads the items in order, starting at `from`. `live` says whether this reading is still wanted, `mark` lights up an item,
@@ -121,6 +121,26 @@ const NV = (() => {
     }
     clearTimeout(slow); end();
   }
+
+  /* For listening together (listen.js): a piece of text made ready now, to be started later at an exact moment, always at the
+     usual speed so that nobody runs ahead. play() gives true once it has been read to the end. */
+  async function piece(text) {
+    const v = chosen();
+    if (v) try {
+      const made = await Promise.all(phrases(text).map(t => make(v, t))), urls = made.map(({ sound }) => URL.createObjectURL(new Blob([sound], { type: 'audio/wav' }))); note('');
+      return { free: () => urls.forEach(u => URL.revokeObjectURL(u)), async play(live) { for (const u of urls) { if (!live()) return false; await play(u, 1); } return live(); } };
+    } catch (e) {
+      if (e.message === 'skipped' || e.message === 'changed') return piece(text);
+      if (!own() && v.set === 'human' && !backup) { backup = true; quit('smaller'); return piece(text); }
+      console.warn('Reading voice:', e);
+    }
+    return { play: live => new Promise((yes, no) => {
+      if (!syn) return no(new Error('no voice'));
+      const u = new SpeechSynthesisUtterance(text), d = deviceVoice(); if (d) u.voice = d;
+      u.onend = () => yes(live()); u.onerror = e => e.error === 'not-allowed' ? no(Object.assign(new Error(e.error), { name: 'NotAllowedError' })) : yes(live()); syn.speak(u);
+    }) };
+  }
+  function hush() { au.pause(); au.onended = au.onerror = null; if (syn) syn.cancel(); }      // silence, but keep making what was asked for
 
   /* ---------- choosing a voice ---------- */
   const TEXT = 'The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters.';
@@ -183,5 +203,5 @@ const NV = (() => {
   if (syn) syn.onvoiceschanged = fillVoices;
   document.addEventListener('click', e => { if (e.target.closest('[data-voices]')) { e.preventDefault(); settings(false); menu(false); open(); } });
   draw();
-  return { chosen, read, stop, open, deviceVoice };
+  return { chosen, read, stop, open, deviceVoice, piece, hush, wake() { wake(); if (syn && !chosen()) syn.speak(new SpeechSynthesisUtterance('')); } };
 })();

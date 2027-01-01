@@ -10,7 +10,7 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=Fraunces:opsz,wght@9..144,700;9..144,900&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
-<link rel="stylesheet" href="/static/tour.css"><link rel="stylesheet" href="/static/survey.css">
+<link rel="stylesheet" href="/static/tour.css"><link rel="stylesheet" href="/static/survey.css"><link rel="stylesheet" href="/static/study.css"><link rel="stylesheet" href="/static/dictionary.css"><link rel="stylesheet" href="/static/friends.css">
 <style>
   /* ---------- look: white page, near-black type, rounded grey panels, one red accent; the dark theme is the same idea at night ---------- */
   :root { color-scheme:light dark; --bg:light-dark(#fff,#121212); --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --line:light-dark(#dddbdb,#353333);
@@ -106,12 +106,16 @@
   @media (max-width:560px) { .hero .btn { flex:1 1 auto; text-align:center; white-space:nowrap; padding-inline:18px; } }
   .still .pb-scene *, .still .pb-cam { animation-play-state:paused !important; }
   #dcard { background:none; padding:0; }
+  #prcard { margin-top:20px; padding:clamp(24px,3.4vw,44px); border-radius:28px; } #prcard h2 { margin:0; font-size:clamp(20px,2.4vw,26px); line-height:1.2; letter-spacing:-.01em; }
+  #prText { max-width:62ch; margin:14px 0 18px; font:clamp(18px,1.7vw,21px)/1.6 "Source Serif 4",Georgia,serif; }
   .vimg { display:block; position:relative; overflow:hidden; border-radius:28px; min-height:clamp(380px,42vw,500px); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:44px clamp(20px,6vw,90px); background:#20232b; isolation:isolate; }
   #dpic { position:absolute; inset:0; z-index:-2; } #dpic > * { display:block; width:100%; height:100%; object-fit:cover; } #dpic video::-webkit-media-controls-start-playback-button { display:none; }
   .vimg::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(12,14,22,.5),rgba(12,14,22,.6)); }
   .vimg .meta { color:#fff; font-weight:600; font-size:15px; margin:0 0 16px; } .vimg .vt { font:700 clamp(22px,3vw,38px)/1.32 Fraunces,Georgia,serif; margin:0 0 18px; max-width:26em; text-wrap:balance; }
   .vimg a { color:#fff; font-weight:700; text-underline-offset:4px; } .vimg .speaking { background:rgba(255,255,255,.2); color:#fff; }
-  .topics a { background:var(--card); border:1px solid var(--line); }
+  #tform h2 { line-height:1.5; } #tform h2 span { white-space:nowrap; }   /* When ____ read this */
+  #tform #tblank { width:min(100% - 3.3em,14em); min-height:0; height:1.45em; padding:0 .2em; border:0; border-bottom:3px solid var(--text); border-radius:0; background:none; color:var(--accent); font:inherit; letter-spacing:inherit; text-align:center; } #tform #tblank:focus { background:var(--card); border-radius:10px 10px 0 0; }
+  #tform .chip { background:var(--card); border:1px solid var(--line); } #tnote p { margin:18px 0 0; max-width:62ch; }
   .stgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:28px 20px; }
   .story { display:block; color:inherit; text-decoration:none; } .story .art { aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:#223; } .story .art svg { display:block; width:100%; height:100%; transition:transform .35s ease; }
   .story:hover .art svg { transform:scale(1.05); } .story .st { padding:12px 2px 0; } .story b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.01em; } .story .where { font-size:14px; color:var(--muted); } .story p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--muted); }
@@ -120,8 +124,8 @@
   .books { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .books .pic { aspect-ratio:16/10; border-radius:18px; } .books a { text-decoration:none; } .books b { display:block; margin-top:12px; font-size:18px; letter-spacing:-.01em; } .books span { font-size:14px; color:var(--muted); }
   @media (max-width:700px) { .books { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; } .books a { flex:0 0 78%; scroll-snap-align:start; } }
   @media (max-width:700px) {   /* phones: long lists become rows to swipe, and Home stays short */
-    #hStories, #home #tlinks { display:flex; flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; }
-    #hStories { scroll-snap-type:x mandatory; gap:14px; } #hStories .story { flex:0 0 44%; scroll-snap-align:start; } #tlinks .chip { flex:none; }
+    #hStories, #home #tc { display:flex; flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding-inline:16px; scroll-padding-inline:16px; scrollbar-width:none; }
+    #hStories { scroll-snap-type:x mandatory; gap:14px; } #hStories .story { flex:0 0 44%; scroll-snap-align:start; } #tc .chip { flex:none; }
     #home .band { padding-block:28px; } #home .bh { margin-bottom:16px; } #hAudio { display:none; } #home .tile { min-height:0; }   /* Listen is at the top of Home */
   }
   .duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; } @media (max-width:760px) { .duo { grid-template-columns:minmax(0,1fr); } }
@@ -164,7 +168,7 @@
   .turn { position:fixed; z-index:20; top:52%; width:52px; height:52px; padding:0; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.1); } #rprev { left:max(12px,calc(50vw - 470px)); } #rnext { right:max(12px,calc(50vw - 470px)); } .turn:disabled { visibility:hidden; }
   #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
   @media (max-width:860px) { .turn { top:auto; bottom:calc(var(--foot) + 14px); } .reader { padding-top:26px; } #rend { padding-bottom:56px; } }
-  @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span { display:none; } }
+  @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span, #dwBtn span { display:none; } }
   #hlbar { position:fixed; z-index:35; left:50%; bottom:calc(var(--foot) + 20px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 20px; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 14px 44px rgba(0,0,0,.24); font:600 15px Inter,system-ui,sans-serif; }
   @media (max-width:560px) { #hlbar .meta { flex:1 0 100%; text-align:center; } #hlbar a { margin-left:4px !important; } }
   .sw { width:38px; height:38px; min-height:0; border-radius:50%; padding:0; border:1px solid var(--line); } .sw.on { border:3px solid var(--text); }
@@ -203,6 +207,9 @@
 
   .hsKey { display:inline-flex; vertical-align:middle; padding:5px 8px; margin:2px; border-radius:9px; background:var(--soft2); } .hsKey .ic { width:20px; height:20px; vertical-align:0; }
 
+  /* question of the day */
+  #qDay .card { margin:18px 0 30px; } .qPick { display:flex; flex-direction:column; gap:8px; margin:14px 0; } .qPick button { text-align:left; white-space:normal; } .qPick .right { opacity:1; box-shadow:inset 0 0 0 2px var(--accent); } .qPick .wrong { opacity:.6; text-decoration:line-through; } .qText { font-family:"Source Serif 4",Georgia,serif; font-size:18px; }
+
   /* notifications */
   #ntBox { max-width:560px; margin-top:24px; } .ntRow { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); } .ntRow label { flex:1; display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
   .ntRow input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .ntRow small { display:block; color:var(--muted); font-size:14px; } #ntBox .qt { font-weight:700; font-size:17px; } #ntBox ol { padding-left:22px; margin:10px 0; } #ntBox li { margin-bottom:6px; }
@@ -210,6 +217,7 @@
   #ntAsk { width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); box-shadow:0 18px 50px rgba(0,0,0,.35); } #ntAsk::backdrop { background:rgba(10,10,14,.6); }
   @media (max-height:640px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
   #ntAsk > .ic { width:32px; height:32px; color:var(--accent); } #ntAsk h2 { margin:10px 0 6px; font-size:24px; line-height:1.2; } #ntAsk p { margin:0 0 12px; } #ntAsk ul { list-style:none; margin:0 0 14px; padding:0; } #ntAsk li { padding:9px 0; border-bottom:1px solid var(--line); } #ntAsk small { display:block; color:var(--muted); font-size:14px; }
+  @media (max-height:640px) { #ntAsk { padding:18px; } #ntAsk h2 { margin-top:0; font-size:20px; } #ntAsk p, #ntAsk li { font-size:15px; } #ntAsk li { padding:6px 0; } }
 
   .ntAt { flex:0 0 auto; max-width:46%; text-align:right; color:var(--muted); font-size:15px; }
 
@@ -288,12 +296,16 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-pic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3.5 6.5l1.5 1.5 3-3M3.5 13l1.5 1.5 3-3M3.5 19.5l1.5 1.5 3-3M12 6.5h8.5M12 13h8.5M12 19.5h8.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C6 16 3 12.8 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.800-3 7-9 11.5z"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-dict" viewBox="0 0 24 24"><path d="M19.5 17H7a2.5 2.5 0 0 0 0 4h12.5V3H7a2.5 2.5 0 0 0-2.5 2.5v13M9 13l3-7 3 7M10 11h4"/></symbol>
   <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/></symbol>
   <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5h16v11h-8l-5 4v-4H4z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.2.9 3.5 3 3.5 6"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="7" cy="7.500" r="3"/><circle cx="17" cy="7.500" r="3"/><path d="M2 20c0-4 2-6.500 5-6.500 2 0 3.800 1 5 3 1.200-2 3-3 5-3 3 0 5 2.500 5 6.500"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.6-4 3.8-6.5 8-6.5s7.4 2.5 8 6.5"/></symbol>
   <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
@@ -323,9 +335,13 @@
 <div id="menu" hidden>
   <a href="/?tab=verse" class="nav inbar" data-tab="verse"><svg class="ic"><use href="#i-sun"/></svg><span>Today's Verse<small>A verse for each day</small></span></a>
   <a href="/?tab=picture" class="nav inbar" data-tab="picture"><svg class="ic"><use href="#i-pic"/></svg><span>Picture Book<small>Illustrated stories that move</small></span></a>
+  <a href="/?tab=plans" class="nav" data-tab="plans"><svg class="ic"><use href="#i-list"/></svg><span>Reading plans<small>What to read next, and your progress</small></span></a>
+  <a href="/?tab=memory" class="nav" data-tab="memory"><svg class="ic"><use href="#i-heart"/></svg><span>Memorize<small>Learn verses by heart</small></span></a>
   <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
+  <a href="/?tab=dictionary" class="nav" data-tab="dictionary"><svg class="ic"><use href="#i-dict"/></svg><span>Dictionary<small>What words mean, and who people were</small></span></a>
   <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
   <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
+  <a href="/?tab=friends" class="nav" data-tab="friends"><svg class="ic"><use href="#i-friends"/></svg><span>Friends<small>Read, play and pray together</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
@@ -352,11 +368,14 @@
       <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div>
     </div>
     <div class="band" style="padding-top:8px" id="hslot"><div class="card" id="dcard"></div></div>
+    <div class="band" id="hPlan" hidden></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Daily devotionals</h2><p class="sub">Build a daily Bible habit.</p></div></div><div class="card" id="pcard"></div><div id="sl"></div></div>
     <div class="band soft">
-      <h2>Bible verses about…</h2><div class="chips" id="tc"></div>
-      <div class="card" id="tcard" style="background:var(--card);margin-bottom:18px" hidden></div>
-      <div class="chips topics" id="tlinks" style="margin-bottom:0"></div>
+      <form id="tform"><h2><label for="tblank">When</label> <input type="text" id="tblank" maxlength="120" autocomplete="off" autocapitalize="off" enterkeyhint="go" aria-describedby="thint"> <span>read this</span></h2>
+        <p class="sub" id="thint">Tap the blank, then type your own words or pick one below it.</p>
+        <div id="tpick" hidden><div class="chips" id="tc" role="group" aria-label="Ways to fill the blank"></div><button class="primary">Show my verse</button></div></form>
+      <div id="tnote" role="status"></div>
+      <div class="card" id="tcard" style="background:var(--card);margin-top:22px" hidden></div>
     </div>
     <div class="band"><div class="bh"><div><h2>Picture books</h2><p class="sub">See the Bible in a fresh way.</p></div><a class="btn nav" href="/?tab=picture">See all</a></div><div class="books still" id="hBooks"></div></div>
     <div class="band" style="padding-top:0"><div class="bh"><div><h2>Bible stories</h2><p class="sub">Faith, failure and hope.</p></div><a class="btn nav" href="/?tab=stories">See all</a></div><div class="stgrid" id="hStories"></div></div>
@@ -420,7 +439,25 @@
     <div id="pro"></div>
     <div class="chips" id="jFilters" style="margin:10px 0"></div>
     <div id="jl"></div>
-    <div id="hlList"></div>
+    <div id="ntList"></div><div id="hlList"></div>
+  </section>
+
+  <section id="plans" hidden>
+    <h2 class="pt">Reading plans</h2><div class="meta">Know what to read next, and see how far you’ve come. Your progress stays in <span data-kept>this browser</span>.</div>
+    <div class="card" id="plWeek"></div><div id="plMine"></div><div id="plAll"></div><div id="plBooks"></div>
+  </section>
+
+  <section id="memory" hidden>
+    <h2 class="pt">Memorize</h2><div class="meta">Learn a verse a few words at a time. It comes back after longer and longer waits, so it stays with you.</div>
+    <div id="mmPractice"></div><div id="mmList"></div>
+  </section>
+
+  <section id="dictionary" hidden>
+    <div id="dcBrowse"><h2 class="pt">Dictionary</h2><div class="meta">What the words of the King James Bible mean, and who its people and places are.</div>
+      <form id="dcForm" role="search"><input type="search" id="dcQ" maxlength="40" aria-label="Look up a word" placeholder="Look up a word or a name" autocomplete="off" autocapitalize="off"><button class="primary">Look up</button></form>
+      <div class="chips" id="dcKinds" role="group" aria-label="Which words"></div><div id="dcAZ" role="group" aria-label="First letter"></div><div id="dcOut"></div>
+      <p class="hint">While you read, you can also tap any word in the Bible to see what it means.</p></div>
+    <div id="dcEntry" hidden></div>
   </section>
 
   <section id="stories" hidden>
@@ -434,6 +471,10 @@
     <h2 class="pt">Picture Book</h2>
     <div class="meta" style="margin-top:0">Open a book and turn the pages. The pictures move, and you can tap the people and animals. The words are the King James text.</div>
     <div id="pbShelf"></div>
+  </section>
+
+  <section id="friends" hidden>
+    <div id="frBox"></div><div id="frRoom" hidden></div>
   </section>
 
   <section id="community" hidden>
@@ -455,7 +496,7 @@
 
   <section id="account" hidden>
     <h2 class="pt">Your account</h2>
-    <div class="meta">Sign in to keep your journal, highlights, saved verses and previous questions on every device you use.</div>
+    <div class="meta">Sign in to keep your journal, highlights, notes, reading progress and saved verses on every device you use.</div>
     <div id="acBox"></div>
     <div class="card" id="upBox"><h3>App updates</h3><p id="upState" role="status"></p><button type="button" id="upBtn">Check for updates</button></div>
   </section>
@@ -467,7 +508,7 @@
 
   <section id="notify" hidden>
     <h2 class="pt">Notifications</h2>
-    <div class="meta">A verse for your day, a reminder to read, and news from the community. You choose what you get and when.</div>
+    <div class="meta">A verse for your day, a question to help it stick, a reminder to read, and news from the community. You choose what you get and when.</div>
     <div id="ntBox"></div>
   </section>
 
@@ -488,6 +529,7 @@
 
   <section id="trivia" hidden>
     <h2 class="pt">Bible trivia</h2>
+    <div id="qDay"></div>
     <div class="meta" style="margin-top:0" id="trIntro">Pick a category to test your knowledge.</div>
     <div class="chips" id="trCats"></div>
     <div id="trGame"></div>
@@ -495,24 +537,27 @@
 
   <section id="read" hidden>
     <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" id="verOne" title="King James Version">KJV</span><select id="verSel" aria-label="Translation" hidden></select>
-      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
+      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="dwBtn" aria-label="Tap a word to see what it means" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span>Words</span></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
       <div id="rset" hidden>
         <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
         <label>Each verse on its own line <input type="checkbox" id="lines" checked></label>
+        <label>Tap a word to see what it means <input type="checkbox" id="dwOn" checked></label>
         <label>Reading speed <select id="rate"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
         <div class="sr">Voice <button type="button" id="vcOpen" data-voices aria-haspopup="dialog"></button></div>
+        <div class="sr">With friends <button type="button" data-fr="listen">Listen together</button></div>
         <label style="margin:0">Keep going to the next chapter <input type="checkbox" id="cont"></label>
       </div></div>
     <button type="button" class="turn" id="rprev" aria-label="Previous chapter"><svg class="ic"><use href="#i-left"/></svg></button><button type="button" class="turn" id="rnext" aria-label="Next chapter"><svg class="ic"><use href="#i-right"/></svg></button>
+    <div id="dwHint" hidden><span>Tap any word to see what it means.</span><button type="button">Got it</button></div><div id="dwSaid" role="status" hidden></div>
     <div class="reader" id="reader"></div>
     <div id="rend"></div>
   </section>
 </main>
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
-  <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
-  <div><b>Explore</b><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
-  <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a class="nav" href="/?tab=feedback">Reviews and ideas</a><a href="/?tour=1" data-tour>App tour</a></div></div>
-  <p>King James Version. Related passages from OpenBible.info (CC-BY). <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
+  <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=dictionary">Dictionary</a><a class="nav" href="/?tab=ask">Ask</a></div>
+  <div><b>Explore</b><a class="nav" href="/?tab=plans">Reading plans</a><a class="nav" href="/?tab=memory">Memorize</a><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
+  <div><b>Together</b><a class="nav" href="/?tab=friends">Friends</a><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a class="nav" href="/?tab=feedback">Reviews and ideas</a><a href="/?tour=1" data-tour>App tour</a></div></div>
+  <p>King James Version. Related passages from OpenBible.info (CC-BY). Word meanings from Strong’s dictionaries, prepared by Open Scriptures (CC-BY-SA). Dictionary from Easton’s and Smith’s Bible dictionaries and WordNet. <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
 <script src="/static/picturebook-stories.js"></script>
@@ -534,24 +579,27 @@ window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
   USAGE.open(tab);
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright']) $('#' + id).hidden = id !== tab;
-  if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'));      // one verse card, shown on both pages
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'friends', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory', 'dictionary']) $('#' + id).hidden = id !== tab;
+  if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'), $('#prcard'));      // one verse card and one prayer, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
   if (tab !== 'read') window.scrollTo({ top: 0 });
 }
 function route() {
-  stopSpeech(); keepAll(); keepSpot();
+  stopSpeech(); keepAll(); keepSpot(); DICT.close(); FRIENDS.leaving();
   if (new URLSearchParams(location.search).get('tab') !== 'picture') PBK.close();
   const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
   if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
   const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
-  if (t0 === 'continue') { resume = true; drawStart(); history.replaceState({}, '', $('[data-start]').getAttribute('href')); route(); return; }      // from the reading reminder
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright'].includes(t0) ? t0 : 'home';
+  if (t0 === 'continue') { resume = true; drawStart(); STUDY.next().then(url => { history.replaceState({}, '', url || $('[data-start]').getAttribute('href')); route(); }); return; }      // from the reading reminder: today's part of a plan, or where they left off
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'friends', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory', 'dictionary'].includes(t0) ? t0 : 'home';
   show(tab);
-  if (tab === 'home') { home(); drawHome(); HOME.start(); }
+  if (tab === 'home') { home(); drawHome(); STUDY.drawHomeCard(); HOME.start(); }
+  if (tab === 'plans') STUDY.showPlans();
+  if (tab === 'memory') STUDY.showMemory();
+  if (tab === 'dictionary') DICT.show();
   if (tab === 'verse') { home(); drawWeek(); }
   if (tab === 'ask') drawAsked();
   if (tab === 'related') showRelated();
@@ -559,6 +607,7 @@ function route() {
   if (tab === 'picture') PBK.show();
   if (tab === 'journal') showJournal();
   if (tab === 'trivia') showTrivia();
+  if (tab === 'friends') FRIENDS.show();
   if (tab === 'community') showCommunity();
   if (tab === 'account') { showAccount(); UPDATE.show(); }
   if (tab === 'copyright') showCopyright();
@@ -654,12 +703,13 @@ async function loadChapter(book, ch, part = 1) {
       (other && other.intro ? `<div class="intro">${esc(other.intro)}</div>` : '') +
       (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    const tap = `Tap a verse to highlight it. Highlights stay in ${kept()}.`;
-    $('#rend').innerHTML = (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
+    const tap = `<span id="dwTip"></span> Highlights and notes stay in ${kept()}.`;
+    $('#rend').innerHTML = '<div id="rdone"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
       (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') +
       (other ? `<div class="meta">${tap}</div><div class="meta">${esc(t.notice)} ${linksOf(t)} \u00b7 <a class="nav" href="/?tab=copyright">About this translation</a></div>` : `<div class="meta">King James Version. ${tap}</div>`);
     if (other) countView(other.token);
-    lset('lastRead', `${current.book} ${current.chapter}`); drawStart();
+    DICT.draw(); STUDY.chapter(current.book, current.chapter, current.verses);
+    lset('lastRead', `${current.book} ${current.chapter}`); drawStart(); NT.read(current.book, current.chapter);
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
   highlightFromHash();
@@ -670,7 +720,7 @@ $('#rend').addEventListener('click', e => { const b = e.target.closest('[data-pa
 $('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
 async function showCopyright() {
   const list = extras || await loadTranslations();
-  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p>' +
+  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
     list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
     (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
@@ -778,20 +828,21 @@ $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('
 function readChapter() {
   if (!current) return;
   speak([{ text: `${current.book} chapter ${current.chapter}` }, ...current.verses.map(v => ({ text: v.text, el: document.getElementById('verse-' + v.verse) }))],
-    () => { if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } });
+    () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } });
 }
 $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
 
 /* ---------- home: verse of the day + topics ---------- */
-const cur = {}; let off = 0, lastTopic = '';
+const cur = {}; let off = 0, moment = { verses: [], at: 0, label: '' };
 const saved = () => { try { return JSON.parse(localStorage.getItem('saved') || '[]'); } catch (e) { return []; } };
 const verseRow = v => `<div class="verse"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`;
 const devoUrl = ref => '/devotional/' + ref.replace(/^(.+) (\d+):(\d+)(?:-\d+)?$/, (m, b, c, v) => encodeURIComponent(b) + '/' + c + '/' + v);
 const card = k => `<div class="meta" id="${k}l"></div><div class="vt" id="${k}v" title="Open the daily devotional" style="cursor:pointer"></div><div id="${k}r"></div>
-  <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>${LISTEN}</button><button id="${k}sv"></button>${
+  <div class="row" style="margin-top:14px"><button class="primary" id="${k}d">Daily devotional \u2192</button><button id="${k}s" data-listen>${LISTEN}</button><button id="${k}sv"></button><button id="${k}sh">Share</button>${
   k === 'd' ? '<span style="flex:1"></span><button id="dp">\u2190</button><button id="db">Today</button><button id="dn">\u2192</button>' : '<button id="ta">Another</button>'}</div>`;
 $('#dcard').innerHTML = card('d').replace(/^(.*<div id="dr"><\/div>)/s, '<div class="vimg"><div id="dpic"></div>$1</div>').replace('id="dp">\u2190', 'id="dp" aria-label="Previous day">\u2190').replace('id="dn">\u2192', 'id="dn" aria-label="Next day">\u2192'); $('#tcard').innerHTML = card('t');
-$('#tc').innerHTML = ['Peace', 'Strength', 'Hope', 'Wisdom', 'Forgiveness', 'Courage'].map(t => `<button class="chip" type="button">${t}</button>`).join('');
+$('#dcard').insertAdjacentHTML('afterend', '<div class="card" id="prcard" hidden></div>');
+fetch('/api/moments').then(r => r.json()).then(all => { $('#tc').innerHTML = all.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join(''); }).catch(() => {});
 function drawSaved() {
   const sv = saved();
   for (const k of ['d', 't']) if (cur[k]) $('#' + k + 'sv').textContent = sv.some(x => x.reference === cur[k].reference) ? '\u2605 Saved' : '\u2606 Save';
@@ -802,21 +853,56 @@ function paint(k, v, lab) {
   $('#' + k + 'r').innerHTML = `<a class="nav" href="${v.link}">${esc(v.reference)}</a>`; drawSaved();
 }
 async function home() {
-  versePic(); drawPersonal(false);
+  versePic(); drawPersonal(false); drawPrayer();
   const v = await (await fetch('/api/daily?offset=' + off)).json();
   const e = $('#dv'); e.style.animation = 'none'; e.offsetWidth; e.style.animation = '';      // each day's verse fades up afresh
   paint('d', v, off === 0 ? 'Verse of the day' : new Date(Date.now() + off * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
 }
-async function topic(name) { lastTopic = name; $('#tcard').hidden = false; paint('t', await (await fetch('/api/topic/' + name)).json(), name); }
+let prayer = null;                                  // one prayer a day, the same for everyone (app/prayer.py)
+async function drawPrayer() {
+  const box = $('#prcard'), day = new Date().toDateString();
+  if (off !== 0) return box.hidden = true;          // it goes with today's verse, not an earlier one
+  if (prayer?.day !== day) {
+    try { const r = await fetch('/api/prayer'); if (!r.ok) throw 0; prayer = { ...await r.json(), day }; } catch (e) { return box.hidden = true; }
+    box.innerHTML = `<h2>Prayer for today</h2><p id="prText">${esc(prayer.text)}</p>
+      <div class="row"><button type="button" id="prListen" data-listen>${LISTEN}</button></div><div class="meta" style="margin:16px 0 0">${
+      prayer.mode === 'ai' ? `Written by AI from today\u2019s verse, ${esc(prayer.reference)}. A prayer to pray, not words of Scripture.` : 'A prayer to pray, not words of Scripture.'}</div>`;
+    labels();
+  }
+  box.hidden = off !== 0;
+}
+$('#prcard').addEventListener('click', e => { if (e.target.closest('#prListen')) listen([{ text: prayer.text, el: $('#prText') }]); });
+/* "When ____ read this": the blank takes their own words or a tag, and app/moments.py finds the verses */
+const showMoment = () => paint('t', moment.verses[moment.at % moment.verses.length], moment.label);
+async function readThis() {
+  const text = $('#tblank').value.trim(), note = html => { $('#tnote').innerHTML = html ? `<p>${html}</p>` : ''; };
+  if (!text) return $('#tblank').focus();
+  const mine = moment = { verses: [], at: 0, label: `When ${text}` };      // a later answer replaces this one
+  $('#tcard').hidden = true; note('Finding a verse\u2026');
+  let d;
+  try {
+    const r = await fetch('/api/moments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    d = await r.json(); if (!r.ok) throw r.status === 429 ? d.detail : 0;
+  } catch (e) { if (mine === moment) note(esc(typeof e === 'string' ? e : 'That didn\u2019t load. Check your connection and try again.')); return; }
+  if (mine !== moment) return;
+  note(d.care ? esc(d.care) : d.verses.length ? '' : `We don\u2019t have a verse picked for that yet. Try other words or one of the tags, or <a class="nav" href="/?tab=search&q=${encodeURIComponent(text)}">search the Bible for it</a>.`);
+  if (!d.verses.length) return $('#tpick').hidden = false;
+  if (d.care) mine.label = 'A verse for you';
+  mine.verses = d.verses; mine.at = d.care ? 0 : Math.floor(Math.random() * d.verses.length);
+  $('#tpick').hidden = true; $('#tcard').hidden = false; showMoment();
+}
+for (const ev of ['focus', 'click', 'input']) $('#tblank').addEventListener(ev, () => { $('#tpick').hidden = false; });
+$('#tform').onsubmit = e => { e.preventDefault(); $('#tblank').blur(); readThis(); };
 for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
-  const chip = e.target.closest('button.chip'); if (chip) return topic(chip.textContent);
+  const chip = e.target.closest('#tc .chip'); if (chip) { $('#tblank').value = chip.textContent; return readThis(); }
   const b = e.target.closest('button, .vt'); if (!b || !b.id) return;
   const k = b.id[0], act = b.id.slice(1), v = cur[k];
   if (act === 'v' || act === 'd') go(devoUrl(v.reference));
   else if (act === 's') listen([{ text: v.reference + '. ' + v.text, el: $('#' + k + 'v') }]);
   else if (act === 'sv') { let a = saved(); const had = a.some(x => x.reference === v.reference); if (!had) USAGE.did('save'); a = had ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
+  else if (act === 'sh') STUDY.share({ ref: v.reference, text: v.text, link: v.link });
   else if (act === 'p') { off--; home(); } else if (act === 'n') { off++; home(); } else if (act === 'b') { off = 0; home(); }
-  else if (act === 'a') topic(lastTopic);
+  else if (act === 'a') { moment.at++; showMoment(); }
 });
 
 /* ---------- journal: answers with version history (kept in this browser, and in the account when signed in) ---------- */
@@ -879,7 +965,7 @@ document.addEventListener('keydown', e => {
 });
 let jFilter = null;
 function showJournal() {
-  drawProfile(); drawHighlights();
+  drawProfile(); STUDY.drawNotes(); drawHighlights();
   const j = J.get();
   let keys = Object.keys(j).filter(k => j[k].versions.at(-1).text).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
   const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
@@ -900,6 +986,7 @@ $('#jFilters').addEventListener('click', e => {
 /* ---------- trivia ---------- */
 const TR = { cat: null, qs: [], i: 0, score: 0, picked: null };
 async function showTrivia() {
+  showQuestion();
   if (!$('#trCats').children.length) {
     const cats = await (await fetch('/api/trivia/categories')).json();
     $('#trCats').innerHTML = cats.map(c => `<button class="chip" type="button" data-cat="${esc(c.key)}">${esc(c.label)}</button>`).join('');
@@ -920,7 +1007,7 @@ function drawTrivia() {
   if (!TR.qs.length) { $('#trGame').innerHTML = '<div class="empty">No questions in that category yet.</div>'; return; }
   if (TR.i >= TR.qs.length) {
     $('#trGame').innerHTML = `<div class="card"><div class="vt">Score: ${TR.score} of ${TR.qs.length}</div>
-      <div class="row" style="margin-top:14px"><button class="primary" data-act="again">Play again</button><button data-act="change">Change category</button></div></div>`;
+      <div class="row" style="margin-top:14px"><button class="primary" data-act="again">Play again</button><button data-act="change">Change category</button><button type="button" data-fr="trivia">Challenge a friend</button></div></div>`;
     return;
   }
   const q = TR.qs[TR.i], picked = TR.picked;
@@ -944,6 +1031,28 @@ $('#trGame').addEventListener('click', e => {
   else if (act === 'next') { TR.i++; TR.picked = null; drawTrivia(); }
   else if (act === 'again') { startTrivia(TR.cat); }
   else if (act === 'change') { TR.cat = null; TR.qs = []; drawTrivia(); }
+});
+
+/* ---------- the question of the day, the same one the notification asks (app/learn.py) ---------- */
+let qd = null;
+const qDays = () => jget('qDay', 'null') || {};              // what was answered, so coming back shows it again
+async function showQuestion() {
+  const asked = new URLSearchParams(location.search).get('day'), day = /^\d{4}-\d\d-\d\d$/.test(asked || '') ? asked : todayStr();
+  if (qd?.day !== day) { try { qd = await api('/api/question?day=' + day); } catch (err) { qd = null; } }
+  drawQuestion();
+}
+function drawQuestion() {
+  if (!qd) { $('#qDay').innerHTML = ''; return; }
+  const mine = qDays(), picked = mine.day === qd.day ? mine.pick : null, done = picked !== null, right = picked === qd.answer;
+  $('#qDay').innerHTML = `<div class="card"><div class="meta" style="margin:0 0 6px">Question of the day</div>
+    <div class="vt" style="font-style:normal">${qd.kind === 'verse' ? `How does this verse end?<br>\u201c${esc(qd.question)} \u2026\u201d` : esc(qd.question)}</div>
+    <div class="qPick">${qd.choices.map((c, i) => `<button type="button" data-q="${i}"${done ? ' disabled' : ''}${done && i === qd.answer ? ' class="right"' : done && i === picked ? ' class="wrong"' : ''}>${esc(c)}</button>`).join('')}</div>
+    ${done ? `<div role="status"><p><b>${right ? 'That\u2019s right.' : 'Not quite. Now you know it for next time.'}</b></p>${qd.text ? `<p class="qText">${esc(qd.text)}</p>` : ''}
+      <div class="row"><a class="btn primary nav" href="${esc(qd.link)}">Read ${esc(qd.reference)}</a></div></div>` : ''}</div>`;
+}
+$('#qDay').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  lset('qDay', JSON.stringify({ day: qd.day, pick: +b.dataset.q })); USAGE.did('question'); drawQuestion();
 });
 
 /* ---------- daily devotional: Read, Understand, Apply, Reflect ---------- */
@@ -1147,7 +1256,7 @@ $('#reader').addEventListener('click', e => {
   bar.innerHTML = `<span class="meta" style="margin:0">Highlight ${esc(current.book)} ${current.chapter}:${p.dataset.v}</span>` +
     COLORS.map(c => `<button type="button" class="sw hc-${c}${mine && mine.color === c ? ' on' : ''}" data-color="${c}" title="${c}" aria-label="Highlight ${c}"></button>`).join('') +
     (mine ? '<button type="button" data-color="">Remove</button>' : '') +
-    `<a class="nav" href="${relUrl(`${current.book} ${current.chapter}:${p.dataset.v}`)}" style="color:var(--accent);font-weight:600;text-decoration:none;margin-left:auto">Related verses</a>`;
+    STUDY.tools(`${current.book} ${current.chapter}:${p.dataset.v}`);
   p.after(bar);
 });
 function drawHighlights() {
@@ -1435,7 +1544,6 @@ function drawStart() {                                  // "Bible" and "Start re
   $('[data-start]').textContent = l ? `Continue ${l.book} ${l.chapter}` : 'Start reading';
 }
 $('#hlisten').onclick = $('#hlisten2').onclick = () => { contFlag = true; go($('[data-start]').getAttribute('href')); };
-$('#tlinks').innerHTML = ['Love', 'Healing', 'Anger', 'Life', 'Faith', 'Friend', 'Death', 'Family', 'Marriage', 'Thanks', 'Mercy', 'Joy'].map(t => `<a class="chip nav" href="/?tab=search&q=${t}">${t}</a>`).join('');
 const VPICS = ['ocean', 'hills', 'lake', 'clouds', 'stream', 'sunset', 'rain'];   // real footage behind the verse, a different one each day (static/verse/)
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function versePic() {
@@ -1490,12 +1598,16 @@ readingLook(); drawStart(); labels();
 <script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
+<script src="/static/study.js"></script>
+<script src="/static/dictionary.js"></script>
+<script src="/static/listen.js"></script>
+<script src="/static/friends.js"></script>
 <script src="/static/feedback.js"></script>
 <script src="/static/tour.js"></script>
 <script src="/static/homescreen.js"></script>
 <script src="/static/update.js"></script>
 <script>
-route(); startAccount(); NT.start(); TOUR.start(); HOME.start(); SURVEY.start();
+route(); startAccount(); NT.start(); TOUR.start(); HOME.start(); SURVEY.start(); STUDY.start();
 </script>
 </body>
 </html>

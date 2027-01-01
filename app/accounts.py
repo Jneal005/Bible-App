@@ -4,7 +4,8 @@
                 to Google. This server asks it "is this really them?" and never sees or stores a password.
   STAYING IN    after a yes, this app makes its own session: a random token in a cookie that page scripts cannot
                 read. Only the token's hash is stored, so a copy of the database can't be used to sign in.
-  YOUR THINGS   journal answers, highlights, saved verses and previous questions, one row each, so two devices
+  YOUR THINGS   journal answers, highlights, notes, saved verses, previous questions, chapters read, reading days, plans
+                and verses being memorized (static/study.js says what each holds), one row each, so two devices
                 can change different things without overwriting each other. See sync().
 
 Off until NEON_AUTH_URL is set; the rest of the app works the same without it.
@@ -23,8 +24,8 @@ from . import db
 from .llm import log
 
 SESSION_DAYS = 180
-KINDS = ("journal", "highlights", "saved", "asked")
-KEY_MAX, VALUE_MAX, ITEMS_MAX, CHANGES_MAX = 600, 200_000, 5000, 200
+KINDS = ("journal", "highlights", "saved", "asked", "notes", "chapters", "days", "plans", "memory")
+KEY_MAX, VALUE_MAX, ITEMS_MAX, CHANGES_MAX = 600, 200_000, 8000, 200      # the whole Bible read is 1,189 items
 ANSWERS_MAX = 5                                    # same as the page keeps for each previous question
 VERIFIER = "neon_auth_session_verifier"
 
@@ -51,6 +52,9 @@ db.register(
         PRIMARY KEY (user_id, kind, item_key)
     )""",
 )
+
+
+on_delete: list = []                               # other modules add what must go when an account is deleted: f(con, user_id)
 
 
 class SignInError(Exception):
@@ -164,6 +168,11 @@ def open_session(user: dict) -> str:
     return token
 
 
+def session_key(token: str | None) -> str:
+    """What a session is stored under. Push notifications keep this beside a device, so signing out cuts the tie."""
+    return _hash(token) if token else ""
+
+
 def session_user(token: str | None) -> dict | None:
     if not token or not enabled():
         return None
@@ -180,6 +189,8 @@ def close_session(token: str | None) -> None:
 def delete_account(user_id: str) -> None:
     """Removes everything: saved things, every device's session, and the sign-in record itself."""
     with db.transaction() as con:
+        for clean_up in on_delete:
+            clean_up(con, user_id)
         for table in ("account_items", "account_sessions", "accounts"):
             con.run(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
         if con.kind == "pg" and con.run("SELECT to_regclass('neon_auth.\"user\"')")[0][0]:
