@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, feedback, home, learn, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, home, learn, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -244,6 +244,19 @@ def api_word(code: str, page: int = Query(1, ge=1, le=1000), con=Depends(get_con
     data = words.places(con, code, page)
     if not data:
         raise HTTPException(404, "Word not found")
+    return data
+
+
+@app.get("/api/dictionary")
+def api_dictionary(q: str = Query("", max_length=40), kind: str = Query("all", pattern="^(all|names|old)$"), page: int = Query(1, ge=1, le=200), con=Depends(get_con)):
+    return dictionary.browse(con, q, kind, page)
+
+
+@app.get("/api/dictionary/word")
+def api_dictionary_word(word: str = Query(..., min_length=1, max_length=60), at: str = Query("", max_length=40), start: bool = False, con=Depends(get_con)):
+    data = dictionary.look_up(con, word, at, start)
+    if not data:
+        raise HTTPException(404, "There is no definition for this word yet.")
     return data
 
 

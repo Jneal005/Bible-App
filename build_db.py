@@ -1,6 +1,7 @@
 """Step 1: load the KJV into SQLite and build a full-text search index.
 Step 2: load cross-references (which verses point to which) for the Script Relate tab.
 Step 3: load the Hebrew and Greek word behind each English one, for Words in the reader (files made by build_words.py).
+Step 4: load the Dictionary (file made by build_dictionary.py).
 
 Run:  python build_db.py
 Makes: data/bible.db
@@ -99,6 +100,7 @@ def build():
     print(f"Built {DB_PATH.name}: {len(books)} books, {verse_count} verses")
     build_xrefs(con)
     build_words(con)
+    build_dictionary(con)
     con.close()
 
 
@@ -187,6 +189,53 @@ def build_words(con):
     con.execute("CREATE INDEX words_code ON words (code, verse_id)")
     con.commit()
     print(f"Loaded {len(rows)} words and {len(meanings)} meanings")
+
+
+
+def build_dictionary(con):
+    from app.dictionary import plain
+    from app.words import LAST, OLD
+    con.executescript("""
+        CREATE TABLE dictionary (
+            word    TEXT PRIMARY KEY,      -- names have a capital: Mark and mark are two entries
+            plain   TEXT NOT NULL,         -- only its letters, for finding and ordering
+            brief   TEXT NOT NULL,         -- one line for the list
+            english TEXT NOT NULL,         -- a line for each meaning: part of speech, tab, meaning
+            bible   TEXT NOT NULL,         -- what a Bible dictionary says, a line for each paragraph
+            source  TEXT NOT NULL,         -- which one
+            name    TEXT NOT NULL,         -- what a person's or place's name is said to mean
+            is_name INTEGER NOT NULL,
+            is_old  INTEGER NOT NULL
+        ) WITHOUT ROWID;
+        CREATE TABLE dictionary_forms (    -- loveth: love
+            form  TEXT NOT NULL,
+            place INTEGER NOT NULL,
+            word  TEXT NOT NULL,
+            PRIMARY KEY (form, place)
+        ) WITHOUT ROWID;""")
+    data = json.loads(gzip.decompress((Path(__file__).parent / "words" / "dictionary.json.gz").read_bytes()))
+    entries, forms = {e["word"]: e for e in data["entries"]}, data["forms"]
+    notes = {}
+    for group, note in (OLD | LAST).items():
+        first = group.split()[0]
+        for form in group.split():
+            if form not in entries and form not in forms:      # a word known only from the hand-written list
+                entries.setdefault(first, {"word": first})
+                if form != first:
+                    forms[form] = [first]
+            notes[form] = note
+    rows = []
+    for w, e in entries.items():
+        english, bible = e.get("english", []), e.get("bible", [])
+        old = "" if w[0].isupper() else notes.get(w, "")
+        brief = old or (english[0][1] if english else "") or (bible[0] if bible else "") or e.get("name", "")
+        brief = brief if len(brief) <= 110 else brief[:110].rsplit(" ", 1)[0].rstrip(" ,;:(") + "\u2026"
+        rows.append((w, plain(w), brief, "\n".join(f"{p}\t{m}" for p, m in english), "\n".join(bible), e.get("from", ""), e.get("name", ""), int(w[0].isupper()), int(bool(old))))
+    con.executemany("INSERT INTO dictionary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO dictionary_forms VALUES (?, ?, ?)", [(f, i, w) for f, words in forms.items() for i, w in enumerate(words)])
+    con.execute("CREATE INDEX dictionary_plain ON dictionary (plain)")
+    con.commit()
+    print(f"Loaded {len(rows)} dictionary entries and {len(forms)} other forms")
 
 
 if __name__ == "__main__":
