@@ -115,7 +115,7 @@ const TOUR = (() => {
     { part: 'Together', title: 'Your account', when: () => AC.on, url: () => '/?tab=account', at: '#acBox', text: 'Signing in is optional. It keeps your journal, highlights, notes, reading progress and saved verses on every device you use.' },
     { title: 'One last thing', url: () => '/', text: 'Every page in the app is only a tap or two away.',
       tries: [{ ask: 'Tap More to see the rest.', at: '[data-more]', done: () => !$('#menu').hidden, show: () => menu(true) }],
-      then: { at: '#menu', text: () => `${tried.size > 1 ? `You tried ${tried.size} features yourself. ` : ''}Everything else is in this menu, and so is this tour if you want it again.` },
+      then: { at: '#menu', text: () => `${tried.size > 1 ? `You tried ${tried.size} features yourself. ` : ''}Everything else is in this menu and in the squares on Home, and so is this tour if you want it again.` },
       after: () => menu(false) },
   ];
   const GAP = 14, EDGE = 12, PATIENCE = 5000, SETTLE = 1500;      // px, px, ms to wait for a page, ms to follow a page still filling in
