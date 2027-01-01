@@ -17,6 +17,7 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Highlights**: tap any verse in the reader and pick a colour. Highlights stay in your browser, or your account when signed in, and are listed in the Journal tab.
 - **Reading plans and progress**: eight plans, from seven days to the whole Bible in a year (`app/plans.py`). A chapter is ticked when someone reaches its end or taps Mark as read, and a plan day is done once its chapters are. The page also shows the week against a goal (four days unless changed, and nothing resets after a missed day) and every book's progress (`static/study.js`).
 - **Memorize**: learn a verse in four short steps, with more words hidden each time. It comes back after 1, 3, 7, 14, 30, 60 and 120 days as long as it is known. When a verse is due, the question-of-the-day notification asks for it instead.
+- **Dictionary**: tap any word in the reader for what it means, who a person was or where a place is, and the Hebrew or Greek behind it in that verse. The Words button beside Aa turns this on and off (on at first, kept in that browser); a verse's number still opens the verse tools. The Dictionary page has search, A to Z, old words, and people and places. Short meanings written for this app are in `words/plain.txt`; after changing them run `python build_dictionary.py`, then `python build_db.py`. No AI.
 - **Words, notes, sharing**: tap a verse in the reader for what its old words mean, the Hebrew or Greek behind it and every other verse with that word (`app/words.py`, no AI), to write a private note, or to share it as a picture drawn on the device.
 - **Community**: share a testimony or a prayer request, and tap "I prayed" on someone else's. Every post is reviewed before anyone sees it: simple rules turn back links and contact details, then the AI approves it, denies it, or sends it to the admin. With no AI configured, every post waits for the admin. Denied posts are never saved.
 - **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, notes, reading progress, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
@@ -51,6 +52,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
 | Words of a verse | `app/words.py`, `build_words.py`, `words/` | Strong's numbers and dictionaries, prepared once and kept in the repository |
+| Dictionary | `app/dictionary.py`, `static/dictionary.js`, `build_dictionary.py`, `words/plain.txt` | Easton's, Smith's and Hitchcock's Bible dictionaries and WordNet, prepared once and kept in the repository |
 | Plans, memorizing, notes, sharing | `static/study.js`, `app/plans.py` | Kept in the browser first, then in the account |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
 | Reviews and ideas | `app/feedback.py`, `static/feedback.js` | Private messages to the owner, never sent to an AI |
@@ -108,4 +110,4 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
 More translations (WEB, GOD'S WORD if permission is given), topical index
 
 ## Text source
-KJV (public domain) via github.com/thiagobodruk/bible. Words: the KJV with Strong's numbers from eBible.org and CrossWire (public domain), and Strong's dictionaries prepared by Open Scriptures (CC-BY-SA), so `words/meanings.json.gz` is CC-BY-SA too.
+KJV (public domain) via github.com/thiagobodruk/bible. Words: the KJV with Strong's numbers from eBible.org and CrossWire (public domain), and Strong's dictionaries prepared by Open Scriptures (CC-BY-SA), so `words/meanings.json.gz` is CC-BY-SA too. Dictionary: Easton (1897), Smith (1863) and Hitchcock (1874), public domain, and WordNet 3.1, Copyright 2011 by Princeton University, under the WordNet license (`words/WORDNET-LICENSE`).
