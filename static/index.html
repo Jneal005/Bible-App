@@ -117,8 +117,9 @@
   #tform #tblank { width:min(100% - 3.3em,14em); min-height:0; height:1.45em; padding:0 .2em; border:0; border-bottom:3px solid var(--text); border-radius:0; background:none; color:var(--accent); font:inherit; letter-spacing:inherit; text-align:center; } #tform #tblank:focus { background:var(--card); border-radius:10px 10px 0 0; }
   #tform .chip { background:var(--card); border:1px solid var(--line); } #tnote p { margin:18px 0 0; max-width:62ch; }
   .stgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:28px 20px; }
-  .story { display:block; color:inherit; text-decoration:none; } .story .art { aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:#223; } .story .art svg { display:block; width:100%; height:100%; transition:transform .35s ease; }
-  .story:hover .art svg { transform:scale(1.05); } .story .st { padding:12px 2px 0; } .story b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.01em; } .story .where { font-size:14px; color:var(--muted); } .story p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--muted); }
+  .story { display:block; color:inherit; text-decoration:none; } .story .art { aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:#223; } .story .art img { display:block; width:100%; height:100%; object-fit:cover; transition:scale .35s ease; animation:st-pan 14s ease-in-out infinite alternate; }
+  @keyframes st-pan { from { transform:scale(1.02) } to { transform:scale(1.14) translate(-2.5%,-2%) } } .story:nth-child(even) .art img { animation-direction:alternate-reverse; }
+  .story:hover .art img { scale:1.05; } .story .st { padding:12px 2px 0; } .story b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.01em; } .story .where { font-size:14px; color:var(--muted); } .story p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--muted); }
   @media (max-width:620px) { .stgrid { gap:22px 14px; grid-template-columns:repeat(2,minmax(0,1fr)); } .stgrid p { display:none; } .story b { font-size:16px; } .story .art { aspect-ratio:4/3; } }
   @media (min-width:900px) { #hStories { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .books { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .books .pic { aspect-ratio:16/10; border-radius:18px; } .books a { text-decoration:none; } .books b { display:block; margin-top:12px; font-size:18px; letter-spacing:-.01em; } .books span { font-size:14px; color:var(--muted); }
@@ -250,52 +251,23 @@
   #foot div.cols { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:32px; } #foot .logo { color:#fff; align-self:start; } #foot b { display:block; margin-bottom:8px; } #foot .cols a:not(.logo) { display:block; padding:7px 0; color:#cfcaca; text-decoration:none; } #foot .cols a:hover { color:#fff; text-decoration:underline; }
   #foot p { margin:36px 0 0; padding-top:22px; border-top:1px solid #444; font-size:14px; color:#cfcaca; } @media (max-width:760px) { #foot div.cols { grid-template-columns:1fr 1fr; } }
 
-  /* the small moving pictures on the story cards */
+  /* the small moving pictures on the feature squares */
   .art [class^="a-"] { transform-box:fill-box; transform-origin:center; }
-  .a-tw { animation:st-tw 2.6s ease-in-out infinite; } .a-float { animation:st-float 4s ease-in-out infinite; }
+  .a-float { animation:st-float 4s ease-in-out infinite; }
   .a-bob { animation:st-bob 3.6s ease-in-out infinite; } .a-rock { animation:st-bob 1.5s ease-in-out infinite; }
-  .a-flick { animation:st-flick .9s ease-in-out infinite; transform-origin:50% 100%; } .a-pulse { animation:st-pulse 3s ease-in-out infinite; }
-  .a-rain { animation:st-rain 1s linear infinite; } .a-wave { animation:st-wave 3s linear infinite; } .a-wave2 { animation:st-wave 1.2s linear infinite; }
-  .a-orbit { animation:st-spin 16s linear infinite; transform-box:view-box; transform-origin:100px 60px; }
+  .a-pulse { animation:st-pulse 3s ease-in-out infinite; }
+ 
   .a-sway { animation:st-sway 3s ease-in-out infinite; transform-origin:50% 100%; } .a-pop { animation:st-pop 6s ease-in-out infinite; }
-  .a-grow { animation:st-grow 6s ease-in-out infinite; transform-origin:50% 100%; } .a-drop { animation:st-drop 3s ease-in infinite; }
-  .a-flash { animation:st-flash 4s linear infinite; } .a-blink { animation:st-blink 4s linear infinite; }
-  .a-swim { animation:st-swim 9s ease-in-out infinite; } .a-bub { animation:st-bub 4s ease-in infinite; }
-  .a-ripple { animation:st-ripple 4s ease-out infinite; } .a-dash { animation:st-dash 1.6s linear infinite; }
-  .a-walk { animation:st-walk 8s linear infinite; } .a-hop { animation:st-hop 1.4s ease-in-out infinite; }
-  .a-shake { animation:st-shake 5s linear infinite; } .a-fall { animation:st-fall 5s ease-in infinite; }
-  .a-stone { animation:st-stone 3.4s ease-in-out infinite; } .a-roll { animation:st-roll 7s ease-in-out infinite; }
-  .a-partL { animation:st-partL 7s ease-in-out infinite; } .a-partR { animation:st-partR 7s ease-in-out infinite; }
-  .a-shoot { animation:st-shoot 6s ease-in infinite; } .a-drift { animation:st-drift 14s linear infinite; }
-  @keyframes st-tw { 0%,100% { opacity:.25 } 50% { opacity:1 } }
+ 
+  .a-dash { animation:st-dash 1.6s linear infinite; }
+ 
   @keyframes st-float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-4px) } }
   @keyframes st-bob { 0%,100% { transform:translateY(0) rotate(-4deg) } 50% { transform:translateY(-3px) rotate(4deg) } }
-  @keyframes st-flick { 0%,100% { transform:scale(1,1) } 30% { transform:scale(.88,1.14) } 60% { transform:scale(1.08,.9) } }
   @keyframes st-pulse { 0%,100% { opacity:.45; transform:scale(.92) } 50% { opacity:1; transform:scale(1.08) } }
-  @keyframes st-rain { from { transform:translateY(-30px) } to { transform:translateY(120px) } }
-  @keyframes st-wave { from { transform:translateX(0) } to { transform:translateX(-40px) } }
-  @keyframes st-spin { to { transform:rotate(360deg) } }
   @keyframes st-sway { 0%,100% { transform:rotate(-5deg) } 50% { transform:rotate(5deg) } }
   @keyframes st-pop { 0%,8% { transform:scale(0); opacity:0 } 16%,88% { transform:scale(1); opacity:1 } 100% { transform:scale(0); opacity:0 } }
-  @keyframes st-grow { 0%,10% { transform:scaleY(0) } 45%,90% { transform:scaleY(1) } 100% { transform:scaleY(0) } }
-  @keyframes st-drop { 0% { transform:translateY(-34px); opacity:0 } 15% { opacity:1 } 85% { opacity:1 } 100% { transform:translateY(0); opacity:0 } }
-  @keyframes st-flash { 0%,62%,70%,78%,100% { opacity:0 } 64%,72% { opacity:1 } }
-  @keyframes st-blink { 0%,44%,50%,100% { transform:scaleY(1) } 47% { transform:scaleY(.1) } }
-  @keyframes st-swim { 0%,100% { transform:translate(-14px,2px) } 50% { transform:translate(14px,-4px) } }
-  @keyframes st-bub { 0% { transform:translateY(0); opacity:0 } 15% { opacity:.8 } 100% { transform:translateY(-60px); opacity:0 } }
-  @keyframes st-ripple { 0% { transform:scale(.2); opacity:.9 } 70%,100% { transform:scale(1.5); opacity:0 } }
   @keyframes st-dash { to { stroke-dashoffset:-16 } }
-  @keyframes st-walk { 0% { transform:translateX(0); opacity:0 } 8% { opacity:1 } 85% { transform:translateX(104px); opacity:1 } 100% { transform:translateX(104px); opacity:0 } }
-  @keyframes st-hop { 0%,100% { transform:translateY(0) } 45% { transform:translateY(-9px) rotate(-6deg) } }
-  @keyframes st-shake { 0%,55%,82%,100% { transform:translateX(0) } 58%,66%,74% { transform:translateX(-2px) } 62%,70%,78% { transform:translateX(2px) } }
-  @keyframes st-fall { 0%,70% { transform:translate(0,0) rotate(0); opacity:1 } 92% { transform:translate(8px,46px) rotate(50deg); opacity:1 } 100% { transform:translate(8px,46px) rotate(50deg); opacity:0 } }
-  @keyframes st-stone { 0%,12% { transform:translate(0,0); opacity:0 } 16% { opacity:1 } 45% { transform:translate(48px,-30px) } 76% { transform:translate(96px,-20px); opacity:1 } 82%,100% { transform:translate(96px,-20px); opacity:0 } }
-  @keyframes st-roll { 0%,18% { transform:translateX(0) rotate(0) } 50%,82% { transform:translateX(34px) rotate(200deg) } 100% { transform:translateX(0) rotate(0) } }
-  @keyframes st-partL { 0%,12%,100% { transform:translateX(0) } 45%,80% { transform:translateX(-34px) } }
-  @keyframes st-partR { 0%,12%,100% { transform:translateX(0) } 45%,80% { transform:translateX(34px) } }
-  @keyframes st-shoot { 0%,70% { transform:translate(0,0); opacity:0 } 74% { opacity:1 } 90%,100% { transform:translate(-70px,34px); opacity:0 } }
-  @keyframes st-drift { from { transform:translateX(-60px) } to { transform:translateX(230px) } }
-  @media (prefers-reduced-motion:reduce) { .art [class^="a-"] { animation:none !important; } .story .art svg { transition:none; } }
+  @media (prefers-reduced-motion:reduce) { .art [class^="a-"] { animation:none !important; } .story .art img { animation:none; transition:none; } }
 </style>
 </head>
 <body>
@@ -343,7 +315,7 @@
 </div>
 <div id="menu" hidden>
   <a href="/?tab=verse" class="nav inbar" data-tab="verse"><svg class="ic"><use href="#i-sun"/></svg><span>Today's Verse<small>A verse for each day</small></span></a>
-  <a href="/?tab=picture" class="nav inbar" data-tab="picture"><svg class="ic"><use href="#i-pic"/></svg><span>Picture Book<small>Illustrated stories that move</small></span></a>
+  <a href="/?tab=picture" class="nav inbar" data-tab="picture"><svg class="ic"><use href="#i-pic"/></svg><span>Picture Book<small>Great paintings and photos that move</small></span></a>
   <a href="/?tab=plans" class="nav" data-tab="plans"><svg class="ic"><use href="#i-list"/></svg><span>Reading plans<small>What to read next, and your progress</small></span></a>
   <a href="/?tab=memory" class="nav" data-tab="memory"><svg class="ic"><use href="#i-heart"/></svg><span>Memorize<small>Learn verses by heart</small></span></a>
   <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
@@ -478,7 +450,7 @@
 
   <section id="picture" hidden>
     <h2 class="pt">Picture Book</h2>
-    <div class="meta" style="margin-top:0">Open a book and turn the pages. The pictures move, and you can tap the people and animals. The words are the King James text.</div>
+    <div class="meta" style="margin-top:0">Open a book and turn the pages. The pictures are great paintings of the Bible and real photos of the world. The words are the King James text.</div>
     <div id="pbShelf"></div>
   </section>
 
@@ -568,7 +540,6 @@
   <div><b>Together</b><a class="nav" href="/?tab=friends">Friends</a><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a class="nav" href="/?tab=feedback">Reviews and ideas</a><a href="/?tour=1" data-tour>App tour</a></div></div>
   <p>King James Version. Related passages from OpenBible.info (CC-BY). Word meanings from Strong’s dictionaries, prepared by Open Scriptures (CC-BY-SA). Dictionary from Easton’s and Smith’s Bible dictionaries and WordNet. <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
-<script src="/static/picturebook-art.js"></script>
 <script src="/static/picturebook-stories.js"></script>
 <script src="/static/picturebook.js"></script>
 <script>
@@ -1467,80 +1438,7 @@ async function showRelated() {
 }
 
 /* ---------- stories: postcards that open the Bible where each story begins ---------- */
-// Each picture is drawn in a 200 x 120 box from simple shapes; the a-... classes (see the CSS) make the parts move.
-const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-const stars = (n, seed = 7) => many(n, i => `<circle class="a-tw" style="animation-delay:-${(i * 0.37) % 2.6}s" cx="${(i * 53 + seed * 17) % 196 + 2}" cy="${(i * 29 + seed * 11) % 62 + 4}" r="${i % 3 ? 1 : 1.6}" fill="#fff"/>`);
-const rain = (n, color = '#cfe3f5') => many(n, i => `<line class="a-rain" style="animation-delay:-${(i * 0.13) % 1}s" x1="${i * (200 / n) + 4}" y1="0" x2="${i * (200 / n)}" y2="12" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`);
-const waves = (y, color, cls = 'a-wave') => `<path class="${cls}" fill="${color}" d="M-40 ${y} q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-40z"/>`;
-const flame = (x, y, h, d = 0, c1 = '#f97316', c2 = '#fde047') => `<g class="a-flick" style="animation-delay:-${d}s"><path fill="${c1}" d="M${x} ${y} q-${h * .5} -${h * .45} 0 -${h} q${h * .5} ${h * .55} 0 ${h}z"/><path fill="${c2}" d="M${x} ${y} q-${h * .25} -${h * .3} 0 -${h * .6} q${h * .25} ${h * .3} 0 ${h * .6}z"/></g>`;
-const person = (x, y, c = '#3b2f2f', s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-15" r="3.6" fill="${c}"/><path d="M-4 0 L-2.6 -11 h5.2 L4 0z" fill="${c}"/></g>`;
-const ART = {
-  creation: `<rect width="200" height="120" fill="#0f1b3d"/>${stars(22, 3)}<g class="a-orbit"><circle cx="100" cy="14" r="9" fill="#fde047"/><circle cx="100" cy="108" r="5" fill="#e5e7eb"/></g>
-    <circle cx="100" cy="60" r="24" fill="#2f7fd1"/><path fill="#4ade80" d="M84 50 q8 -10 18 -4 q-2 8 -10 9 q-6 6 -8 -5z M104 66 q10 -4 14 4 q-4 10 -12 8z"/><circle class="a-pulse" cx="100" cy="60" r="28" fill="none" stroke="#93c5fd" stroke-width="1.5"/>`,
-  garden: `<rect width="200" height="120" fill="#bfe8c4"/><circle class="a-pulse" cx="168" cy="24" r="13" fill="#fef08a"/><ellipse cx="100" cy="118" rx="130" ry="24" fill="#5fae64"/>
-    <rect x="92" y="62" width="16" height="44" rx="4" fill="#7a4b22"/><circle cx="100" cy="46" r="30" fill="#2f8f46"/><circle cx="76" cy="56" r="17" fill="#37a352"/><circle cx="124" cy="56" r="17" fill="#37a352"/>
-    ${[[84, 44, 0], [112, 36, 1.1], [100, 60, 2], [122, 58, .5], [78, 60, 1.6]].map(([x, y, d]) => `<circle class="a-float" style="animation-delay:-${d}s" cx="${x}" cy="${y}" r="4.2" fill="#dc2626"/>`).join('')}
-    <path class="a-sway" fill="none" stroke="#a3b310" stroke-width="4" stroke-linecap="round" d="M104 104 q-14 -8 -2 -16 q12 -8 0 -16 q-10 -7 2 -13"/><circle cx="104" cy="58" r="1.2" fill="#111"/>`,
-  ark: `<rect width="200" height="120" fill="#5d7388"/><path class="a-pulse" fill="none" stroke-width="3" d="M40 70 A60 60 0 0 1 160 70" stroke="#fca5a5"/><path class="a-pulse" fill="none" stroke-width="3" d="M46 70 A54 54 0 0 1 154 70" stroke="#fde68a"/><path class="a-pulse" fill="none" stroke-width="3" d="M52 70 A48 48 0 0 1 148 70" stroke="#93c5fd"/>
-    ${rain(16)}<g class="a-bob"><path fill="#7a4b22" d="M62 72 h76 l-10 18 h-56z"/><rect x="80" y="56" width="40" height="16" fill="#9a6a3a"/><path fill="#5b3716" d="M76 56 l24 -10 l24 10z"/><rect x="96" y="61" width="8" height="8" fill="#fde68a"/></g>${waves(88, '#2c5d8a')}${waves(98, '#1f4b74', 'a-wave2')}`,
-  tower: `<rect width="200" height="120" fill="#f3d9a4"/><g class="a-drift"><ellipse cx="20" cy="22" rx="18" ry="7" fill="#fff" opacity=".8"/></g><g class="a-drift" style="animation-delay:-7s"><ellipse cx="10" cy="40" rx="14" ry="5" fill="#fff" opacity=".7"/></g>
-    <rect y="104" width="200" height="16" fill="#c99b5a"/>${[[60, 88, 80], [68, 72, 64], [76, 56, 48], [84, 40, 32], [91, 24, 18]].map(([x, y, w], i) => `<g class="a-pop" style="animation-delay:${i * 0.5}s;transform-origin:50% 100%"><rect x="${x}" y="${y}" width="${w}" height="16" fill="${i % 2 ? '#b0703a' : '#9a5f2e'}"/>${many(Math.floor(w / 16), k => `<rect x="${x + 5 + k * 16}" y="${y + 5}" width="5" height="8" fill="#5b3716"/>`)}</g>`).join('')}`,
-  stars: `<rect width="200" height="120" fill="#111a3a"/>${stars(38, 5)}<circle class="a-shoot" cx="170" cy="16" r="2" fill="#fff"/><path fill="#1c2a1f" d="M0 120 V96 q50 -22 100 -6 q50 14 100 -8 V120z"/>${person(58, 100, '#0b1220', 1.2)}`,
-  coat: `<rect width="200" height="120" fill="#f6e3c5"/><circle class="a-pulse" cx="100" cy="62" r="50" fill="#fff6dc"/><g class="a-float">
-    ${['#dc2626', '#f97316', '#facc15', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7'].map((c, i) => `<path class="a-tw" style="animation-delay:-${i * 0.35}s;animation-duration:2.4s" fill="${c}" d="M${72 + i * 8} 30 h8 v66 h-8z"/>`).join('')}
-    <path fill="#f6e3c5" d="M60 20 h80 v10 h-12 l-6 8 h-44 l-6 -8 h-12z M60 100 h80 v8 h-80z"/><path fill="none" stroke="#7a4b22" stroke-width="2" d="M72 30 h56 v66 h-56z"/>
-    <path fill="#f97316" stroke="#7a4b22" stroke-width="2" d="M72 32 l-22 26 l10 8 l12 -12z"/><path fill="#6366f1" stroke="#7a4b22" stroke-width="2" d="M128 32 l22 26 l-10 8 l-12 -12z"/><path fill="#f6e3c5" stroke="#7a4b22" stroke-width="2" d="M90 30 q10 12 20 0z"/></g>`,
-  bush: `<rect width="200" height="120" fill="#4a2f52"/><path fill="#6b4a3a" d="M0 120 V84 q40 -30 90 -10 q50 -22 110 -4 V120z"/><rect y="100" width="200" height="20" fill="#c9965a"/><circle class="a-pulse" cx="100" cy="70" r="42" fill="#fdba74" opacity=".5"/>
-    ${flame(84, 92, 34, .2)}${flame(100, 90, 50, 0)}${flame(116, 92, 36, .5)}${flame(92, 94, 24, .7, '#ef4444')}${flame(109, 94, 26, .35, '#ef4444')}
-    <circle cx="86" cy="94" r="11" fill="#2f7a3d"/><circle cx="100" cy="90" r="13" fill="#37913f"/><circle cx="115" cy="94" r="11" fill="#2f7a3d"/><rect x="97" y="98" width="6" height="10" fill="#5b3716"/>`,
-  sea: `<rect width="200" height="120" fill="#f4c98a"/><circle cx="100" cy="26" r="16" fill="#fff3c4"/><path fill="#e3b877" d="M84 120 L96 52 h8 L116 120z"/>
-    <g class="a-partL"><path fill="#1d6fa5" d="M-40 44 q30 -10 60 -2 q40 6 80 -2 V120 H-40z"/><path fill="none" stroke="#bfe3f7" stroke-width="2" d="M-36 52 q30 -8 60 0 q36 6 72 -2"/></g>
-    <g class="a-partR"><path fill="#1d6fa5" d="M240 44 q-30 -10 -60 -2 q-40 6 -80 -2 V120 H240z"/><path fill="none" stroke="#bfe3f7" stroke-width="2" d="M236 52 q-30 -8 -60 0 q-36 6 -72 -2"/></g>`,
-  tablets: `<rect width="200" height="120" fill="#2b2140"/><path fill="#4a3b63" d="M0 120 L70 34 L104 70 L132 46 L200 120z"/><polyline class="a-flash" fill="none" stroke="#fde047" stroke-width="3" points="150,0 138,26 150,26 136,52"/><polyline class="a-flash" style="animation-delay:-1.7s" fill="none" stroke="#fde047" stroke-width="2.5" points="40,0 50,20 40,20 52,40"/>
-    <circle class="a-pulse" cx="100" cy="76" r="36" fill="#fde68a" opacity=".35"/>${[[70, 0], [102, 0]].map(([x]) => `<path fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" d="M${x} 104 V62 a14 14 0 0 1 28 0 V104z"/>${many(5, i => `<line x1="${x + 6}" x2="${x + 22}" y1="${66 + i * 7}" y2="${66 + i * 7}" stroke="#64748b" stroke-width="1.6"/>`)}`).join('')}`,
-  walls: `<rect width="200" height="120" fill="#f7d08a"/><circle cx="34" cy="26" r="13" fill="#fff3c4"/><rect y="104" width="200" height="16" fill="#c99b5a"/>
-    <g class="a-shake">${many(4, r => many(8, c => `<rect ${r === 0 ? `class="a-fall" style="animation-delay:${c * 0.06}s"` : ''} x="${36 + c * 16 + (r % 2 ? 0 : 0)}" y="${44 + r * 15}" width="15" height="14" fill="${(r + c) % 2 ? '#b0703a' : '#9a5f2e'}"/>`))}</g>
-    ${many(4, i => `<circle class="a-bub" style="animation-delay:-${i}s" cx="${14 + i * 5}" cy="${98 - i * 3}" r="2.4" fill="#7a4b22"/>`)}<path fill="#d4a017" d="M6 100 l14 -4 v8z"/>`,
-  sling: `<rect width="200" height="120" fill="#cfe8f7"/><ellipse cx="100" cy="124" rx="140" ry="30" fill="#8fbf6a"/>${person(46, 104, '#7a4b22', 1.1)}<path fill="none" stroke="#3b2f2f" stroke-width="1.4" d="M50 92 q6 -8 10 -2"/>
-    <g transform="translate(150 106) scale(2.6)"><circle cx="0" cy="-15" r="3.6" fill="#374151"/><path d="M-5 0 L-3.4 -11 h6.8 L5 0z" fill="#374151"/></g><line x1="166" y1="106" x2="166" y2="40" stroke="#374151" stroke-width="2.4"/><path fill="#9ca3af" d="M166 34 l-4 10 h8z"/>
-    <circle class="a-stone" cx="56" cy="88" r="3" fill="#57534e"/>`,
-  lions: `<rect width="200" height="120" fill="#1b1410"/><path fill="#fde68a" opacity=".22" class="a-pulse" d="M88 0 h24 l22 120 h-68z"/>${person(100, 104, '#e7d7b5', 1.1)}
-    ${[[30, 70], [58, 40], [150, 46], [172, 78], [132, 92], [26, 100]].map(([x, y], i) => `<g class="a-blink" style="animation-delay:-${i * 0.7}s"><ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.2" fill="#fbbf24"/><ellipse cx="${x + 11}" cy="${y}" rx="3.4" ry="2.2" fill="#fbbf24"/><circle cx="${x}" cy="${y}" r="1" fill="#111"/><circle cx="${x + 11}" cy="${y}" r="1" fill="#111"/></g>`).join('')}`,
-  fish: `<rect width="200" height="120" fill="#0b3b63"/>${waves(10, '#11578c')}<g class="a-swim"><path fill="#4b86b4" d="M52 66 q44 -40 92 0 q-48 40 -92 0z"/><path fill="#3a6f99" d="M144 66 l24 -18 v36z"/><path fill="#dbeafe" d="M62 70 q30 18 60 4 q-30 26 -60 -4z"/><circle cx="72" cy="60" r="3.4" fill="#fff"/><circle cx="71" cy="60" r="1.5" fill="#111"/></g>
-    ${many(6, i => `<circle class="a-bub" style="animation-delay:-${i * 0.7}s" cx="${40 + (i * 13) % 30}" cy="${88 - (i * 7) % 18}" r="${2 + i % 2}" fill="none" stroke="#bfdbfe" stroke-width="1.2"/>`)}`,
-  manger: `<rect width="200" height="120" fill="#0f1b3d"/>${stars(18, 9)}<g class="a-pulse"><path fill="#fde047" d="M100 2 l4 14 l14 4 l-14 4 l-4 14 l-4 -14 l-14 -4 l14 -4z"/></g><path class="a-tw" fill="#fde047" opacity=".5" d="M97 30 h6 l8 44 h-22z"/>
-    <path fill="#22301f" d="M0 120 V100 q100 -16 200 0 V120z"/><path fill="#5b3716" d="M58 74 L100 50 L142 74z"/><rect x="66" y="74" width="5" height="34" fill="#7a4b22"/><rect x="129" y="74" width="5" height="34" fill="#7a4b22"/>
-    <circle class="a-pulse" cx="100" cy="96" r="13" fill="#fde68a" opacity=".7"/><path fill="#9a6a3a" d="M86 96 h28 l-5 10 h-18z"/><ellipse cx="100" cy="95" rx="9" ry="3.4" fill="#fff7d6"/>`,
-  storm: `<rect width="200" height="120" fill="#1f2937"/><ellipse cx="60" cy="18" rx="46" ry="14" fill="#374151"/><ellipse cx="140" cy="24" rx="52" ry="15" fill="#3f4a5a"/><polyline class="a-flash" fill="none" stroke="#fde047" stroke-width="3" points="128,30 116,54 128,54 112,80"/>
-    ${rain(18, '#9fb3c8')}<g class="a-rock"><path fill="#7a4b22" d="M68 78 h64 l-10 14 h-44z"/><line x1="100" y1="78" x2="100" y2="40" stroke="#5b3716" stroke-width="2.4"/><path fill="#f3f4f6" d="M102 44 l22 30 h-22z"/></g>${waves(90, '#1e4a6b', 'a-wave2')}${waves(100, '#163a55')}`,
-  loaves: `<rect width="200" height="120" fill="#f5e3bd"/><ellipse cx="100" cy="112" rx="120" ry="20" fill="#a9c77c"/><path fill="#a8703a" d="M52 76 h96 l-12 32 h-72z"/><path fill="none" stroke="#7a4b22" stroke-width="2" d="M56 84 h88 M60 94 h80"/>
-    ${[[72, 70], [100, 64], [128, 70], [86, 56], [114, 56]].map(([x, y], i) => `<g class="a-pop" style="animation-delay:${i * 0.45}s"><ellipse cx="${x}" cy="${y}" rx="13" ry="8" fill="#d9a05b"/><path fill="none" stroke="#a8703a" stroke-width="1.4" d="M${x - 6} ${y - 3} l3 5 M${x} ${y - 4} l3 6"/></g>`).join('')}
-    ${[[40, 44], [160, 44]].map(([x, y], i) => `<g class="a-pop" style="animation-delay:${2.4 + i * 0.45}s"><path fill="#6ea8c9" d="M${x - 12} ${y} q12 -10 24 0 q-12 10 -24 0z M${x + 12} ${y} l8 -6 v12z"/><circle cx="${x - 6}" cy="${y - 1}" r="1.2" fill="#111"/></g>`).join('')}`,
-  water: `<rect width="200" height="120" fill="#10233f"/>${stars(12, 2)}<circle cx="160" cy="22" r="12" fill="#f1f5f9"/><rect y="70" width="200" height="50" fill="#16466e"/><path fill="#f1f5f9" opacity=".25" d="M150 70 h20 l14 50 h-48z"/>
-    ${[[60, 104, 0], [84, 96, 1], [106, 100, 2], [126, 92, 3]].map(([x, y, d]) => `<ellipse class="a-ripple" style="animation-delay:-${4 - d}s" cx="${x}" cy="${y}" rx="14" ry="4" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>`).join('')}<g class="a-float">${person(112, 88, '#f8fafc', 1.2)}</g>`,
-  tomb: `<rect width="200" height="120" fill="#fbcf8f"/><rect width="200" height="56" fill="#f9a96b"/><circle class="a-pulse" cx="40" cy="62" r="24" fill="#fff3c4"/><path fill="#8a8f7a" d="M0 120 V74 q60 -40 130 -22 q40 10 70 30 V120z"/>
-    <circle cx="112" cy="88" r="22" fill="#1c1917"/><circle class="a-pulse" cx="112" cy="88" r="16" fill="#fde68a" opacity=".75"/><g class="a-roll"><circle cx="112" cy="90" r="22" fill="#a8a29e"/><path fill="none" stroke="#78716c" stroke-width="2" d="M100 82 q10 6 4 16 M118 78 q8 8 2 18"/></g>`,
-  sower: `<rect width="200" height="120" fill="#cfe8f7"/><circle class="a-pulse" cx="166" cy="24" r="14" fill="#fde047"/><rect y="92" width="200" height="28" fill="#6b4423"/><path fill="none" stroke="#573519" stroke-width="2" d="M0 100 h200 M0 110 h200"/>
-    ${many(7, i => `<circle class="a-drop" style="animation-delay:-${(i * 0.45) % 3}s" cx="${22 + i * 26}" cy="92" r="2" fill="#a16207"/>`)}
-    ${many(6, i => `<g class="a-grow" style="animation-delay:${i * 0.35}s"><path fill="none" stroke="#2f8f46" stroke-width="2.4" stroke-linecap="round" d="M${30 + i * 28} 94 v-${16 + (i % 3) * 7}"/><path fill="#3fae57" d="M${30 + i * 28} ${84 - (i % 3) * 4} q9 -7 12 2 q-8 4 -12 -2z M${30 + i * 28} ${88 - (i % 3) * 4} q-9 -7 -12 2 q8 4 12 -2z"/></g>`)}`,
-  road: `<rect width="200" height="120" fill="#f8dfae"/><circle cx="160" cy="26" r="15" fill="#fbbf24"/><path fill="#c9a36a" d="M0 120 V80 q50 -26 110 -8 q50 12 90 -10 V120z"/><path fill="#8d7355" d="M70 120 q10 -40 50 -46 q30 -4 34 -18 h10 q0 22 -36 28 q-30 6 -30 36z"/>
-    <path class="a-dash" fill="none" stroke="#f8dfae" stroke-width="2" stroke-dasharray="8 8" d="M84 120 q8 -34 44 -40 q28 -5 31 -22"/>${person(52, 100, '#7c2d12', 1.15)}<path fill="#57534e" d="M60 100 h24 v-5 h-24z"/><circle cx="87" cy="96" r="3.4" fill="#57534e"/>
-    <path class="a-pulse" fill="#ef4444" d="M62 70 q-7 -9 0 -13 q4 -2 6 3 q2 -5 6 -3 q7 4 0 13 l-6 6z"/>`,
-  sheep: `<rect width="200" height="120" fill="#bfe3f7"/><g class="a-drift"><ellipse cx="20" cy="20" rx="18" ry="6" fill="#fff"/></g><path fill="#79b45c" d="M0 120 V80 q50 -30 100 -6 q50 22 100 -10 V120z"/>
-    ${[[130, 86], [150, 94], [166, 82], [144, 76], [176, 98]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="6" fill="#fff"/><circle cx="${x - 9}" cy="${y - 2}" r="3.4" fill="#44403c"/>`).join('')}
-    <g class="a-hop"><ellipse cx="40" cy="96" rx="11" ry="7.5" fill="#fff"/><circle cx="29" cy="93" r="4.2" fill="#44403c"/><path stroke="#44403c" stroke-width="2" d="M36 102 v6 M45 102 v6"/></g>
-    ${person(84, 100, '#7c2d12', 1.2)}<path fill="none" stroke="#7a4b22" stroke-width="2" stroke-linecap="round" d="M92 102 V74 q0 -6 6 -6"/>`,
-  home: `<rect width="200" height="120" fill="#f7a66b"/><rect width="200" height="50" fill="#f9c58a"/><circle cx="46" cy="50" r="18" fill="#fff0c2"/><path fill="#7fa659" d="M0 120 V78 q60 -18 120 -4 q40 -18 80 -22 V120z"/>
-    <path fill="none" stroke="#e8d3a6" stroke-width="6" stroke-linecap="round" d="M4 110 q60 -14 100 -10 q30 2 46 -20"/><rect x="146" y="52" width="34" height="28" fill="#9a5f2e"/><path fill="#5b3716" d="M140 54 l23 -18 l23 18z"/><rect class="a-pulse" x="158" y="62" width="10" height="12" fill="#fde047"/>
-    ${person(142, 86, '#3b2f2f', 1)}<g class="a-walk">${person(14, 106, '#3b2f2f', 1)}</g>`,
-  coins: `<rect width="200" height="120" fill="#27412f"/><rect y="98" width="200" height="22" fill="#5b3716"/>
-    ${[[50, 5], [100, 2], [150, 1]].map(([x, n], s) => many(n, i => `<g class="a-pop" style="animation-delay:${s * 0.9 + i * 0.3}s"><ellipse cx="${x}" cy="${96 - i * 9}" rx="20" ry="6.5" fill="#b7791f"/><ellipse cx="${x}" cy="${93 - i * 9}" rx="20" ry="6.5" fill="#f6c343"/><ellipse cx="${x}" cy="${93 - i * 9}" rx="12" ry="3.4" fill="none" stroke="#b7791f" stroke-width="1.2"/></g>`)).join('')}
-    ${[[30, 30], [74, 20], [120, 46], [170, 60], [140, 22]].map(([x, y], i) => `<path class="a-tw" style="animation-delay:-${i * 0.5}s" fill="#fde68a" d="M${x} ${y - 5} l1.6 3.4 l3.4 1.6 l-3.4 1.6 l-1.6 3.4 l-1.6 -3.4 l-3.4 -1.6 l3.4 -1.6z"/>`).join('')}`,
-  flames: `<rect width="200" height="120" fill="#1e1b4b"/><path class="a-dash" fill="none" stroke="#a5b4fc" stroke-width="1.6" stroke-dasharray="10 6" opacity=".7" d="M0 20 q50 -12 100 0 t100 0 M0 38 q50 12 100 0 t100 0"/>
-    ${many(6, i => `<g class="a-float" style="animation-delay:-${i * 0.6}s">${flame(30 + i * 28, 78, 22, i * 0.15)}</g><circle cx="${30 + i * 28}" cy="92" r="8" fill="#c7a17a"/><path fill="#4338ca" d="M${18 + i * 28} 120 q12 -26 24 0z"/>`)}`,
-  light: `<rect width="200" height="120" fill="#3b2a55"/><path fill="#6d4f3a" d="M0 120 V84 q100 -18 200 0 V120z"/><path fill="#8d7355" d="M60 120 L92 80 h16 L140 120z"/><path class="a-dash" fill="none" stroke="#e8d3a6" stroke-width="2" stroke-dasharray="8 8" d="M100 120 V82"/>
-    <path class="a-pulse" fill="#fff7c2" opacity=".85" d="M90 0 h20 l34 104 h-88z"/><path class="a-flash" fill="#fff" d="M94 0 h12 l20 104 h-52z"/><g transform="rotate(72 100 100)">${person(100, 104, '#1c1917', 1.1)}</g>`,
-};
+// Each picture is static/stories/<art>.jpg; who made it is in static/stories/CREDITS.md.
 let STORIES = null, stShelf = 'All';
 async function showStories() {
   if (!STORIES) { try { STORIES = await api('/api/stories'); } catch (err) { $('#stGrid').innerHTML = '<div class="empty">Stories could not be loaded right now.</div>'; return; } }
@@ -1548,7 +1446,7 @@ async function showStories() {
   $('#stGrid').innerHTML = STORIES.stories.filter(t => stShelf === 'All' || t.shelf === stShelf).map(storyCard).join('');
 }
 const storyCard = t =>
-    `<a class="story nav" data-art="${t.art}" href="${t.link}" title="Opens ${esc(t.passage)}"><div class="art"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[t.art] || ''}</svg></div>
+    `<a class="story nav" data-art="${t.art}" href="${t.link}" title="Opens ${esc(t.passage)}"><div class="art"><img src="/static/stories/${t.art}.jpg" alt="" loading="lazy" width="840" height="560"></div>
      <div class="st"><b>${esc(t.title)}</b><span class="where">${esc(t.passage)}</span><p>${esc(t.blurb)}</p></div></a>`;
 $('#stShelves').onclick = e => { const b = e.target.closest('[data-shelf]'); if (b) { stShelf = b.dataset.shelf; showStories(); } };
 

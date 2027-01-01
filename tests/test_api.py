@@ -1145,6 +1145,16 @@ def test_every_animated_story_can_be_counted():
     assert len(usage.CARDS) == len(client.get("/api/stories").json()["stories"])
 
 
+def test_every_story_picture_exists_and_is_credited():
+    js = client.get("/static/picturebook-stories.js").text
+    pages = re.findall(r"pic: '([\w-]+)'", js)
+    wanted = pages + [s["art"] for s in client.get("/api/stories").json()["stories"]]
+    folder = main.ROOT / "static" / "stories"
+    credits = (folder / "CREDITS.md").read_text(encoding="utf-8")
+    assert len(pages) == js.count(" v: [") and sorted(wanted) == sorted(p.stem for p in folder.glob("*.jpg"))
+    assert [w for w in wanted if f"| {w} |" not in credits] == []
+
+
 # ---- reviews and ideas ----
 def test_reviews_reach_only_the_owner(board):
     send = lambda **b: client.post("/api/feedback", json=b)

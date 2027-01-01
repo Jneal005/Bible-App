@@ -113,9 +113,9 @@ function draw(r) {
   $('#pages').innerHTML = table(r.pages, 'seconds', '<tr><th>Page</th><th>Time</th><th>Opened</th></tr>', p => `<td>${time(p.seconds)}</td><td>${p.times.toLocaleString()}</td>`);
   const A = r.stories, opened = A.cards.filter(c => c.times), rest = A.cards.length - opened.length;
   $('#anyone').textContent = A.people ? `${count(A.people, 'person', 'people')} opened at least one. Bars show people, each counted once a day.` : 'Nobody has opened one yet.';
-  $('#books').innerHTML = table(A.books, 'people', '<tr><th>Picture Book</th><th>People</th><th>Opened</th><th>Taps</th></tr>', b => `<td>${b.people.toLocaleString()}</td><td>${b.times.toLocaleString()}</td><td>${b.taps.toLocaleString()}</td>`);
+  $('#books').innerHTML = table(A.books, 'people', '<tr><th>Picture Book</th><th>People</th><th>Opened</th></tr>', b => `<td>${b.people.toLocaleString()}</td><td>${b.times.toLocaleString()}</td>`);
   $('#cards').innerHTML = opened.length ? table(opened, 'people', '<tr><th>Pictures in Stories</th><th>People</th><th>Opened</th></tr>', c => `<td>${c.people.toLocaleString()}</td><td>${c.times.toLocaleString()}</td>`) : '';
-  $('#unopened').textContent = `${opened.length ? count(rest, 'other picture', 'other pictures') : `The ${rest} pictures`} in Stories not opened yet. Taps are touches on the things that move inside a book.`;
+  $('#unopened').textContent = `${opened.length ? count(rest, 'other picture', 'other pictures') : `The ${rest} pictures`} in Stories not opened yet.`;
   const N = r.notices, sent = N.kinds.reduce((n, k) => n + k.sent, 0);
   $('#noticed').textContent = `${sent ? count(sent, 'notification', 'notifications') + ' sent. ' : 'None sent since counting began. '}${N.people ? count(N.people, 'person', 'people') + ' tapped one, each counted once a day.' : 'Nobody has tapped one yet.'}`;
   $('#notices').innerHTML = table(N.kinds, 'people', '<tr><th>Notification</th><th>People</th><th>Tapped</th><th>Sent</th></tr>', k => `<td>${k.people.toLocaleString()}</td><td>${k.times.toLocaleString()}</td><td>${k.sent.toLocaleString()}</td>`);

@@ -1,18 +1,14 @@
-/* Picture book mode: a shelf of illustrated stories, and a book that opens over the whole screen.
+/* Picture book mode: a shelf of stories told in paintings and photos, and a book that opens over the whole screen.
    Uses the app's own go(), esc(), speak() and stopSpeech(); verses come from /api/chapter. */
 const PBK = (() => {
   const chapters = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const url = (id, n) => '/?tab=picture' + (id ? `&book=${id}` + (n > 1 ? `&page=${n}` : '') : '');
-  let st = null, n = 0, box = null, auto = false, turning = false, raf = 0, aim = [0, 0], pos = [0, 0], defsEl = null;
+  let st = null, n = 0, box = null, auto = false, turning = false, raf = 0, aim = [0, 0], pos = [0, 0];
 
-  /* ---------- drawing ---------- */
-  function sceneHtml(pg) {
-    const html = `<div class="pb-scene" role="img" aria-label="${esc(pg.alt)}"><div class="pb-cam">${pg.art().map(([d, m]) =>
-      `<svg class="pb-l" data-d="${d}" viewBox="-70 -50 1540 1100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${m}</svg>`).join('')}</div></div>`;
-    if (!defsEl) { defsEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); defsEl.setAttribute('style', 'position:absolute;width:0;height:0'); defsEl.setAttribute('aria-hidden', 'true'); document.body.append(defsEl); }
-    defsEl.innerHTML = '<defs>' + PB_DEFS() + '</defs>';               // the shared gradients every layer points at
-    return html;
+  /* ---------- the picture: a painting or a photo, with a slow camera move towards the part that matters ---------- */
+  function sceneHtml(pg, small) {
+    return `<div class="pb-scene"><div class="pb-cam"><div class="pb-zoom" style="transform-origin:${pg.at}"><img src="/static/stories/${pg.pic}.jpg" alt="${esc(pg.alt)}" style="object-position:${pg.at}"${small ? ' loading="lazy"' : ''} draggable="false"></div></div>${small ? '' : `<span class="pb-by">${esc(pg.by)}</span>`}</div>`;
   }
   const tidy = t => t.replace(/\s+([,.;:?!)])/g, '$1').replace(/\(\s+/g, '(');
   const bookOf = (s, pg) => pg.b || s.book;
@@ -63,7 +59,8 @@ const PBK = (() => {
     const end = () => { if (done) return; done = true; old.remove(); next.classList.remove('turnIn'); finish(); };
     mover.addEventListener('animationend', e => { if (e.target === mover && e.animationName === 'pb-out') end(); }); setTimeout(end, 1300);
   }
-  function finish() { turning = false; if (auto && st) say(); }
+  function ahead() { const p = st?.pages[n + 1]; if (p) new Image().src = `/static/stories/${p.pic}.jpg`; }   // the next picture is ready before its page turns
+  function finish() { turning = false; ahead(); if (auto && st) say(); }
   function controls() {
     const last = st.pages.length;
     box.querySelector('[data-pb=prev]').disabled = n === 0; box.querySelector('[data-pb=next]').disabled = n === last;
@@ -83,14 +80,13 @@ const PBK = (() => {
     });
   }
 
-  /* ---------- drift: near layers slide more than far ones ---------- */
+  /* ---------- drift: the picture leans gently with the mouse, and sways a little by itself ---------- */
   function drift(t) {
     raf = requestAnimationFrame(drift);
     const tx = aim[0] + Math.sin(t / 4300) * .35, ty = aim[1] + Math.cos(t / 5600) * .2;
     pos[0] += (tx - pos[0]) * .05; pos[1] += (ty - pos[1]) * .05;
     if (turning || !box) return;
-    const w = box.querySelector('.pb-pic')?.clientWidth || 0;
-    for (const l of box.querySelectorAll('.pb-l')) { const d = +l.dataset.d * w * .012; l.style.transform = `translate3d(${(-pos[0] * d).toFixed(2)}px,${(-pos[1] * d * .5).toFixed(2)}px,0)`; }
+    const cam = box.querySelector('.pb-cam'); if (cam) cam.style.transform = `translate3d(${(-pos[0] * 1.3).toFixed(3)}%,${(-pos[1] * 1).toFixed(3)}%,0)`;
   }
 
   /* ---------- opening and closing ---------- */
@@ -102,16 +98,14 @@ const PBK = (() => {
       <div class="pb-book"></div><div class="pb-bot"><button type="button" data-pb="prev" aria-label="Previous page">\u2190 <span class="pb-word">Back</span></button><div class="pb-dots"></div><button type="button" class="pb-main" data-pb="next" aria-label="Next page"><span class="pb-word">Turn the page</span> \u2192</button></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden'; document.body.classList.add('pb-open'); controls();
     const mine = box, el = await pageEl(n); if (box !== mine) return;
-    box.querySelector('.pb-book').append(el); fit(); box.querySelector('[data-pb=next]').focus({ preventScroll: true });
+    box.querySelector('.pb-book').append(el); fit(); ahead(); box.querySelector('[data-pb=next]').focus({ preventScroll: true });
     if (!still.matches) raf = requestAnimationFrame(drift);
     let sx = null, sy = 0;                                              // swipe to turn
     box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim = [(e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2]; });
     box.addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
     box.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(n + (dx < 0 ? 1 : -1)); }, { passive: true });
     box.addEventListener('click', e => {
-      const b = e.target.closest('[data-pb]'), hop = e.target.closest('.tap');
-      if (hop) USAGE.story('tap:' + st.id);
-      if (hop && !still.matches) { hop.classList.remove('boing'); void hop.getBoundingClientRect(); hop.classList.add('boing'); setTimeout(() => hop.classList.remove('boing'), 850); }
+      const b = e.target.closest('[data-pb]');
       if (!b) return;
       const act = b.dataset.pb;
       if (act === 'close') { hush(); go(url()); }
@@ -131,12 +125,12 @@ const PBK = (() => {
 
   return {
     close,
-    scene: (id, i) => sceneHtml(PB_STORIES.find(s => s.id === id).pages[i]),   // one picture on its own, for the front page
+    scene: (id, i) => sceneHtml(PB_STORIES.find(s => s.id === id).pages[i], true),   // one picture on its own, for the front page
     show() {                                                            // the Picture Book tab: the shelf, or an open book
       const q = new URLSearchParams(location.search), story = PB_STORIES.find(s => s.id === q.get('book'));
       const shelf = document.getElementById('pbShelf');
       if (!shelf.children.length) {
-        shelf.innerHTML = PB_STORIES.map(s => `<button type="button" class="pb-cover" data-id="${s.id}"><span class="pb-spine" style="background:${s.spine}"></span>${sceneHtml(s.pages[s.cover])}<span class="pb-ttl"><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></span></button>`).join('');
+        shelf.innerHTML = PB_STORIES.map(s => `<button type="button" class="pb-cover" data-id="${s.id}"><span class="pb-spine" style="background:${s.spine}"></span>${sceneHtml(s.pages[s.cover], true)}<span class="pb-ttl"><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></span></button>`).join('');
         shelf.onclick = e => { const b = e.target.closest('.pb-cover'); if (b) go(url(b.dataset.id)); };
       }
       if (story) open(story, (+q.get('page') || 1) - 1); else close();
