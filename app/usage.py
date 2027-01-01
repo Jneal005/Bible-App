@@ -14,14 +14,17 @@ from . import db, stories
 PAGES = {"home": "Home", "read": "Bible", "verse": "Today's verse", "devo": "Daily devotional", "stories": "Stories",
          "picture": "Picture Book", "ask": "Ask", "search": "Search", "related": "Script Relate", "journal": "Journal",
          "plans": "Reading plans", "memory": "Memorize", "dictionary": "Dictionary",
-         "community": "Community", "trivia": "Trivia", "notify": "Notifications", "feedback": "Reviews and ideas", "account": "Account",
+         "friends": "Friends", "community": "Community", "trivia": "Trivia", "notify": "Notifications", "feedback": "Reviews and ideas", "account": "Account",
          "copyright": "Translations and copyright"}
 ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "save": "Save a verse", "journal": "Write in the journal",
            "ask": "Ask a question", "trivia": "Start a trivia round", "question": "Answer the question of the day", "pray": "Tap \"I prayed\"", "post": "Share in Community", "feedback": "Send a review or idea",
            "personal": "Turn on the personalized devotional", "chapter": "Finish a chapter", "plan": "Start a reading plan", "memorize": "Start memorizing a verse",
-           "practise": "Practise a verse", "words": "Look up the words of a verse", "define": "Look up a word in the dictionary", "note": "Write a note on a verse", "share": "Share a verse"}
+           "practise": "Practise a verse", "words": "Look up the words of a verse", "define": "Look up a word in the dictionary", "note": "Write a note on a verse", "share": "Share a verse",
+           "friend": "Add a friend", "sendverse": "Send a verse to a friend", "challenge": "Play a trivia challenge with a friend", "planwith": "Read a plan with friends",
+           "listenwith": "Listen together", "askprayer": "Ask friends for prayer", "prayfor": "Pray for a friend, or say Amen", "cheer": "Cheer a friend on",
+           "learnwith": "Learn a verse with a friend", "group": "Start or join a group"}
 DEVICES = {"phone": "Phone or tablet browser", "app": "Home Screen app", "computer": "Computer"}
-NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day"}
+NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day", "friends": "News from friends"}
 # the animated stories: books opened in Picture Book, taps on the things that move inside them, and pictures in Stories
 BOOKS = {"creation": "In the Beginning", "noah": "Noah and the Ark", "nativity": "The Birth of Jesus"}
 CARDS = {s[7]: s[0] for s in stories.STORIES}
@@ -110,4 +113,4 @@ def report(today: date, days: int, bible: list[str]) -> dict:
                        "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
                        "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
-                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0")[0][0]}}
+                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0 OR friends >= 0")[0][0]}}

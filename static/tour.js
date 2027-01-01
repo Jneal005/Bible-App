@@ -106,6 +106,7 @@ const TOUR = (() => {
       before: n => { n.mode = document.documentElement.dataset.mode; },
       tries: [{ ask: 'Tap this button to switch.', at: '#modeBtn', done: n => document.documentElement.dataset.mode !== n.mode, show: () => tap('#modeBtn') }],
       then: { at: '#modeBtn', live: true, text: 'Tap it again to switch back. This device keeps whichever one you leave it on.' } },
+    { part: 'Together', title: 'Friends', when: () => AC.on, url: () => '/?tab=friends', at: '#frBox > .card, #frBox .frDo', text: 'Add people you know, then send each other verses, play trivia, read a plan, listen at the same time and pray together. Only people you add can see you here.' },
     { part: 'Together', title: 'Community', url: () => '/?tab=community', text: 'Share what God has done, or ask others to pray for you.',
       tries: [{ ask: 'Tap Prayer requests.', at: '#cmKinds [data-kind=prayer]', done: () => CM.kind === 'prayer', show: () => tap('#cmKinds [data-kind=prayer]') }],
       then: { at: '#cmForm', text: 'Ask for prayer here whenever you\u2019re ready. Posts are reviewed first. On someone else\u2019s request, tap \u201cI prayed\u201d to encourage them.' } },
