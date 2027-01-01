@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, dictionary, feedback, friends, home, learn, listen, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -221,6 +221,14 @@ def api_trivia_categories():
 @app.get("/api/trivia")
 def api_trivia(category: str = "random", n: int = Query(8, ge=1, le=20)):
     return trivia.get_questions(category, n)
+
+
+@app.get("/api/saying/{key}")
+def api_saying(key: str, con=Depends(get_con)):
+    found = inspire.saying(con, key)
+    if not found:
+        raise HTTPException(404, "That saying isn't here any more.")
+    return found
 
 
 @app.get("/api/question")
@@ -770,8 +778,9 @@ class PushSettings(PushDevice):
     verse: Hour
     reading: Hour
     community: Hour
-    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # these two are missing from pages opened before they existed
+    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # these are missing from pages opened before they existed
     learn: Hour | None = None
+    inspire: Literal[push.OFF, 0] | None = None
     friends: Literal[push.OFF, 0] | None = None
 
 

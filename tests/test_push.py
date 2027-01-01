@@ -322,3 +322,38 @@ def test_pages_opened_before_the_question_existed_leave_it_as_it_was(service, at
     p.save(verse=8, learn=10)
     p.save(verse=8)
     assert db.run("SELECT learn FROM push_devices") == [(10,)]
+
+
+def test_encouragement_comes_once_a_day_at_a_changing_daytime_hour(service, at):
+    from zoneinfo import ZoneInfo
+    at(1, 5, call=False)                                                               # 1 AM in New York
+    for name in "ab":
+        service.phone(name).save(verse=9, learn=15, inspire=0)
+    hours = {"a": [], "b": []}
+    for day in range(1, 7):
+        for hour in range(5, 29):
+            at(day + hour // 24, hour % 24)
+            local = datetime(2026, 7, day + hour // 24, hour % 24, tzinfo=timezone.utc).astimezone(ZoneInfo("America/New_York"))
+            hours_now = [(who, n["tag"]) for who, n in service.got]
+            for who in "ab":
+                mine = [t for w, t in hours_now if w == who]
+                assert len(mine) <= 1                                                  # never two at once
+                if mine == ["inspire"]:
+                    hours[who].append((local.day, local.hour))
+            service.got.clear()
+    for who in "ab":
+        assert [d for d, _ in hours[who]] == list(range(1, 7))
+        assert all(h in push.DAYTIME and h not in (9, 15) for _, h in hours[who]) and len({h for _, h in hours[who]}) > 2
+    assert hours["a"] != hours["b"]
+
+
+def test_encouragement_is_paused_when_away_and_old_pages_leave_it_alone(service, at):
+    at(1, 5, call=False)
+    p = service.phone()
+    p.save(verse=8, inspire=0)
+    p.save(verse=8)
+    assert db.run("SELECT inspire FROM push_devices") == [(0,)]
+    for hour in range(5, 29):
+        at(9 + hour // 24, hour % 24)
+    assert service.tags() == [("a", "verse")]
+    assert p.save(verse=8, inspire=12).status_code == 422

@@ -88,16 +88,22 @@
   .band { padding:clamp(36px,5vw,64px) max(16px,calc((100vw - 1240px)/2)); } .band.soft { background:var(--soft); }
   .band h2 { font-size:clamp(27px,3.6vw,40px); line-height:1.1; margin:0; font-weight:700; } .band .sub { margin:8px 0 0; color:var(--muted); font-size:17px; max-width:56ch; }
   .bh { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:24px; } .bh .btn { flex:none; }
-  .hero { text-align:center; padding-block:clamp(28px,5vw,64px) clamp(28px,4vw,48px); }
-  .gw { margin:0; font:900 min(16.2vw,168px)/1.05 Fraunces,Georgia,serif; letter-spacing:-.025em; white-space:nowrap; --up:calc(-6px - .05em); }
-  .gw, .vimg .vt { animation:words-in .7s ease-out both, words-float 6s ease-in-out .7s infinite; } .vimg .vt { --up:-9px; animation-delay:.15s,1.6s; }   /* the title and the daily verse fade up, then float; they rest while pointed at */
-  .gw:hover, .vimg .vt:hover { animation-play-state:paused; } .vimg .vt:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:5px; }
+  .hero { padding-block:clamp(16px,3vw,40px) clamp(28px,4vw,48px); }
+  /* the Bible, open where this reader left off: two pages on a wide screen, one on a phone */
+  #open { position:relative; padding:clamp(22px,3.4vw,44px) clamp(20px,4.4vw,64px) 0; border:1px solid var(--line); border-radius:28px; background:light-dark(#fffdf8,#1b1a19); box-shadow:0 18px 40px -26px rgba(0,0,0,.45); cursor:pointer; overflow:hidden; }
+  #open .meta { margin:0 0 4px; font-size:15px; font-weight:600; text-align:center; } #open h1 { margin:0 0 clamp(16px,2vw,26px); text-align:center; font:900 clamp(28px,20px + 4.2vw,68px)/1.05 Fraunces,Georgia,serif; letter-spacing:-.02em; text-wrap:balance; }
+  #oText { height:clamp(270px,27vw,350px); overflow:hidden; font:19px/1.68 "Source Serif 4",Georgia,serif; -webkit-mask:linear-gradient(#000 62%,transparent); mask:linear-gradient(#000 62%,transparent); }
+  #oText p { margin:0 0 .55em; } #oText sup { font:700 12px/1 Inter,system-ui,sans-serif; color:var(--accent); margin-right:.45em; } #oText.short { height:auto; padding-bottom:26px; -webkit-mask:none; mask:none; }
+  @media (min-width:761px) { #oText { columns:2; column-gap:clamp(56px,8vw,112px); column-fill:auto; } #oText.short { column-fill:balance; }
+    #open::after { content:""; position:absolute; inset:0 auto 0 50%; width:90px; margin-left:-45px; pointer-events:none; background:linear-gradient(90deg,transparent,light-dark(rgba(80,60,30,.10),rgba(0,0,0,.34)) 50%,transparent); } #open > * { position:relative; z-index:1; } }
+  @media (hover:hover) { #open:hover h1 { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:6px; } }
+  .vimg .vt { --up:-9px; animation:words-in .7s ease-out .15s both, words-float 6s ease-in-out 1.6s infinite; }   /* the daily verse fades up, then floats; it rests while pointed at */
+  .vimg .vt:hover { animation-play-state:paused; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:5px; }
   @keyframes words-in { from { opacity:0; transform:translateY(14px); } } @keyframes words-float { 50% { transform:translateY(var(--up)); } }
-  @media (prefers-reduced-motion:reduce) { .gw, .vimg .vt { animation:none; } }
-  .hero h2 { font-size:clamp(24px,2.8vw,34px); line-height:1.15; margin:clamp(18px,2.6vw,30px) 0 0; } .hero p { font-size:clamp(17px,1.6vw,20px); color:var(--muted); margin:6px 0 24px; }
+  @media (prefers-reduced-motion:reduce) { .vimg .vt { animation:none; } }
   .pic { position:relative; overflow:hidden; border-radius:28px; background:var(--soft2); }
-  .hero .row { gap:10px; justify-content:center; } .hero .btn { padding:15px 24px; font-size:16px; }
-  @media (max-width:560px) { .hero .btn { flex:1; text-align:center; white-space:nowrap; padding-inline:14px; } }
+  .hero .row { gap:10px; justify-content:center; margin-top:22px; } .hero .btn { padding:15px 24px; font-size:16px; }
+  @media (max-width:560px) { .hero .btn { flex:1 1 auto; text-align:center; white-space:nowrap; padding-inline:18px; } }
   .still .pb-scene *, .still .pb-cam { animation-play-state:paused !important; }
   #dcard { background:none; padding:0; }
   #prcard { margin-top:20px; padding:clamp(24px,3.4vw,44px); border-radius:28px; } #prcard h2 { margin:0; font-size:clamp(20px,2.4vw,26px); line-height:1.2; letter-spacing:-.01em; }
@@ -218,9 +224,9 @@
   .ntRow input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--accent); } .ntRow small { display:block; color:var(--muted); font-size:14px; } #ntBox .qt { font-weight:700; font-size:17px; } #ntBox ol { padding-left:22px; margin:10px 0; } #ntBox li { margin-bottom:6px; }
 
   #ntAsk { width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); box-shadow:0 18px 50px rgba(0,0,0,.35); } #ntAsk::backdrop { background:rgba(10,10,14,.6); }
-  @media (max-height:640px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
+  @media (max-height:820px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
   #ntAsk > .ic { width:32px; height:32px; color:var(--accent); } #ntAsk h2 { margin:10px 0 6px; font-size:24px; line-height:1.2; } #ntAsk p { margin:0 0 12px; } #ntAsk ul { list-style:none; margin:0 0 14px; padding:0; } #ntAsk li { padding:9px 0; border-bottom:1px solid var(--line); } #ntAsk small { display:block; color:var(--muted); font-size:14px; }
-  @media (max-height:640px) { #ntAsk { padding:18px; } #ntAsk h2 { margin-top:0; font-size:20px; } #ntAsk p, #ntAsk li { font-size:15px; } #ntAsk li { padding:6px 0; } }
+  @media (max-height:640px) { #ntAsk { padding:18px; } #ntAsk h2 { margin-top:0; font-size:20px; } #ntAsk p, #ntAsk li { font-size:14px; } #ntAsk p { margin-bottom:8px; } #ntAsk li { padding:4px 0; } }
 
   .ntAt { flex:0 0 auto; max-width:46%; text-align:right; color:var(--muted); font-size:15px; }
 
@@ -367,9 +373,8 @@
   <section id="home" hidden>
     <div id="hsTip" role="region" aria-label="Add to Home Screen" hidden></div>
     <div class="band hero">
-      <h1 class="gw">God’s Word</h1>
-      <h2>The Holy Bible</h2><p>Read the King James Bible online</p>
-        <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div>
+      <div id="open"><p class="meta" id="oWhy"></p><h1 id="oRef"></h1><div id="oText"></div></div>
+      <div class="row"><a class="btn primary nav" data-start href="/read/Genesis/1">Start reading</a><button type="button" class="btn" id="hlisten">Listen</button></div>
     </div>
     <div class="band" id="hAsk"><div class="tile red"><h2>Ask the Bible</h2><p class="sub">Chat with AI about anything in the Bible. Each answer comes with the verses behind it.</p><form id="hask"><input type="text" id="haskq" maxlength="500" placeholder="What is faith?" aria-label="Your question" autocomplete="off"><button>Ask</button></form>
       <div id="haskChips" role="group" aria-label="Questions to try"><button type="button">Who was Moses?</button><button type="button">What is grace?</button><button type="button">What does it say about anxiety?</button></div></div></div>
@@ -512,7 +517,7 @@
 
   <section id="notify" hidden>
     <h2 class="pt">Notifications</h2>
-    <div class="meta">A verse for your day, a question to help it stick, a reminder to read, and news from the community. You choose what you get and when.</div>
+    <div class="meta">A verse for your day, a question to help it stick, encouragement when you don’t expect it, a reminder to read, and news from the community. You choose what you get and when.</div>
     <div id="ntBox"></div>
   </section>
 
@@ -605,7 +610,7 @@ function route() {
   if (tab === 'memory') STUDY.showMemory();
   if (tab === 'dictionary') DICT.show();
   if (tab === 'verse') { home(); drawWeek(); }
-  if (tab === 'ask') drawAsked();
+  if (tab === 'ask') { drawAsked(); showSaying(); }
   if (tab === 'related') showRelated();
   if (tab === 'stories') showStories();
   if (tab === 'picture') PBK.show();
@@ -803,6 +808,22 @@ $('#chatform').addEventListener('submit', async e => {
   } catch (err) { pending.innerHTML = `<span class="warn">${esc(err.message)}</span>`; }
   $('#send').disabled = false; $('#msg').focus();
 });
+
+/* A saying from a notification (app/inspire.py): opens as a question already asked, with the scripture that reflects it. */
+let sayingShown = '';
+async function showSaying() {
+  const key = new URLSearchParams(location.search).get('saying'); if (!key || key === sayingShown) return;
+  sayingShown = key;
+  try {
+    const r = await api('/api/saying/' + encodeURIComponent(key));
+    if (!books.length) await loadBooks();
+    $('#chips').hidden = true; const mine = addMsg('user', esc(r.question));
+    addMsg('bot', renderAnswer(r.answer, r.quotes) + `<div class="chips" style="margin:14px 0 0">${r.more.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join('')}</div>`);
+    mine.scrollIntoView({ block: 'center' });
+    chat.push({ role: 'user', content: r.question }, { role: 'assistant', content: r.answer });
+  } catch (err) { sayingShown = ''; }                    // the page is still there to ask something
+}
+$('#log').addEventListener('click', e => { if (e.target.classList.contains('chip') && !$('#send').disabled) { $('#msg').value = e.target.textContent; $('#chatform').requestSubmit(); } });
 
 /* ---------- text to speech: the app's own voices (voices.js) or the browser's, both free ---------- */
 const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
@@ -1562,7 +1583,23 @@ function versePic() {
 }
 const seen = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting }) => isIntersecting ? v.play().catch(() => {}) : v.pause()));   // it only runs while on screen; if a phone refuses, the photo stays
 calm.addEventListener('change', versePic);
+let opened = '';
+async function drawOpen() {                              // the Bible at the top of Home, open at the last chapter read here, or at Genesis 1
+  const l = lastRead() || { book: 'Genesis', chapter: 1 }, at = spotIn(l.book, l.chapter), key = `${l.book} ${l.chapter}:${at}:${!!lastRead()}`;
+  if (key === opened) return;
+  opened = key; $('#oRef').textContent = `${l.book} ${l.chapter}`;
+  $('#oWhy').textContent = !lastRead() ? 'Start at the beginning' : at > 1 ? `Where you left off, at verse ${at}` : 'Where you left off';
+  let c = null; try { c = await api(`/api/chapter/${encodeURIComponent(l.book)}/${l.chapter}`); } catch (e) {}
+  if (key !== opened) return;
+  if (!c) { opened = ''; $('#oText').innerHTML = ''; $('#oText').className = 'short'; return; }      // the name and the buttons still work; the next visit to Home tries again
+  const from = Math.max(0, Math.min((at || 1) - 1, c.verses.length - 8)), box = $('#oText'); box.className = '';      // near the end of a chapter, step back so the pages aren't empty
+  box.innerHTML = c.verses.slice(from, from + 40).map(v => `<p><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
+  const last = box.lastElementChild.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.classList.toggle('short', last.right <= b.right + 1 && last.bottom <= b.bottom);
+}
+$('#open').addEventListener('click', () => { if (!String(getSelection())) $('[data-start]').click(); });
 async function drawHome() {
+  drawOpen();
   if (!$('#hBooks').children.length) {
     $('#hBooks').innerHTML = PB_STORIES.slice(0, 3).map(s => `<a class="nav" href="/?tab=picture&book=${s.id}"><div class="pic">${PBK.scene(s.id, s.cover)}</div><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></a>`).join('');
   }
