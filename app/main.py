@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, feedback, home, llm, personal, prayer, push, related, search, stories, translations, trivia, usage
+from . import accounts, chat, community, feedback, home, learn, llm, personal, prayer, push, related, search, stories, translations, trivia, usage
 
 ROOT = Path(__file__).parent.parent
 
@@ -204,6 +204,11 @@ def api_trivia_categories():
 @app.get("/api/trivia")
 def api_trivia(category: str = "random", n: int = Query(8, ge=1, le=20)):
     return trivia.get_questions(category, n)
+
+
+@app.get("/api/question")
+def api_question(day: date, con=Depends(get_con)):
+    return learn.question(con, day)
 
 
 class ExplainRequest(BaseModel):
@@ -492,7 +497,8 @@ class PushSettings(PushDevice):
     verse: Hour
     reading: Hour
     community: Hour
-    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # missing from pages opened before it existed
+    feedback: Literal[push.OFF, push.FEEDBACK_HOUR] | None = None      # these two are missing from pages opened before they existed
+    learn: Hour | None = None
 
 
 def push_limit(request: Request):

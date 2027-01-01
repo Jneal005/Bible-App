@@ -2,6 +2,7 @@
    browser (pushPrefs, there only while notifications are on) and on the server, which does the sending. */
 const NT = (() => {
   const ROWS = [['verse', 'Verse of the day', 'Start your day with Scripture', 8],
+                ['learn', 'Question of the day', 'Recall a verse or a Bible fact, so it stays with you', 15],
                 ['community', 'Community', 'When there are new prayer requests or testimonies', 12],
                 ['reading', 'Reading reminder', 'Only on days you haven\u2019t opened the app', 19],
                 ['feedback', 'Reviews and ideas', 'Tell us how the app is doing and what to add', 17]];      // Saturdays only: the day and hour are set in app/push.py
@@ -12,7 +13,7 @@ const NT = (() => {
 
   function prefs() {
     const p = jget('pushPrefs', 'null');
-    if (p && p.feedback === undefined) p.feedback = Object.values(p).some(h => h !== OFF) ? DEFAULTS.feedback : OFF;      // saved before this one existed: the server chose the same way
+    if (p) for (const id of ['feedback', 'learn']) if (p[id] === undefined) p[id] = Object.values(p).some(h => h !== OFF) ? DEFAULTS[id] : OFF;      // saved before these existed: the server chose the same way
     return p;
   }
   const today = () => new Date().toDateString();
@@ -127,12 +128,24 @@ const NT = (() => {
     document.body.append(box); prepare(); box.showModal();
   }
 
+  /* A note for the reading reminder, kept on this device only (sw.js reads it): the chapter they are in, how many days
+     in a row they have read, and whether reading the whole Bible is one of their goals. */
+  function read(book, chapter) {
+    if (document.getElementById('tour')?.open) return;      // the tour's chapters aren't theirs
+    const was = jget('readDays', 'null') || {}, y = new Date(); y.setDate(y.getDate() - 1);
+    const days = was.last === today() ? was.days : was.last === y.toDateString() ? was.days + 1 : 1;
+    lset('readDays', JSON.stringify({ last: today(), days }));
+    if (!able || !window.caches) return;
+    const note = { book, chapter, last: today(), days, whole: (jget('survey', '{}')?.goals || []).includes('bible') };
+    caches.open('reading').then(c => c.put('/reading-note', new Response(JSON.stringify(note)))).catch(() => {});
+  }
+
   /* Opening the app tells the server so (no reading reminder today), and keeps the address and time zone up to date. */
   function checkIn() {
     if (able && prefs() && Notification.permission === 'granted' && seenDay !== today()) { seenDay = today(); save(prefs()).catch(() => { seenDay = ''; }); }
   }
   return {
-    due,
+    due, read,
     show() { msg = ''; draw(); if (able) prepare(); },
     start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };
