@@ -1,5 +1,5 @@
 """Push notifications: a daily verse, a question to help it stick, a nudge to keep reading, news from the community,
-and a weekly ask for a review.
+encouragement at a surprise hour, and a weekly ask for a review.
 
   SIGNING UP    the browser makes an address (endpoint) and two keys for this site; we keep those with the hours the
                 person picked. It belongs to the device, not to an account, so it works signed out too.
@@ -8,12 +8,13 @@ and a weekly ask for a review.
                 clock, and marks each notice as sent first, so calling it twice never sends anything twice.
   FRIENDS       news from friends goes out the moment it happens, see tell(). A device remembers the session it was signed in
                 with, not the account, so signing out (or the session ending) is enough to stop it.
-  GOING QUIET   someone who hasn't opened the app for a week is not asked questions or told community news, and the
+  GOING QUIET   someone who hasn't opened the app for a week is not asked questions, encouraged, or told community news, and the
                 nudge to read comes once a week. Messages people ignore teach them to switch everything off.
   OUR KEY       push services want every message signed by the same sender. The key is made once and kept in the
                 database beside the sign-ups, because neither is any use without the other.
 """
 import base64
+import hashlib
 import json
 import re
 import threading
@@ -28,12 +29,13 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from py_vapid import Vapid02
 from pywebpush import WebPusher
 
-from . import db, home, learn, usage
+from . import db, home, inspire, learn, usage
 from .llm import log
 
-KINDS = ("verse", "reading", "community", "feedback", "learn")
+KINDS = ("verse", "reading", "community", "feedback", "learn", "inspire")
 OFF = -1                    # stored in place of an hour
 FEEDBACK_DAY, FEEDBACK_HOUR = 5, 17     # Saturday (Monday is 0) at 5 PM on each person's own clock; they can only turn it off
+DAYTIME = range(9, 21)       # the hours encouragement may arrive in, on each person's own clock. Its column holds 0 for on
 AWAY = 7                    # days without opening the app before it goes quiet
 LATE = 3                    # hours after the chosen one in which a missed notice is still worth sending
 KEEP = 6 * 3600             # seconds a push service may hold a notice for a phone that is switched off
@@ -82,6 +84,9 @@ db.add_column("push_devices", "learn_day", "TEXT NOT NULL DEFAULT ''")
 db.add_column("push_devices", "friends", "INTEGER NOT NULL DEFAULT 0",      # 0 is on, like an hour that isn't used
               then=f"UPDATE push_devices SET friends = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF} AND learn = {OFF}")
 db.add_column("push_devices", "session", "TEXT NOT NULL DEFAULT ''")
+db.add_column("push_devices", "inspire", "INTEGER NOT NULL DEFAULT 0",
+              then=f"UPDATE push_devices SET inspire = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF} AND learn = {OFF} AND friends = {OFF}")
+db.add_column("push_devices", "inspire_day", "TEXT NOT NULL DEFAULT ''")
 
 
 # ---------- our key ----------
@@ -161,6 +166,13 @@ def _posts(con) -> int:
     return con.run("SELECT COUNT(*) FROM posts WHERE status = 'approved'")[0][0]
 
 
+def surprise(endpoint: str, day: str, hours: dict[str, int]) -> int:
+    """The hour encouragement arrives on this device today: a different one each day, and never with another notice.
+    It is worked out from the day, not stored, so every hourly call agrees on it."""
+    free = [h for h in DAYTIME if h not in [hours[k] for k in KINDS if k != "inspire"]]
+    return free[int(hashlib.sha256(f"{endpoint} {day}".encode()).hexdigest(), 16) % len(free)]
+
+
 def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | None], friends: int | None = None, session: str = "") -> None:
     """Called when someone turns notices on or changes them, and whenever a device that has them opens the app.
     An hour of None (from a page opened before that notice existed) leaves that notice as it was."""
@@ -175,7 +187,8 @@ def save(endpoint: str, p256dh: str, auth: str, tz: str, hours: dict[str, int | 
         friends = row[-1] if friends is None else friends
         hours = {k: old[k] if hours[k] is None else hours[k] for k in KINDS}
         # an hour picked after it has already passed starts tomorrow, not a moment from now
-        days = [today if hours[k] != old[k] and local.hour >= hours[k] else sent[k] for k in KINDS]
+        at = {**hours, "inspire": surprise(endpoint, today, hours)}
+        days = [today if hours[k] != old[k] and local.hour >= at[k] else sent[k] for k in KINDS]
         told = _posts(con) if old["community"] == OFF else told
         fields = ["p256dh", "auth", "tz", *KINDS, *(k + "_day" for k in KINDS), "seen_day", "posts_told", "friends", "session"]
         con.run(f"INSERT INTO push_devices (endpoint, {', '.join(fields)}, created_at) VALUES ({', '.join('?' * (len(fields) + 2))}) "
@@ -243,7 +256,7 @@ def send_test(bible, endpoint: str, site: str) -> str:
 
 def _due(con, bible) -> list[tuple]:
     """Everything that should go out now, already marked as sent: (device, kind, notice, posts_told before, their day)."""
-    out, now, posts, verse, questions = [], _now(), _posts(con), verse_notice(bible), {}
+    out, now, posts, verse, questions, cheers = [], _now(), _posts(con), verse_notice(bible), {}, {}
     rows = con.run("SELECT endpoint, p256dh, auth, tz, seen_day, posts_told, "
                    f"{', '.join(KINDS)}, {', '.join(k + '_day' for k in KINDS)} FROM push_devices")
     for row in rows:
@@ -257,20 +270,29 @@ def _due(con, bible) -> list[tuple]:
             con.run("UPDATE push_devices SET posts_told = ? WHERE endpoint = ?", (posts, device[0]))
             told = posts
         for kind, hour, day in zip(KINDS, hours, days):
-            if hour == OFF or day == today or not hour <= local.hour <= hour + LATE:
+            if hour == OFF or day == today:
+                continue
+            last = hour + LATE
+            if kind == "inspire":
+                hour = surprise(device[0], today, dict(zip(KINDS, hours)))
+                last = min(hour + LATE, DAYTIME[-1] + 1)
+            if not hour <= local.hour <= last:
                 continue
             if (kind == "reading" and seen == today) or (kind == "community" and posts == told) \
                     or (kind == "feedback" and local.weekday() != FEEDBACK_DAY):
                 continue
-            if away and (kind in ("learn", "community") or (kind == "reading" and _days_since(day, local.date()) < 7)):
+            if away and (kind in ("learn", "inspire", "community") or (kind == "reading" and _days_since(day, local.date()) < 7)):
                 continue
             new_told = posts if kind == "community" else told
             if con.run(f"UPDATE push_devices SET {kind}_day = ?, posts_told = ? WHERE endpoint = ? AND {kind}_day = ? "
                        "RETURNING endpoint", (today, new_told, device[0], day)):
                 if kind == "learn" and today not in questions:
                     questions[today] = learn.notice(bible, local.date())
+                if kind == "inspire" and today not in cheers:
+                    cheers[today] = inspire.notice(bible, local.date())
                 notice = verse if kind == "verse" else _reading_notice(local.toordinal(), away) if kind == "reading" \
-                    else FEEDBACK_NOTICE if kind == "feedback" else questions[today] if kind == "learn" else _community_notice(posts - told)
+                    else FEEDBACK_NOTICE if kind == "feedback" else questions[today] if kind == "learn" \
+                    else cheers[today] if kind == "inspire" else _community_notice(posts - told)
                 out.append((device, kind, notice, told, today))
     return out
 

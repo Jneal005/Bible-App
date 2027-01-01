@@ -3,6 +3,7 @@
 const NT = (() => {
   const ROWS = [['verse', 'Verse of the day', 'Start your day with Scripture', 8],
                 ['learn', 'Question of the day', 'Recall a verse or a Bible fact, so it stays with you', 15],
+                ['inspire', 'Encouragement', 'A motivating scripture or saying, once a day', 0],      // app/push.py picks a different hour each day; 0 is on
                 ['community', 'Community', 'When there are new prayer requests or testimonies', 12],
                 ['reading', 'Reading reminder', 'Only on days you haven\u2019t opened the app', 19],
                 ['friends', 'Friends', 'Verses, challenges and prayers from people you\u2019ve added', 0],      // sent the moment it happens; 0 is on
@@ -14,13 +15,13 @@ const NT = (() => {
 
   function prefs() {
     const p = jget('pushPrefs', 'null');
-    if (p) for (const id of ['feedback', 'learn', 'friends']) if (p[id] === undefined) p[id] = Object.values(p).some(h => h !== OFF) ? DEFAULTS[id] : OFF;      // saved before these existed: the server chose the same way
+    if (p) for (const id of ['feedback', 'learn', 'friends', 'inspire']) if (p[id] === undefined) p[id] = Object.values(p).some(h => h !== OFF) ? DEFAULTS[id] : OFF;      // saved before these existed: the server chose the same way
     return p;
   }
   const today = () => new Date().toDateString();
   const clock = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const fixed = id => id === 'feedback' || id === 'friends';
-  const when = (id, h) => id === 'friends' ? 'right away' : id === 'feedback' ? `${new Date(2000, 0, 1).toLocaleDateString([], { weekday: 'long' })}s, ${clock(h)}` : clock(h);      // 1 January 2000 was a Saturday
+  const fixed = id => ['feedback', 'friends', 'inspire'].includes(id);
+  const when = (id, h) => id === 'inspire' ? 'at a random time' : id === 'friends' ? 'right away' : id === 'feedback' ? `${new Date(2000, 0, 1).toLocaleDateString([], { weekday: 'long' })}s, ${clock(h)}` : clock(h);      // 1 January 2000 was a Saturday
   const invite = () => document.querySelectorAll('[data-nt-invite]').forEach(e => e.hidden = !!prefs() || !(able || apple));
 
   /* ---------- talking to the browser and the server ---------- */
@@ -76,7 +77,7 @@ const NT = (() => {
     }
     box.innerHTML = `<form class="card">${ROWS.map(([id, title, about, usual]) => { const h = hours[id], ticked = h !== OFF, at = ticked ? h : usual;
       return `<div class="ntRow"><label><input type="checkbox" data-nt="${id}"${ticked ? ' checked' : ''}${off}><span><b>${title}</b><small>${about}</small></span></label>
-        ${fixed(id) ? `<span class="ntAt">${when(id, usual).replace(/^r/, 'R')}</span>` : `<select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select>`}</div>`; }).join('')}
+        ${fixed(id) ? `<span class="ntAt">${when(id, usual).replace(/^(at a )?r/, 'R')}</span>` : `<select data-at="${id}" aria-label="Time for ${title}"${off}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${clock(i)}</option>`).join('')}</select>`}</div>`; }).join('')}
       <div class="row" style="margin-top:18px">${on ? `<button type="button" data-do="test"${off}>Send me one now</button><button type="button" data-do="off"${off}>Turn off</button>` : `<button type="button" class="primary" data-do="on"${off}>Turn on notifications</button>`}</div>${note}
       <p class="meta" style="margin:14px 0 0">Times follow this device\u2019s clock and can be a few minutes late. Each device has its own settings.</p></form>`;
   }
