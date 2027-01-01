@@ -10,7 +10,7 @@
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=Fraunces:opsz,wght@9..144,700;9..144,900&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
-<link rel="stylesheet" href="/static/tour.css"><link rel="stylesheet" href="/static/survey.css"><link rel="stylesheet" href="/static/study.css">
+<link rel="stylesheet" href="/static/tour.css"><link rel="stylesheet" href="/static/survey.css"><link rel="stylesheet" href="/static/study.css"><link rel="stylesheet" href="/static/dictionary.css">
 <style>
   /* ---------- look: white page, near-black type, rounded grey panels, one red accent; the dark theme is the same idea at night ---------- */
   :root { color-scheme:light dark; --bg:light-dark(#fff,#121212); --text:light-dark(#121212,#f5f3f3); --muted:light-dark(#636161,#aaa6a6); --line:light-dark(#dddbdb,#353333);
@@ -160,7 +160,7 @@
   .turn { position:fixed; z-index:20; top:52%; width:52px; height:52px; padding:0; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.1); } #rprev { left:max(12px,calc(50vw - 470px)); } #rnext { right:max(12px,calc(50vw - 470px)); } .turn:disabled { visibility:hidden; }
   #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
   @media (max-width:860px) { .turn { top:auto; bottom:calc(var(--foot) + 14px); } .reader { padding-top:26px; } #rend { padding-bottom:56px; } }
-  @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span { display:none; } }
+  @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span, #dwBtn span { display:none; } }
   #hlbar { position:fixed; z-index:35; left:50%; bottom:calc(var(--foot) + 20px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 20px; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 14px 44px rgba(0,0,0,.24); font:600 15px Inter,system-ui,sans-serif; }
   @media (max-width:560px) { #hlbar .meta { flex:1 0 100%; text-align:center; } #hlbar a { margin-left:4px !important; } }
   .sw { width:38px; height:38px; min-height:0; border-radius:50%; padding:0; border:1px solid var(--line); } .sw.on { border:3px solid var(--text); }
@@ -291,6 +291,7 @@
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M3.5 6.5l1.5 1.5 3-3M3.5 13l1.5 1.5 3-3M3.5 19.5l1.5 1.5 3-3M12 6.5h8.5M12 13h8.5M12 19.5h8.5"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C6 16 3 12.8 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.800-3 7-9 11.5z"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-dict" viewBox="0 0 24 24"><path d="M19.5 17H7a2.5 2.5 0 0 0 0 4h12.5V3H7a2.5 2.5 0 0 0-2.5 2.5v13M9 13l3-7 3 7M10 11h4"/></symbol>
   <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/></symbol>
   <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5h16v11h-8l-5 4v-4H4z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></symbol>
@@ -328,6 +329,7 @@
   <a href="/?tab=plans" class="nav" data-tab="plans"><svg class="ic"><use href="#i-list"/></svg><span>Reading plans<small>What to read next, and your progress</small></span></a>
   <a href="/?tab=memory" class="nav" data-tab="memory"><svg class="ic"><use href="#i-heart"/></svg><span>Memorize<small>Learn verses by heart</small></span></a>
   <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
+  <a href="/?tab=dictionary" class="nav" data-tab="dictionary"><svg class="ic"><use href="#i-dict"/></svg><span>Dictionary<small>What words mean, and who people were</small></span></a>
   <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
   <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
@@ -439,6 +441,14 @@
     <div id="mmPractice"></div><div id="mmList"></div>
   </section>
 
+  <section id="dictionary" hidden>
+    <div id="dcBrowse"><h2 class="pt">Dictionary</h2><div class="meta">What the words of the King James Bible mean, and who its people and places are.</div>
+      <form id="dcForm" role="search"><input type="search" id="dcQ" maxlength="40" aria-label="Look up a word" placeholder="Look up a word or a name" autocomplete="off" autocapitalize="off"><button class="primary">Look up</button></form>
+      <div class="chips" id="dcKinds" role="group" aria-label="Which words"></div><div id="dcAZ" role="group" aria-label="First letter"></div><div id="dcOut"></div>
+      <p class="hint">While you read, you can also tap any word in the Bible to see what it means.</p></div>
+    <div id="dcEntry" hidden></div>
+  </section>
+
   <section id="stories" hidden>
     <h2 class="pt">Stories</h2>
     <div class="meta" style="margin-top:0">Pick a story to open the Bible at the place where it begins.</div>
@@ -512,24 +522,26 @@
 
   <section id="read" hidden>
     <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" id="verOne" title="King James Version">KJV</span><select id="verSel" aria-label="Translation" hidden></select>
-      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
+      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="dwBtn" aria-label="Tap a word to see what it means" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span>Words</span></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
       <div id="rset" hidden>
         <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
         <label>Each verse on its own line <input type="checkbox" id="lines" checked></label>
+        <label>Tap a word to see what it means <input type="checkbox" id="dwOn" checked></label>
         <label>Reading speed <select id="rate"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
         <div class="sr">Voice <button type="button" id="vcOpen" data-voices aria-haspopup="dialog"></button></div>
         <label style="margin:0">Keep going to the next chapter <input type="checkbox" id="cont"></label>
       </div></div>
     <button type="button" class="turn" id="rprev" aria-label="Previous chapter"><svg class="ic"><use href="#i-left"/></svg></button><button type="button" class="turn" id="rnext" aria-label="Next chapter"><svg class="ic"><use href="#i-right"/></svg></button>
+    <div id="dwHint" hidden><span>Tap any word to see what it means.</span><button type="button">Got it</button></div><div id="dwSaid" role="status" hidden></div>
     <div class="reader" id="reader"></div>
     <div id="rend"></div>
   </section>
 </main>
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
-  <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=ask">Ask</a></div>
+  <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=dictionary">Dictionary</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=plans">Reading plans</a><a class="nav" href="/?tab=memory">Memorize</a><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
   <div><b>Together</b><a class="nav" href="/?tab=community">Testimonies</a><a class="nav" href="/?tab=community&amp;kind=prayer">Prayer requests</a><a class="nav" href="/?tab=journal">Your journal</a><a class="nav" href="/?tab=account" data-acct hidden>Your account</a><a class="nav" href="/?tab=notify">Notifications</a><a class="nav" href="/?tab=feedback">Reviews and ideas</a><a href="/?tour=1" data-tour>App tour</a></div></div>
-  <p>King James Version. Related passages from OpenBible.info (CC-BY). Word meanings from Strong’s dictionaries, prepared by Open Scriptures (CC-BY-SA). <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
+  <p>King James Version. Related passages from OpenBible.info (CC-BY). Word meanings from Strong’s dictionaries, prepared by Open Scriptures (CC-BY-SA). Dictionary from Easton’s and Smith’s Bible dictionaries and WordNet. <a class="nav" href="/?tab=copyright" style="color:inherit">Translations and copyright</a> · <a href="/privacy">Privacy policy</a></p></footer>
 
 <script src="/static/picturebook-art.js"></script>
 <script src="/static/picturebook-stories.js"></script>
@@ -551,14 +563,14 @@ window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
   USAGE.open(tab);
-  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory']) $('#' + id).hidden = id !== tab;
+  for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory', 'dictionary']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'), $('#prcard'));      // one verse card and one prayer, shown on both pages
   document.querySelectorAll('a[data-tab]').forEach(a => { const on = a.dataset.tab === (tab === 'devo' ? 'verse' : tab); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-more]').forEach(b => b.classList.toggle('on', !document.querySelector((b.id ? '#top nav' : '#tabs') + ' a.on')));
   if (tab !== 'read') window.scrollTo({ top: 0 });
 }
 function route() {
-  stopSpeech(); keepAll(); keepSpot();
+  stopSpeech(); keepAll(); keepSpot(); DICT.close();
   if (new URLSearchParams(location.search).get('tab') !== 'picture') PBK.close();
   const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
   if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
@@ -566,11 +578,12 @@ function route() {
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
   if (t0 === 'continue') { resume = true; drawStart(); STUDY.next().then(url => { history.replaceState({}, '', url || $('[data-start]').getAttribute('href')); route(); }); return; }      // from the reading reminder: today's part of a plan, or where they left off
-  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory'].includes(t0) ? t0 : 'home';
+  const tab = ['verse', 'ask', 'related', 'stories', 'picture', 'search', 'journal', 'trivia', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory', 'dictionary'].includes(t0) ? t0 : 'home';
   show(tab);
   if (tab === 'home') { home(); drawHome(); STUDY.drawHomeCard(); HOME.start(); }
   if (tab === 'plans') STUDY.showPlans();
   if (tab === 'memory') STUDY.showMemory();
+  if (tab === 'dictionary') DICT.show();
   if (tab === 'verse') { home(); drawWeek(); }
   if (tab === 'ask') drawAsked();
   if (tab === 'related') showRelated();
@@ -673,12 +686,12 @@ async function loadChapter(book, ch, part = 1) {
       (other && other.intro ? `<div class="intro">${esc(other.intro)}</div>` : '') +
       (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    const tap = `Tap a verse to highlight it, write a note or see what its words mean. Highlights and notes stay in ${kept()}.`;
+    const tap = `<span id="dwTip"></span> Highlights and notes stay in ${kept()}.`;
     $('#rend').innerHTML = '<div id="rdone"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
       (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') +
       (other ? `<div class="meta">${tap}</div><div class="meta">${esc(t.notice)} ${linksOf(t)} \u00b7 <a class="nav" href="/?tab=copyright">About this translation</a></div>` : `<div class="meta">King James Version. ${tap}</div>`);
     if (other) countView(other.token);
-    STUDY.chapter(current.book, current.chapter, current.verses);
+    DICT.draw(); STUDY.chapter(current.book, current.chapter, current.verses);
     lset('lastRead', `${current.book} ${current.chapter}`); drawStart(); NT.read(current.book, current.chapter);
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
@@ -690,7 +703,7 @@ $('#rend').addEventListener('click', e => { const b = e.target.closest('[data-pa
 $('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
 async function showCopyright() {
   const list = extras || await loadTranslations();
-  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p>' +
+  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
     list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
     (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
@@ -1534,6 +1547,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
 <script src="/static/study.js"></script>
+<script src="/static/dictionary.js"></script>
 <script src="/static/feedback.js"></script>
 <script src="/static/tour.js"></script>
 <script src="/static/homescreen.js"></script>
