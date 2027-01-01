@@ -4,7 +4,8 @@
                 to Google. This server asks it "is this really them?" and never sees or stores a password.
   STAYING IN    after a yes, this app makes its own session: a random token in a cookie that page scripts cannot
                 read. Only the token's hash is stored, so a copy of the database can't be used to sign in.
-  YOUR THINGS   journal answers, highlights, saved verses and previous questions, one row each, so two devices
+  YOUR THINGS   journal answers, highlights, notes, saved verses, previous questions, chapters read, reading days, plans
+                and verses being memorized (static/study.js says what each holds), one row each, so two devices
                 can change different things without overwriting each other. See sync().
 
 Off until NEON_AUTH_URL is set; the rest of the app works the same without it.
@@ -23,8 +24,8 @@ from . import db
 from .llm import log
 
 SESSION_DAYS = 180
-KINDS = ("journal", "highlights", "saved", "asked")
-KEY_MAX, VALUE_MAX, ITEMS_MAX, CHANGES_MAX = 600, 200_000, 5000, 200
+KINDS = ("journal", "highlights", "saved", "asked", "notes", "chapters", "days", "plans", "memory")
+KEY_MAX, VALUE_MAX, ITEMS_MAX, CHANGES_MAX = 600, 200_000, 8000, 200      # the whole Bible read is 1,189 items
 ANSWERS_MAX = 5                                    # same as the page keeps for each previous question
 VERIFIER = "neon_auth_session_verifier"
 

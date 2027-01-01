@@ -1,11 +1,11 @@
-/* Accounts: the sign-in page, and keeping this browser's journal, highlights, saved verses and previous questions
-   in step with the account. Everything still lives in the browser first, so the app works offline and signed out.
+/* Accounts: the sign-in page, and keeping this browser's journal, highlights, notes, reading progress, saved verses
+   and previous questions in step with the account. Everything still lives in the browser first, so the app works offline and signed out.
 
    How keeping in step works: after each sync we remember a fingerprint of every item (syncBase). Next time, an item
    whose fingerprint changed is sent, and one that is gone is sent as deleted. The server answers with whatever this
    browser hasn't seen. */
 const AC = { on: false, user: null, email: '', step: 'email', msg: '', busy: false, state: '', timer: 0, last: 0 };
-const KINDS = ['journal', 'highlights', 'saved', 'asked'], BATCH = 200;
+const KINDS = ['journal', 'highlights', 'saved', 'asked', 'notes', 'chapters', 'days', 'plans', 'memory'], BATCH = 200;
 
 function kept() { return `<span data-kept>${AC.user ? 'your account' : 'this browser'}</span>`; }
 function drawAccountLabels() {
@@ -46,6 +46,7 @@ async function syncOnce() {
       base = null;
     }
     base = base || { uid: AC.user.id, email: AC.user.email, cursor: 0, seen: {} };
+    if (base.kinds !== KINDS.length) { base.cursor = 0; base.kinds = KINDS.length; }      // an older page passed over the kinds it didn't know: ask for everything once
     const now = heldAll(), changes = [], sent = {};
     for (const kind of KINDS) for (const key in now[kind]) {
       const id = kind + '|' + key, f = sent[id] = finger(now[kind][key]);
@@ -85,7 +86,7 @@ function redraw() {                                      // show what arrived fr
   const typing = [...document.querySelectorAll('.qb textarea, [data-tagin]')].some(t => t.offsetParent && t.value !== t.defaultValue);
   if (!$('#journal').hidden && !typing) showJournal();
   if (!$('#ask').hidden) drawAsked();
-  drawSaved();
+  drawSaved(); STUDY.redraw();
   if (current) document.querySelectorAll('.reader p[data-v]').forEach(p => { const c = hlClass(current.book, current.chapter, +p.dataset.v); COLORS.forEach(x => p.classList.toggle('hc-' + x, c === 'hc-' + x)); });
 }
 document.addEventListener('visibilitychange', () => { if (AC.user && (document.hidden ? AC.timer : Date.now() - AC.last > 6e4)) syncNow().catch(() => {}); });
@@ -100,7 +101,7 @@ function drawAccount() {
   if (!AC.on) { box.innerHTML = '<div class="card">Accounts are not switched on for this site yet. Your journal and highlights are kept in this browser.</div>'; return; }
   if (AC.user) {
     box.innerHTML = `<div class="card"><div class="qt">${esc(AC.user.name || AC.user.email)}</div>${AC.user.name ? `<div class="meta" style="margin:2px 0 0">${esc(AC.user.email)}</div>` : ''}
-      <p id="acState" role="status">${esc(AC.state)}</p><p class="meta">Your journal, highlights, saved verses and previous questions follow you to any device where you sign in.</p>
+      <p id="acState" role="status">${esc(AC.state)}</p><p class="meta">Your journal, highlights, notes, reading progress, saved verses and previous questions follow you to any device where you sign in.</p>
       <div class="row"><button type="button" class="primary" data-ac="out"${off}>Sign out</button><button type="button" data-ac="delete"${off}>Delete account</button></div>${note}</div>`;
   } else if (AC.step === 'code') {
     box.innerHTML = `<form class="card" id="acCode"><label class="qt" for="acC">Enter your code</label><div class="meta" style="margin:2px 0 14px">We sent it to ${esc(AC.email)}. It works for 5 minutes. If you can\u2019t find it, look in your spam folder.</div>
