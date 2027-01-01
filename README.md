@@ -15,8 +15,11 @@ Search every verse by word, read any chapter, and ask questions answered **only 
 - **Journal**: answers are saved in your browser (and in your account when you sign in), can be edited any time, and every earlier version is kept with a restore button.
 - **Personalized devotional** (opt in): reads your recent journal answers, notices themes, and has the AI choose one real KJV verse from a vetted candidate list, with a short reflection and a question. See what it learned in the Journal tab, remove any theme, or turn it off to forget everything. With no journal answers (or answers that are only nonsense), the verse is chosen completely at random from the whole Bible. Journal text is sent to the configured AI for that one request, and that request is never stored. If that AI is an online service, it goes to that service.
 - **Highlights**: tap any verse in the reader and pick a colour. Highlights stay in your browser, or your account when signed in, and are listed in the Journal tab.
+- **Reading plans and progress**: eight plans, from seven days to the whole Bible in a year (`app/plans.py`). A chapter is ticked when someone reaches its end or taps Mark as read, and a plan day is done once its chapters are. The page also shows the week against a goal (four days unless changed, and nothing resets after a missed day) and every book's progress (`static/study.js`).
+- **Memorize**: learn a verse in four short steps, with more words hidden each time. It comes back after 1, 3, 7, 14, 30, 60 and 120 days as long as it is known. When a verse is due, the question-of-the-day notification asks for it instead.
+- **Words, notes, sharing**: tap a verse in the reader for what its old words mean, the Hebrew or Greek behind it and every other verse with that word (`app/words.py`, no AI), to write a private note, or to share it as a picture drawn on the device.
 - **Community**: share a testimony or a prayer request, and tap "I prayed" on someone else's. Every post is reviewed before anyone sees it: simple rules turn back links and contact details, then the AI approves it, denies it, or sends it to the admin. With no AI configured, every post waits for the admin. Denied posts are never saved.
-- **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
+- **Accounts** (optional): sign in with Google or a code sent by email, with no password, and your journal, highlights, notes, reading progress, saved verses and previous questions follow you to every device. Signed out, everything stays in the browser as before. Signing out clears the device; deleting the account erases everything saved in it.
 - **Stories**: 25 well-known Bible stories as animated postcards, each opening the reader where the story begins.
 - **Home header**: the words "God's Word" in heavy Fraunces. They and the verse of the day fade up, then float gently (`.gw` and `.vimg .vt` in `static/index.html`).
 - **Picture Book**: three illustrated, animated stories (Creation, Noah, the birth of Jesus) told in the app's own KJV text. The art is drawn in code (`static/picturebook-art.js`); add a story in `static/picturebook-stories.js`.
@@ -47,6 +50,8 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | API | `app/main.py` | `/api/search`, `/api/chapter/{book}/{n}`, `/api/books`, `/api/chat` |
 | Accounts | `app/accounts.py`, `static/account.js` | Neon Auth proves who you are; the app keeps its own session and merges devices |
 | Translations | `app/translations.py` | Fetches the ESV and NIV from their official services, within their terms |
+| Words of a verse | `app/words.py`, `build_words.py`, `words/` | Strong's numbers and dictionaries, prepared once and kept in the repository |
+| Plans, memorizing, notes, sharing | `static/study.js`, `app/plans.py` | Kept in the browser first, then in the account |
 | Notifications | `app/push.py`, `static/notify.js`, `static/sw.js`, `clock/` | Each device picks its hours; an outside clock wakes the site hourly |
 | Reviews and ideas | `app/feedback.py`, `static/feedback.js` | Private messages to the owner, never sent to an AI |
 | Reading voices | `static/voices.js`, `static/voices/`, `voices/` | A small speech model runs in the browser, in a worker |
@@ -100,7 +105,7 @@ Or set `ANTHROPIC_API_KEY` to use Claude. With nothing set, chat still returns t
 - Chat and personalization are rate-limited to 10 requests/minute per visitor. Without an account, a visitor's journal and saved verses live only in their own browser. With one, they are also in your database.
 
 ## Roadmap
-Cross-references, more translations (WEB, GOD'S WORD if permission is given), bookmarks and notes, reading plans, topical index
+More translations (WEB, GOD'S WORD if permission is given), topical index
 
 ## Text source
-KJV (public domain) via github.com/thiagobodruk/bible.
+KJV (public domain) via github.com/thiagobodruk/bible. Words: the KJV with Strong's numbers from eBible.org and CrossWire (public domain), and Strong's dictionaries prepared by Open Scriptures (CC-BY-SA), so `words/meanings.json.gz` is CC-BY-SA too.

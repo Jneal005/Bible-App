@@ -128,16 +128,23 @@ const NT = (() => {
     document.body.append(box); prepare(); box.showModal();
   }
 
-  /* A note for the reading reminder, kept on this device only (sw.js reads it): the chapter they are in, how many days
-     in a row they have read, and whether reading the whole Bible is one of their goals. */
+  /* A note for the notifications, kept on this device only (sw.js reads it): the chapter they are in, how many days in a
+     row they have read, whether reading the whole Bible is one of their goals, and from study.js the next reading in
+     their plan and the verses they are learning. */
+  let writing = Promise.resolve();
+  function note(more) {
+    if (!able || !window.caches) return;
+    writing = writing.then(async () => {                 // one at a time, or two at once would lose a change
+      const c = await caches.open('reading'), was = await c.match('/reading-note').then(r => r ? r.json() : {}).catch(() => ({}));
+      await c.put('/reading-note', new Response(JSON.stringify({ ...was, ...more })));
+    }).catch(() => {});
+  }
   function read(book, chapter) {
     if (document.getElementById('tour')?.open) return;      // the tour's chapters aren't theirs
     const was = jget('readDays', 'null') || {}, y = new Date(); y.setDate(y.getDate() - 1);
     const days = was.last === today() ? was.days : was.last === y.toDateString() ? was.days + 1 : 1;
     lset('readDays', JSON.stringify({ last: today(), days }));
-    if (!able || !window.caches) return;
-    const note = { book, chapter, last: today(), days, whole: (jget('survey', '{}')?.goals || []).includes('bible') };
-    caches.open('reading').then(c => c.put('/reading-note', new Response(JSON.stringify(note)))).catch(() => {});
+    note({ book, chapter, last: today(), days, whole: (jget('survey', '{}')?.goals || []).includes('bible') });
   }
 
   /* Opening the app tells the server so (no reading reminder today), and keeps the address and time zone up to date. */
@@ -145,7 +152,7 @@ const NT = (() => {
     if (able && prefs() && Notification.permission === 'granted' && seenDay !== today()) { seenDay = today(); save(prefs()).catch(() => { seenDay = ''; }); }
   }
   return {
-    due, read,
+    due, read, note,
     show() { msg = ''; draw(); if (able) prepare(); },
     start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };

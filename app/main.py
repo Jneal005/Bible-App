@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, feedback, home, learn, llm, personal, prayer, push, related, search, stories, translations, trivia, usage
+from . import accounts, chat, community, feedback, home, learn, llm, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -209,6 +209,27 @@ def api_trivia(category: str = "random", n: int = Query(8, ge=1, le=20)):
 @app.get("/api/question")
 def api_question(day: date, con=Depends(get_con)):
     return learn.question(con, day)
+
+
+@app.get("/api/plans")
+def api_plans(con=Depends(get_con)):
+    return plans.plans(con)
+
+
+@app.get("/api/words")
+def api_words(reference: str = Query(..., max_length=40), con=Depends(get_con)):
+    data = words.verse(con, reference)
+    if not data:
+        raise HTTPException(404, "Verse not found")
+    return data
+
+
+@app.get("/api/word/{code}")
+def api_word(code: str, page: int = Query(1, ge=1, le=1000), con=Depends(get_con)):
+    data = words.places(con, code, page)
+    if not data:
+        raise HTTPException(404, "Word not found")
+    return data
 
 
 class ExplainRequest(BaseModel):

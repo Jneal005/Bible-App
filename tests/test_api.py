@@ -1267,3 +1267,11 @@ def test_prayer_without_ai(praying, monkeypatch):
     monkeypatch.setattr(main, "get_llm", lambda: None)
     assert client.get("/api/prayer").json()["mode"] == "ready"
     assert all(prayer.tidy(p) == p for p in prayer.READY)
+
+
+def test_reading_and_notes_follow_the_person(auth):
+    a, b = sign_in(), sign_in()
+    push(a, ("chapters", "John 3", {"at": 5}, True), ("days", "2027-01-01", {"at": 5}, True), ("plans", "john", {"start": 1, "at": 1}, True),
+         ("memory", "John 3:16", {"text": "For God", "level": 2, "due": "2027-01-04", "at": 9}, True), ("notes", "John 3:16", {"text": "Love", "at": 9}, True))
+    got = {i["kind"]: i["value"] for i in push(b, ("memory", "John 3:16", {"text": "For God", "level": 0, "due": "2027-01-01", "at": 3}, True))["items"]}
+    assert set(got) == {"chapters", "days", "plans", "memory", "notes"} and got["memory"]["level"] == 2      # the later practice counts

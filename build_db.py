@@ -1,13 +1,16 @@
 """Step 1: load the KJV into SQLite and build a full-text search index.
 Step 2: load cross-references (which verses point to which) for the Script Relate tab.
+Step 3: load the Hebrew and Greek word behind each English one, for Words in the reader (files made by build_words.py).
 
 Run:  python build_db.py
 Makes: data/bible.db
 """
+import gzip
 import json
 import re
 import sqlite3
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 DATA = Path(__file__).parent / "data"
@@ -95,6 +98,7 @@ def build():
     con.commit()
     print(f"Built {DB_PATH.name}: {len(books)} books, {verse_count} verses")
     build_xrefs(con)
+    build_words(con)
     con.close()
 
 
@@ -137,6 +141,52 @@ def build_xrefs(con):
     con.executemany("INSERT INTO xrefs VALUES (?, ?, ?, ?)", rows.values())
     con.commit()
     print(f"Loaded {len(rows)} cross-references")
+
+
+# Words that only hold a sentence together. Where one of these stands alone there is nothing worth looking up.
+SMALL = set("""a also am an and any are art as at be been but by did do even every for from had hast hath have he her hers him his how i if in
+into is it its itself let may me might mine more most my neither no nor not now o of off on one or our ours out own shall shalt she should
+so such than that the thee their theirs them then there therefore these they thine this those thou though through thus thy to unto
+up upon us was we were what when where which while who whom whose why will wilt with would ye yet you your""".split())
+
+
+def build_words(con):
+    con.executescript("""
+        CREATE TABLE meanings (
+            code    TEXT PRIMARY KEY,      -- Strong's number: H430, G26
+            word    TEXT NOT NULL,         -- in Hebrew or Greek letters
+            sounds  TEXT NOT NULL,         -- in ours
+            meaning TEXT NOT NULL
+        ) WITHOUT ROWID;
+        CREATE TABLE words (
+            verse_id INTEGER NOT NULL,     -- verses.id
+            place    INTEGER NOT NULL,     -- order in the verse
+            english  TEXT NOT NULL,        -- without the small words around it
+            code     TEXT NOT NULL,
+            PRIMARY KEY (verse_id, place)
+        ) WITHOUT ROWID;""")
+    folder = Path(__file__).parent / "words"
+    verses, meanings = (json.loads(gzip.decompress((folder / f"{n}.json.gz").read_bytes())) for n in ("verses", "meanings"))
+    ids = {f"{b}.{c}.{v}": i for i, b, c, v in con.execute("SELECT id, book_id, chapter, verse FROM verses")}
+    common = Counter(w for words in verses.values() for w, _ in words[1:])      # a verse's first word has a capital whatever it is
+    rows = []
+    for at, words in verses.items():
+        for place, (english, code) in enumerate(words):
+            said = english.split()
+            while said and said[0].lower() in SMALL:
+                said.pop(0)
+            while said and said[-1].lower() in SMALL:
+                said.pop()
+            if said:
+                said = " ".join(said)
+                if not place and common[said.lower()] > common[said]:
+                    said = said.lower()
+                rows.append((ids[at], place, said, code))
+    con.executemany("INSERT INTO words VALUES (?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO meanings VALUES (?, ?, ?, ?)", [(code, word, sounds, meaning) for code, (word, sounds, _, meaning) in meanings.items()])
+    con.execute("CREATE INDEX words_code ON words (code, verse_id)")
+    con.commit()
+    print(f"Loaded {len(rows)} words and {len(meanings)} meanings")
 
 
 if __name__ == "__main__":
