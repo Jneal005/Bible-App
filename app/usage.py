@@ -21,7 +21,7 @@ ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a
            "personal": "Turn on the personalized devotional", "chapter": "Finish a chapter", "plan": "Start a reading plan", "memorize": "Start memorizing a verse",
            "practise": "Practise a verse", "words": "Look up the words of a verse", "define": "Look up a word in the dictionary", "note": "Write a note on a verse", "share": "Share a verse"}
 DEVICES = {"phone": "Phone or tablet browser", "app": "Home Screen app", "computer": "Computer"}
-NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day"}
+NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day", "inspire": "Encouragement"}
 # the animated stories: books opened in Picture Book, taps on the things that move inside them, and pictures in Stories
 BOOKS = {"creation": "In the Beginning", "noah": "Noah and the Ark", "nativity": "The Birth of Jesus"}
 CARDS = {s[7]: s[0] for s in stories.STORIES}
@@ -110,4 +110,4 @@ def report(today: date, days: int, bible: list[str]) -> dict:
                        "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
                        "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
-                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0")[0][0]}}
+                    "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0 OR inspire >= 0")[0][0]}}

@@ -211,7 +211,7 @@
   #ntAsk { width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); box-shadow:0 18px 50px rgba(0,0,0,.35); } #ntAsk::backdrop { background:rgba(10,10,14,.6); }
   @media (max-height:640px) { #ntAsk > .ic, #ntAsk small { display:none !important; } }
   #ntAsk > .ic { width:32px; height:32px; color:var(--accent); } #ntAsk h2 { margin:10px 0 6px; font-size:24px; line-height:1.2; } #ntAsk p { margin:0 0 12px; } #ntAsk ul { list-style:none; margin:0 0 14px; padding:0; } #ntAsk li { padding:9px 0; border-bottom:1px solid var(--line); } #ntAsk small { display:block; color:var(--muted); font-size:14px; }
-  @media (max-height:640px) { #ntAsk { padding:18px; } #ntAsk h2 { margin-top:0; font-size:20px; } #ntAsk p, #ntAsk li { font-size:15px; } #ntAsk li { padding:6px 0; } }
+  @media (max-height:640px) { #ntAsk { padding:18px; } #ntAsk h2 { margin-top:0; font-size:20px; } #ntAsk p, #ntAsk li { font-size:14px; } #ntAsk p { margin-bottom:8px; } #ntAsk li { padding:4px 0; } }
 
   .ntAt { flex:0 0 auto; max-width:46%; text-align:right; color:var(--muted); font-size:15px; }
 
@@ -497,7 +497,7 @@
 
   <section id="notify" hidden>
     <h2 class="pt">Notifications</h2>
-    <div class="meta">A verse for your day, a question to help it stick, a reminder to read, and news from the community. You choose what you get and when.</div>
+    <div class="meta">A verse for your day, a question to help it stick, encouragement when you don’t expect it, a reminder to read, and news from the community. You choose what you get and when.</div>
     <div id="ntBox"></div>
   </section>
 
@@ -589,7 +589,7 @@ function route() {
   if (tab === 'memory') STUDY.showMemory();
   if (tab === 'dictionary') DICT.show();
   if (tab === 'verse') { home(); drawWeek(); }
-  if (tab === 'ask') drawAsked();
+  if (tab === 'ask') { drawAsked(); showSaying(); }
   if (tab === 'related') showRelated();
   if (tab === 'stories') showStories();
   if (tab === 'picture') PBK.show();
@@ -786,6 +786,22 @@ $('#chatform').addEventListener('submit', async e => {
   } catch (err) { pending.innerHTML = `<span class="warn">${esc(err.message)}</span>`; }
   $('#send').disabled = false; $('#msg').focus();
 });
+
+/* A saying from a notification (app/inspire.py): opens as a question already asked, with the scripture that reflects it. */
+let sayingShown = '';
+async function showSaying() {
+  const key = new URLSearchParams(location.search).get('saying'); if (!key || key === sayingShown) return;
+  sayingShown = key;
+  try {
+    const r = await api('/api/saying/' + encodeURIComponent(key));
+    if (!books.length) await loadBooks();
+    $('#chips').hidden = true; const mine = addMsg('user', esc(r.question));
+    addMsg('bot', renderAnswer(r.answer, r.quotes) + `<div class="chips" style="margin:14px 0 0">${r.more.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join('')}</div>`);
+    mine.scrollIntoView({ block: 'center' });
+    chat.push({ role: 'user', content: r.question }, { role: 'assistant', content: r.answer });
+  } catch (err) { sayingShown = ''; }                    // the page is still there to ask something
+}
+$('#log').addEventListener('click', e => { if (e.target.classList.contains('chip') && !$('#send').disabled) { $('#msg').value = e.target.textContent; $('#chatform').requestSubmit(); } });
 
 /* ---------- text to speech: the app's own voices (voices.js) or the browser's, both free ---------- */
 const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;

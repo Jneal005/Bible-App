@@ -109,7 +109,7 @@ const TOUR = (() => {
     { part: 'Together', title: 'Community', url: () => '/?tab=community', text: 'Share what God has done, or ask others to pray for you.',
       tries: [{ ask: 'Tap Prayer requests.', at: '#cmKinds [data-kind=prayer]', done: () => CM.kind === 'prayer', show: () => tap('#cmKinds [data-kind=prayer]') }],
       then: { at: '#cmForm', text: 'Ask for prayer here whenever you\u2019re ready. Posts are reviewed first. On someone else\u2019s request, tap \u201cI prayed\u201d to encourage them.' } },
-    { part: 'Together', title: 'Notifications', url: () => '/?tab=notify', at: '#ntBox', live: true, text: 'Get the daily verse, a question to help it stick, a reminder to read, or community news on this device. You can set them up right now, or come back later.' },
+    { part: 'Together', title: 'Notifications', url: () => '/?tab=notify', at: '#ntBox', live: true, text: 'Get the daily verse, a question to help it stick, a motivating scripture or saying, a reminder to read, or community news on this device. You can set them up right now, or come back later.' },
     { part: 'Together', title: 'Reviews and ideas', url: () => '/?tab=feedback', at: '#fbForm', text: 'Rate the app and say what you\u2019d like added. Only the person who runs Scripture reads it. You\u2019ll find it under More.' },
     { part: 'Together', title: 'Your account', when: () => AC.on, url: () => '/?tab=account', at: '#acBox', text: 'Signing in is optional. It keeps your journal, highlights, notes, reading progress and saved verses on every device you use.' },
     { title: 'One last thing', url: () => '/', text: 'Every page in the app is only a tap or two away.',
