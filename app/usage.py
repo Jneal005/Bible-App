@@ -36,11 +36,16 @@ GOALS = {"bible": "To read the entire Bible", "faith": "To grow in faith", "lear
          "heard": "I heard about it", "own": "Typed their own"}
 READ = {"all": "Entire Bible", "new": "Entire New Testament", "old": "Entire Old Testament"}
 SURVEY = ["answered", "skipped"] + [f"goal:{k}" for k in GOALS] + [f"read:{k}" for k in READ] + [f"book:{n}" for n in range(1, 67)]
+# the messages that go out with a friend invite link: how often each was sent, and how many friends joined from it
+INVITES = {"grow": "I’d love for us to grow in our faith together. Come read with me.",
+           "personal": "I’m reading the Bible and thought of you. Want to read it with me?",
+           "step": "Want to read one chapter a day with me? It only takes a few minutes.", "own": "Wrote their own"}
+INVITED = [f"{what}:{k}" for what in ("sent", "joined") for k in INVITES]
 PEOPLE, VISITS, NEW = "people", "visits", "new"
 
 db.register("""CREATE TABLE IF NOT EXISTS usage_daily (
     day     TEXT    NOT NULL,          -- the visitor's own calendar day, 2026-12-29
-    item    TEXT    NOT NULL,          -- people, visits, new, page:read, do:listen, visit:phone, hour:20, sent:verse, use:book:noah, survey:goal:faith; who:... counts people
+    item    TEXT    NOT NULL,          -- people, visits, new, page:read, do:listen, visit:phone, hour:20, sent:verse, use:book:noah, survey:goal:faith, invite:sent:step; who:... counts people
     seconds BIGINT  NOT NULL DEFAULT 0,
     times   BIGINT  NOT NULL DEFAULT 0,
     PRIMARY KEY (day, item)
@@ -68,12 +73,13 @@ def record_sent(sent: dict[tuple[str, str], int]) -> None:
 
 
 def record(day: date, first_today: bool, new_person: bool, visit: tuple[str, int] | None, pages: dict[str, tuple[int, int]],
-           actions: dict[str, int], uses: dict[str, tuple[int, bool]], survey: set[str] = frozenset()) -> None:
+           actions: dict[str, int], uses: dict[str, tuple[int, bool]], survey: set[str] = frozenset(),
+           invites: dict[str, int] | None = None) -> None:
     """visit: the kind of device and the hour on its clock, when this report starts a new visit."""
     rows = [(f"page:{k}", s, n) for k, (s, n) in pages.items() if s or n]
     rows += [(f"do:{k}", 0, n) for k, n in actions.items() if n]
     rows += [(f"use:{k}", 0, n) for k, (n, _) in uses.items() if n] + [(f"who:{k}", 0, 1) for k, (n, first) in uses.items() if n and first]
-    rows += [(f"survey:{k}", 0, 1) for k in survey]
+    rows += [(f"survey:{k}", 0, 1) for k in survey] + [(f"invite:{k}", 0, n) for k, n in (invites or {}).items() if n]
     rows += [(PEOPLE, 0, 1)] * first_today + [(NEW, 0, 1)] * (first_today and new_person)
     if visit:
         rows += [(VISITS, 0, 1), (f"visit:{visit[0]}", 0, 1), (f"hour:{visit[1]}", 0, 1)]
@@ -112,5 +118,6 @@ def report(today: date, days: int, bible: list[str]) -> dict:
                        "goals": [{"name": t, "people": n(f"survey:goal:{k}")} for k, t in GOALS.items()],
                        "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
                        "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
+            "invites": [{"name": t, "sent": n(f"invite:sent:{k}"), "joined": n(f"invite:joined:{k}")} for k, t in INVITES.items()],
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
                     "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0 OR inspire >= 0 OR friends >= 0")[0][0]}}

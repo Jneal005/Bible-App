@@ -75,7 +75,8 @@ def test_a_typed_code_asks_and_an_invite_link_is_enough(three):
     token = ruth.post("invite")["invite"]
     assert token == ruth.post("invite")["invite"]
     assert boaz.d.get(f"/api/friends/invite/{token}").json() == {"name": "Ruth"}
-    assert boaz.post("add", invite=token)["status"] == "friends"
+    assert boaz.post("add", invite=token) == {"status": "friends", "name": "Ruth", "new": True}
+    assert "new" not in boaz.post("add", invite=token)          # a second tap isn't another friend who joined
     assert names(ruth.page()["friends"]) == ["Boaz", "Naomi"] and names(boaz.page()["friends"]) == ["Ruth"]
     ruth.post("add", 422, invite=token)
     ruth.post("code")

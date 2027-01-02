@@ -1229,6 +1229,20 @@ def test_every_survey_goal_can_be_counted():
     assert {**goals, "own": "Typed their own"} == usage.GOALS               # a new goal needs its name in app/usage.py
 
 
+def test_invite_messages_are_compared_by_who_joined(board):
+    assert use(invites={"sent:step": 3, "sent:own": 1}) == 204 and use(invites={"joined:step": 2}) == 204
+    got = {m["name"]: (m["sent"], m["joined"]) for m in usage_report().json()["invites"]}
+    assert got[usage.INVITES["step"]] == (3, 2) and got["Wrote their own"] == (1, 0) and got[usage.INVITES["grow"]] == (0, 0)
+    assert use(invites={"sent:come and read": 1}) == 422                    # never anyone's own words
+
+
+def test_every_invite_message_can_be_counted():
+    js = client.get("/static/friends.js").text
+    sent = dict(re.findall(r"(\w+): '([^']+)'", re.search(r"const INVITES = \{(.*?)\};", js, re.S).group(1)))
+    assert {**{k: t.replace("\\u2019", "’") for k, t in sent.items()}, "own": "Wrote their own"} == usage.INVITES
+    assert set(re.search(r"\^\((grow[^)]*)\)", client.get("/static/usage.js").text).group(1).split("|")) == set(usage.INVITES)
+
+
 def test_every_animated_story_can_be_counted():
     js = client.get("/static/picturebook-stories.js").text
     assert dict(re.findall(r"\{ id: '(\w+)', title: '([^']+)'", js)) == usage.BOOKS       # a new book needs its name in app/usage.py
