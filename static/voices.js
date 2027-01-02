@@ -2,10 +2,10 @@
    the device already has. The "Choose a voice" window lists both, each with a Hear button; the choice stays in this browser
    as `voice`: 'app:<id>', the name of a device voice, or empty for the device's usual voice.
 
-   Someone who has never chosen gets USUAL, from the first word. It is a big download, so their first listen waits for it with
-   a progress line, and a button for anyone who would rather hear the device's voice that time. A device that is too slow or
-   too small for USUAL gets SMALL instead (`voiceSlow`). The device's own voice reads only when it is asked for, or when the
-   app's voices can't run at all.
+   Someone who has never chosen gets USUAL, from the first word. It is a big download, so a chapter starts with its opening, recorded
+   earlier (see opening() below), while the voice arrives behind a progress line, with a button for anyone who would rather
+   hear the device's voice that time. A device that is too slow or too small for USUAL gets SMALL instead (`voiceSlow`). The
+   device's own voice reads only when it is asked for, or when the app's voices can't run at all.
 
    To add an app voice, add it to LIST. `set` is the model it belongs to and `sid` its number there ('light' has 109 speakers,
    'human' has these ten), `lang` the accent used for pronunciation in 'light', `len` how slowly it speaks and `rest` the
@@ -57,9 +57,10 @@ const NV = (() => {
   }
 
   /* ---------- the worker ---------- */
-  let worker = null, waiting = {}, next = 0;
+  let worker = null, waiting = {}, next = 0, halt = () => {};      // halt ends the sound being played
   function quit(why) { if (!worker) return; const w = waiting; waiting = {}; worker.terminate(); worker = null; calm(); note(''); for (const k in w) w[k].no(new Error(why)); }
-  const skip = () => { skipped = true; quit('skipped'); draw(); };
+  const asks = () => !own() && syn && syn.getVoices().length ? skip : null;      // the button, if there is another voice to use
+  const skip = () => { skipped = true; quit('skipped'); halt(new Error('skipped')); draw(); };
   function start() {
     if (worker) return;
     worker = new Worker('/static/voices/worker.js', { type: 'module' });
@@ -68,14 +69,29 @@ const NV = (() => {
       if (data.starting) { if (!own()) flag('voiceTry', chosen()?.set || ''); return; }
       if ('got' in data) {
         const v = chosen(); if (!v || !Object.keys(waiting).length) return;
-        note(data.got < 1 ? `Getting ${v.name}, ${v.set === 'human' ? 85 : 20} MB once: ${Math.floor(data.got * 100)}%` : `${v.name} is almost ready\u2026`, 0, !own() && syn && syn.getVoices().length ? skip : null); return;
+        note(data.got < 1 ? `Getting ${v.name}, ${v.set === 'human' ? 85 : 20} MB once: ${Math.floor(data.got * 100)}%` : `${v.name} is almost ready\u2026`, 0, asks()); return;
       }
-      calm();
+      calm(); note('');
       const w = waiting[data.id]; delete waiting[data.id]; if (!w) return;
       data.error ? w.no(new Error(data.error)) : w.yes(data);
     };
   }
   const make = (v, text) => { const p = new Promise((yes, no) => { start(); waiting[++next] = { yes, no }; worker.postMessage({ id: next, set: v.set, text, sid: v.sid, lang: v.lang, len: v.len, rest: v.rest }); }); p.catch(() => {}); return p; };
+
+  /* The opening of every KJV chapter (about 25 seconds) and the daily verses, already spoken by USUAL, so the first words come at
+     once while the voice itself downloads or starts. voices/v1/start/<name>.clip is a line of JSON, [[phrase, bytes], ...],
+     then those phrases as mp3s, one after another. A phrase is used only if its words are exactly the ones about to be read. */
+  const START = 'https://raw.githubusercontent.com/Jneal005/Bible-App/main/voices/v1/start/';
+  async function opening(v, queue) {
+    const m = v.id === 'storyteller' && queue[0]?.i === 0 && queue[0].text.match(/^((?:\d )?[A-Z][A-Za-z ]+) (?:chapter (\d+)$|(\d+:\d+(?:-\d+)?)\. )/); if (!m) return [];
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 4000);
+    try {
+      const res = await fetch(START + `${m[1]} ${m[2] || m[3]}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.clip', { signal: stop.signal }); if (!res.ok) return [];
+      const all = new Uint8Array(await res.arrayBuffer()), line = all.indexOf(10), out = []; let at = line + 1;
+      for (const [text, size] of JSON.parse(new TextDecoder().decode(all.subarray(0, line)))) { if (queue[out.length]?.text !== text) break; out.push({ sound: all.slice(at, at += size), type: 'audio/mpeg' }); }
+      return out;
+    } catch (e) { return []; } finally { clearTimeout(late); }
+  }
 
   // phrases of a comfortable length, so the first words come quickly and a stop never waits for a long verse
   function phrases(text) {
@@ -91,23 +107,26 @@ const NV = (() => {
   // the first sound must start inside the tap itself, or phones refuse the ones that come after a download
   function wake() { au.src = HUSH; au.play().catch(() => {}); }
   function play(src, rate) {
-    return new Promise((yes, no) => { au.onended = yes; au.onerror = () => no(new Error('sound')); au.src = src; au.playbackRate = rate || +ls('rate', 1); au.play().catch(e => { if (e.name !== 'AbortError') no(e); }); });
+    return new Promise((yes, no) => { halt = no; au.onended = yes; au.onerror = () => no(new Error('sound')); au.src = src; au.playbackRate = rate || +ls('rate', 1); au.play().catch(e => { if (e.name !== 'AbortError') no(e); }); });
   }
 
   /* reads the items in order, starting at `from`. `live` says whether this reading is still wanted, `mark` lights up an item,
      `end` runs after the last one and `instead` takes over from item i when the voice can't be used. */
   async function read(items, { from = 0, live, mark, end, instead }) {
-    const v = chosen(), queue = items.flatMap((it, i) => phrases(it.text).map((text, k) => ({ text, i, first: k === 0 }))).filter(q => q.i >= from), made = []; let best = Infinity;
+    const v = chosen(), queue = items.flatMap((it, i) => phrases(it.text).map((text, k) => ({ text, i, first: k === 0 }))).filter(q => q.i >= from), made = []; let best = Infinity, paces = 0;
     const ahead = n => { for (let k = n; k < Math.min(n + 3, queue.length); k++) made[k] ||= make(v, queue[k].text); };
-    wake(); const slow = setTimeout(() => live() && $('#vcNote')?.hidden !== false && note(`Getting ${v.name} ready\u2026`), 700);
+    wake(); const slow = setTimeout(() => live() && $('#vcNote')?.hidden !== false && note(`Getting ${v.name} ready\u2026`, 0, asks()), 700);
+    const ready = await opening(v, queue); if (!live()) return clearTimeout(slow);
+    if (skipped && !own()) { clearTimeout(slow); return instead(from); }
+    ready.forEach((r, k) => { made[k] = r; }); ahead(ready.length);      // the voice gets itself ready while its opening plays
     const smaller = i => { stop(); draw(); return read(items, { from: i, live, mark, end, instead }); };
     for (let n = 0; n < queue.length; n++) {
       let url = '';
       try {
-        ahead(n); const { sound, pace } = await made[n]; made[n] = null; clearTimeout(slow); if (!live()) return;
-        best = Math.min(best, pace); if (n === 2 && best > TOO_SLOW && !own() && v.set === 'human') { flag('voiceSlow', '1'); return smaller(queue[n].i); }
-        note(''); if (queue[n].first) mark(items[queue[n].i]);
-        url = URL.createObjectURL(new Blob([sound], { type: 'audio/wav' })); await play(url);
+        ahead(Math.max(n, ready.length)); const { sound, pace, type } = await made[n]; made[n] = null; clearTimeout(slow); if (!live()) return;
+        if (pace) { best = Math.min(best, pace); paces++; } if (paces === 3 && best > TOO_SLOW && !own() && v.set === 'human') { flag('voiceSlow', '1'); return smaller(queue[n].i); }
+        if (!type) note(''); else if (!n && $('#vcNote')?.textContent.startsWith('Getting ' + v.name + ' ready')) note(''); if (queue[n].first) mark(items[queue[n].i]);
+        url = URL.createObjectURL(new Blob([sound], { type: type || 'audio/wav' })); await play(url);
       } catch (e) {
         clearTimeout(slow); if (!live()) return;
         stop();

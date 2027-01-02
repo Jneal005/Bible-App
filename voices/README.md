@@ -13,3 +13,10 @@ public for the voices to work; without them the app reads with the device's own 
 | `phonemizer.js.gz` | phonemizer 1.2.1, words to speech sounds | [phonemizer.js](https://github.com/xenova/phonemizer.js), Apache 2.0; contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng), GPL 3.0 |
 
 The voices are named for how they sound. They do not imitate a known person.
+
+## Openings (`v1/start/`)
+
+The first 25 seconds or so of every KJV chapter, and the verses Home can show, already read by Storyteller, so that Listen
+starts at once while the voice itself downloads. Each `.clip` is one line of JSON, `[[phrase, bytes], ...]`, followed by those
+phrases as mp3s. They were made with the same model, voice number and pace as `static/voices/worker.js` uses. The reader
+compares the words first, so an opening that no longer matches is skipped, never read wrongly.

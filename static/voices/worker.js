@@ -19,17 +19,37 @@ const SETS = {      // the files each set needs, besides the runtime they share
 
 /* ---------- getting the voice files, once ---------- */
 let got = {}, need = 1;      // bytes so far, and bytes in all, for the set being fetched
+const PART = 3e6, QUIET = 20000, TRIES = 5;      // bytes kept at a time, milliseconds without any before asking again, and how often
+/* A download that is cut off, or left behind when the app is closed, goes on from the pieces already kept. */
 async function file(name) {
-  const [print, size] = FILES[name], store = await caches.open('voices-' + VERSION).catch(() => null);
-  let res = store && await store.match(FROM + name), fresh = !res;
-  if (fresh) res = await fetch(FROM + name);
-  if (!res.ok) throw new Error('download ' + res.status);
-  const parts = [], reader = res.body.getReader();
-  for (let r; !(r = await reader.read()).done;) { parts.push(r.value); got[name] = (got[name] || 0) + r.value.length; if (fresh) postMessage({ got: Object.values(got).reduce((a, b) => a + b) / need }); }
+  const [print, size] = FILES[name], url = FROM + name, store = await caches.open('voices-' + VERSION).catch(() => null), piece = k => `${url}?part=${k}`;
+  const open = blob => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const old = store && await store.match(url), whole = old && await old.blob();
+  if (whole?.size === size) { got[name] = size; return open(whole); }      // its fingerprint was checked before it was kept
+  let parts = [], kept = 0, have = 0;
+  const count = () => { got[name] = have; postMessage({ got: Object.values(got).reduce((a, b) => a + b) / need }); };
+  const forget = async () => { for (let k = 0; k < kept; k++) await store.delete(piece(k)); parts = []; kept = have = 0; };
+  for (let res; store && (res = await store.match(piece(kept))); kept++) { const b = await res.blob(); parts.push(b); have += b.size; }
+  if (have) count();
+  for (let tries = 0; have < size;) {
+    let fresh = [], n = 0, timer = 0;
+    const stop = new AbortController(), wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('download stalled')), QUIET); };
+    const keep = async () => { if (!n) return; const b = new Blob(fresh); fresh = []; n = 0; parts.push(b); if (store) await store.put(piece(kept), new Response(b)).then(() => kept++, () => {}); };
+    try {
+      wait();
+      const res = await fetch(url, { signal: stop.signal, headers: have && tries < TRIES - 1 ? { Range: `bytes=${have}-` } : {} });      // the last try asks for it all, as some older browsers can't ask for a part
+      if (!res.ok) throw new Error('download ' + res.status);
+      if (have && res.status !== 206) await forget();       // sent from the start again
+      for (let r, reader = res.body.getReader(); !(r = await reader.read()).done;) { wait(); tries = 0; fresh.push(r.value); n += r.value.length; have += r.value.length; count(); if (n >= PART) await keep(); }
+      if (have < size) throw new Error('download cut off');
+    } catch (e) { if (++tries >= (have ? TRIES : 2)) throw e; await new Promise(y => setTimeout(y, 1000 * tries)); }
+    finally { clearTimeout(timer); await keep(); }
+  }
   const blob = new Blob(parts), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
-  if (blob.size !== size || hash !== print) { if (store) await store.delete(FROM + name); throw new Error('damaged ' + name); }
-  if (fresh && store) await store.put(FROM + name, new Response(blob)).catch(() => {});      // no room: it still works this time
-  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const good = blob.size === size && hash === print;
+  if (good && store) await store.put(url, new Response(blob)).catch(() => {});      // no room: it still works this time
+  await forget(); if (!good) throw new Error('damaged ' + name);
+  return open(blob);
 }
 let set = '', engine = null, runtime = null;
 const start = model => ort.InferenceSession.create(new Uint8Array(model));
