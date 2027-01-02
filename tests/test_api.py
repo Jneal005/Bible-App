@@ -958,11 +958,27 @@ def shelf(board, monkeypatch):
 
 def test_translations_are_off_until_a_key_is_set(shelf, monkeypatch):
     listed = client.get("/api/translations").json()
-    assert [t["id"] for t in listed] == ["ESV", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
+    assert [t["id"] for t in listed] == ["BSB", "ESV", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
     monkeypatch.delenv("ESV_API_KEY")
-    assert [t["id"] for t in client.get("/api/translations").json()] == ["NIV"]
+    assert [t["id"] for t in client.get("/api/translations").json()] == ["BSB", "NIV"]
     assert client.get("/api/translation/ESV/John/3").status_code == 404
     assert shelf.calls == []
+
+
+def test_bsb_is_complete_and_our_own(shelf):
+    con = main.search.connect()
+    assert con.execute("SELECT COUNT(*) FROM bsb WHERE verse > 0").fetchone()[0] == 31086
+    chapters = "SELECT DISTINCT book_id, chapter FROM "
+    assert not con.execute(f"{chapters} verses EXCEPT {chapters} bsb").fetchall()
+    assert not con.execute("SELECT 1 FROM bsb WHERE text = '' OR instr(text, char(92)) OR instr(text, '|')").fetchall()
+    con.close()
+    psalm = client.get("/api/translation/BSB/Psalms/23").json()
+    assert psalm["intro"] == "A Psalm of David." and psalm["verses"][0]["text"] == "The LORD is my shepherd; I shall not want."
+    john = client.get("/api/translation/BSB/John/3").json()
+    assert len(john["verses"]) == 36 and john["verses"][15]["text"].startswith("For God so loved the world that He gave")
+    assert 21 not in [v["verse"] for v in client.get("/api/translation/BSB/Matthew/17").json()["verses"]]      # only a footnote in the BSB
+    assert client.get("/api/translation/BSB/Psalms/151").status_code == 404
+    assert shelf.calls == []                                # no publisher's service is asked
 
 
 def test_esv_chapter(shelf):

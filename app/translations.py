@@ -1,12 +1,16 @@
-"""Other translations for the reader. The ESV and NIV are copyrighted, so their text is never part of this app:
-it is fetched from the publisher's official service, shown with the notice they require, and used only for reading.
+"""Other translations for the reader.
+
+  BSB   in the app's own database, like the KJV. Public domain, so it is always on and can be read aloud.
+
+The ESV and NIV are copyrighted, so their text is never part of this app: it is fetched from the publisher's official
+service, shown with the notice they require, and used only for reading.
 
   ESV   api.esv.org (Crossway).   On when ESV_API_KEY is set.
   NIV   rest.api.bible (API.Bible). On when API_BIBLE_KEY is set.
 
 Remove a key and that translation disappears from the site, along with any copy kept in the database.
 
-House rules that come from the licences (see README):
+House rules for the ESV and NIV that come from their licences (see README):
   - never give this text to an AI: chat, explanations, devotionals, highlights and read-aloud all stay on the KJV
   - ESV: nothing is stored, and no page shows more than half of a book (short books come in parts)
   - NIV: kept copies are refreshed well inside 30 days, and every view is reported with the service's own token
@@ -15,6 +19,7 @@ House rules that come from the licences (see README):
 import json
 import os
 import re
+import sqlite3
 import time
 
 import httpx
@@ -29,6 +34,11 @@ NIV_BIBLE = "78a9f6124f344018-01"                  # API.Bible's id for the NIV 
 FRESH, KEEP = 14 * 86400, 29 * 86400               # refetch after 14 days; never show a copy older than 29
 
 INFO = {
+    "BSB": {
+        "id": "BSB", "name": "Berean Standard Bible", "env": None, "listen": True,
+        "notice": "The Berean Standard Bible is in the public domain.",
+        "links": [["berean.bible", "https://berean.bible"]],
+    },
     "ESV": {
         "id": "ESV", "name": "English Standard Version", "env": "ESV_API_KEY",
         "notice": "Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by "
@@ -70,6 +80,9 @@ def warn(e: Exception) -> None:
 
 
 def key(version: str) -> str:
+    """What switches a translation on. One that belongs to everyone needs no key."""
+    if not INFO[version]["env"]:
+        return "free"
     return os.environ.get(INFO[version]["env"], "").strip()
 
 
@@ -156,6 +169,16 @@ def fetch(url: str, headers: dict, params: dict) -> dict:
         raise Unavailable from e
 
 
+def bsb(con, book, chapter: int, part: int = 1) -> dict:
+    try:
+        rows = con.execute("SELECT verse, text FROM bsb WHERE book_id = ? AND chapter = ? ORDER BY verse", (book["id"], chapter)).fetchall()
+    except sqlite3.OperationalError as e:          # a database built before the BSB was added: run build_db.py again
+        warn(e)
+        raise Unavailable from e
+    return {"intro": "".join(r["text"] for r in rows if not r["verse"]),
+            "verses": [{"verse": r["verse"], "text": r["text"]} for r in rows if r["verse"]], "part": 1, "parts": 1}
+
+
 def esv(con, book, chapter: int, part: int) -> dict:
     split = spans(con, book, chapter)
     ref, parts = f"{book['name']} {chapter}", 1
@@ -213,7 +236,7 @@ def chapter(con, version: str, book_name: str, number: int, part: int = 1) -> di
         return None
     if not con.execute("SELECT 1 FROM verses WHERE book_id = ? AND chapter = ? LIMIT 1", (book["id"], number)).fetchone():
         return None
-    out = (esv if version == "ESV" else niv)(con, book, number, part)
+    out = {"BSB": bsb, "ESV": esv, "NIV": niv}[version](con, book, number, part)
     if not out["verses"]:
         raise Unavailable
     return {"version": version, "book": book["name"], "chapter": number, **out}

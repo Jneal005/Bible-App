@@ -179,6 +179,8 @@
   #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
   @media (max-width:860px) { .turn { top:auto; bottom:calc(var(--foot) + 14px); } .reader { padding-top:26px; } #rend { padding-bottom:56px; } }
   @media (max-width:560px) { .ver { display:none; } #rbar { gap:6px; padding-inline:10px; } #rbar select { padding-left:14px; padding-right:28px; background-position:right 11px center; } #bookSel { flex:1 1 auto; } #rbar button { padding-inline:13px; } #rl span, #dwBtn span { display:none; } }
+  #rbar > :not(#bookSel) { flex:none; }          /* only the book's name may be shortened, never the chapter or the translation */
+  @media (max-width:430px) { #rbar { gap:4px; padding-inline:8px; } #rbar button { padding-inline:10px; min-width:42px; justify-content:center; } #chSel, #verSel { padding-inline:10px !important; background-image:none !important; text-align:center; } #bookSel { min-width:0; } }
   #hlbar { position:fixed; z-index:35; left:50%; bottom:calc(var(--foot) + 20px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 20px; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 14px 44px rgba(0,0,0,.24); font:600 15px Inter,system-ui,sans-serif; }
   @media (max-width:560px) { #hlbar .meta { flex:1 0 100%; text-align:center; } #hlbar a { margin-left:4px !important; } }
   .sw { width:38px; height:38px; min-height:0; border-radius:50%; padding:0; border:1px solid var(--line); } .sw.on { border:3px solid var(--text); }
@@ -639,9 +641,10 @@ function fillChapters(book, ch) {
   $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('#chSel').value = ch;
 }
-/* `current` is always the KJV chapter: highlights, read-aloud and the AI features use only that. When another
-   translation is picked, its words are shown in place of the KJV's, for reading only (the publishers' terms). */
-let extras = null, shown = '', loadId = 0;             // extras: the other translations this site has switched on
+/* `current` is always the KJV chapter: highlights and the AI features use only that. When another translation is picked,
+   its words are shown in place of the KJV's. `aloud` is what Listen reads: the words on screen if that translation may be
+   read aloud (`listen`), or the KJV, because the other publishers don't allow it. */
+let extras = null, aloud = [], shown = '', loadId = 0;             // extras: the other translations this site has switched on
 async function loadTranslations() {
   try { extras = await api('/api/translations'); } catch (e) { return []; }     // extras stays null, so the next chapter tries again
   $('#verOne').hidden = !!extras.length; $('#verSel').hidden = !extras.length;
@@ -659,7 +662,7 @@ async function loadChapter(book, ch, part = 1) {
   const my = ++loadId, late = () => my !== loadId;     // late: another chapter was opened while this one loaded
   if (!books.length) await loadBooks();
   const others = extras || await loadTranslations();
-  const t = contFlag ? null : others.find(x => x.id === ls('translation', 'KJV'));     // listening is always the KJV
+  const pick = others.find(x => x.id === ls('translation', 'KJV')), t = contFlag && !pick?.listen ? null : pick;
   if (late()) return;
   if (!current || current.book.toLowerCase() !== book.toLowerCase() || current.chapter !== ch || shown !== (t ? t.id : 'KJV') + part) {
     const res = await fetch(`/api/chapter/${encodeURIComponent(book)}/${ch}`);
@@ -678,10 +681,11 @@ async function loadChapter(book, ch, part = 1) {
     current = kjv; shown = (other ? t.id : 'KJV') + (other ? other.part : 1);
     const label = other ? t.id : 'KJV', n = (other ? other.part : 1), more = other && other.parts > 1;
     $('#bookSel').value = current.book; fillChapters(current.book, current.chapter); $('#verSel').value = label;
-    $('#reader').classList.toggle('few', !!other && t.id === 'NIV'); $('#rl').hidden = !!other;
+    $('#reader').classList.toggle('few', !!other && t.id === 'NIV'); $('#rl').hidden = !!other && !t.listen;
     $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}${other ? ` <small>${label}</small>` : ''}</h2>` + (sorry ? `<div class="hint">${esc(sorry)}</div>` : '') + PBK.link(current.book, current.chapter) +
       (other && other.intro ? `<div class="intro">${esc(other.intro)}</div>` : '') +
       (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
+    aloud = (other && t.listen ? other : current).verses;
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
     const tap = `<span id="dwTip"></span> Highlights and notes stay in ${kept()}.`;
     $('#rend').innerHTML = '<div id="rdone"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
@@ -700,7 +704,7 @@ $('#rend').addEventListener('click', e => { const b = e.target.closest('[data-pa
 $('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
 async function showCopyright() {
   const list = extras || await loadTranslations();
-  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals, highlights and read-aloud all use the KJV.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
+  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals and highlights all use the KJV. Listen reads the KJV or the BSB.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
     list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
     (list.some(t => t.id === 'NIV') ? '<p class="meta">When you open an NIV chapter, your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
@@ -823,7 +827,7 @@ const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
 $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
 function readChapter() {
   if (!current) return;
-  speak([{ text: `${current.book} chapter ${current.chapter}` }, ...current.verses.map(v => ({ text: v.text, el: document.getElementById('verse-' + v.verse) }))],
+  speak([{ text: `${current.book} chapter ${current.chapter}` }, ...aloud.map(v => ({ text: v.text.replace(/[\u201c\u201d]/g, ''), el: document.getElementById('verse-' + v.verse) }))],
     () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } });
 }
 $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();

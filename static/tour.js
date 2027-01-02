@@ -28,7 +28,7 @@ const TOUR = (() => {
     { part: 'Read', title: 'Choose a translation', when: () => !!(extras && extras.length), url: reading, text: 'Read the same chapter in different words.',
       before: n => { n.was = ls('translation', 'KJV'); n.shown = shown; },
       tries: [{ ask: 'Open this list and pick another translation.', at: '#verSel', done: n => shown !== n.shown, show: () => { const v = $('#verSel'); v.value = v.value === 'KJV' ? extras[0].id : 'KJV'; v.onchange(); } }],
-      then: { at: '#reader h2', text: 'Highlights, Listen and the study tools always use the King James Version. We\u2019ll put your own choice back when you move on.' },
+      then: { at: '#reader h2', text: 'Highlights and the study tools always use the King James Version. We\u2019ll put your own choice back when you move on.' },
       after: n => { if (ls('translation', 'KJV') !== n.was) { lset('translation', n.was); if (current) loadChapter(current.book, current.chapter); } } },
     { part: 'Read', title: 'Tap a word', url: reading, text: 'See what any word means, and who any person or place is.',
       before: n => { n.was = DICT.on(); if (!n.was) DICT.set(true); },

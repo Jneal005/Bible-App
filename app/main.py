@@ -128,7 +128,8 @@ def api_translations():
 @app.get("/api/translation/{version}/{book}/{chapter}")
 def api_translation(version: str, book: str, chapter: int, request: Request, part: int = Query(1, ge=1, le=9), con=Depends(get_con)):
     slow = "That translation is busy right now."
-    rate_limit(request, limit=40, window=60, bucket="translation", message=slow)
+    if version != "BSB":                                    # that one is our own copy, so it costs nobody anything
+        rate_limit(request, limit=40, window=60, bucket="translation", message=slow)
     if version == "ESV":                                    # Crossway's limits for the whole site, kept just under
         for limit, window in ((55, 60), (950, 3600), (4900, 86400)):
             count_hit(f"esv|{window}", limit, window, slow)
