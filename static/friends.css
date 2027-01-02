@@ -1,6 +1,6 @@
 /* ---------- friends ---------- */
 #frBox { margin-top:8px; } #frBox .card { margin-bottom:16px; } #frBox h3, #frRoom h3 { margin:0; font-size:18px; } #frBox .h3 { margin:36px 0 14px; font-size:24px; } #frBox .card p { margin:8px 0 14px; } #frBox .card > :last-child { margin-bottom:0; }
-#frBox input, #frForm input, #frForm select, #frForm textarea { background:var(--card); border-color:var(--line); } .frHide { display:none; }
+#frBox input, #frBox textarea, #frForm input, #frForm select, #frForm textarea { background:var(--card); border-color:var(--line); } .frHide { display:none; }
 .frDo { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:18px 0 8px; } .frDo button { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:16px; border-radius:18px; text-align:left; } .frDo .ic { width:24px; height:24px; color:var(--accent); } @media (max-width:420px) { .frDo { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .frAv { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--soft2); font-weight:700; } .card .frAv { background:var(--card); border:1px solid var(--line); }
 .frRow { display:flex; align-items:center; gap:12px; padding:10px 0; flex-wrap:wrap; } .frRow + .frRow { border-top:1px solid var(--line); } .frRow > span:nth-child(2) { flex:1 1 130px; overflow-wrap:anywhere; } .frRow b, .frRow small { display:block; } .frRow small { color:var(--muted); font-size:14px; } .frRow .stBar { flex:1 0 100%; margin:0; } .frRow .row { flex:none; }

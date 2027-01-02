@@ -379,6 +379,7 @@ const STUDY = (() => {
   return {
     dialog, lookup, learn, memorize,
     begin(id) { const mine = all('plans')[id]; if (!mine || state(PLANS.find(p => p.id === id))?.at < 0) start(id); },      // unless they are already in the middle of it
+    habit: () => ({ plan: PLANS ? active().length > 0 : Object.keys(all('plans')).length > 0, week: Object.keys(all('days')).filter(k => k > daysOn(-7)).length, fresh: !Object.keys(all('chapters')).length }),      // for the invite message in friends.js
     chapter, finish, share, showPlans, drawHomeCard, drawNotes, tools, load,
     showMemory() { ME = null; drawMemory(); },
     async next(id) { if (!Object.keys(all('plans')).length) return null; try { await load(); } catch (err) { return null; } const now = active().find(x => !id || x.p.id === id); return now ? chUrl(now.s.next) : null; },

@@ -854,6 +854,7 @@ class UsageReport(BaseModel):
     actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
     uses: dict[Literal[tuple(usage.USES)], Use] = {}
     survey: set[Literal[tuple(usage.SURVEY)]] = set()
+    invites: dict[Literal[tuple(usage.INVITED)], Count] = {}
 
 
 @app.post("/api/usage", status_code=204)
@@ -863,7 +864,7 @@ def api_usage(req: UsageReport, request: Request):
         raise HTTPException(422, "This device's date looks wrong.")
     usage.record(req.day, req.first_today, req.new_person, (req.device, req.hour) if req.new_visit else None,
                  {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions,
-                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey)
+                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey, req.invites)
 
 
 @app.get("/api/usage", dependencies=[Depends(admin)])

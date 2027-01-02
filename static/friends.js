@@ -20,7 +20,7 @@ const FRIENDS = (() => {
   /* ---------- opening the page ---------- */
   async function show() {
     const q = query(), mine = ++turnNo;
-    if (q.get('add')) { lset('frInvite', q.get('add')); history.replaceState({}, '', '/?tab=friends'); }
+    if (q.get('add')) { lset('frInvite', q.get('add')); lset('frInviteBy', q.get('m') || ''); history.replaceState({}, '', '/?tab=friends'); }
     if (TOGETHER.in() && TOGETHER.in() === q.get('listen')) { box.hidden = true; room.hidden = false; return; }
     TOGETHER.leave(); room.hidden = true; room.innerHTML = ''; box.hidden = false; game = null; shown = '';
     if (!AC.known) { box.innerHTML = '<div class="empty">Loading\u2026</div>'; return; }      // ready() comes back here
@@ -87,7 +87,7 @@ const FRIENDS = (() => {
         ${d.blocked.length ? '<div class="card"><h3>Blocked</h3>' + d.blocked.map(p => `<div class="frRow">${av(p.name)}<span><b>${esc(p.name)}</b></span><button type="button" data-person="unblock" data-pid="${p.pid}">Unblock</button></div>`).join('') + '</div>' : ''}</details>`;
     msg = '';
   }
-  const addHtml = first => `${first ? '<p class="meta">Friends can send each other verses, play trivia, read plans, listen and pray together.</p>' : ''}<div class="frAdd"><div class="card"><h3>Invite someone</h3><p>Send a link. They tap it, and you\u2019re friends. It works for a week, so share it only with people you know.</p><button type="button" class="primary" data-fr="invite">Send an invite link</button><p class="meta" id="frSaid" role="status"></p></div>
+  const addHtml = first => `${first ? '<p class="meta">Friends can send each other verses, play trivia, read plans, listen and pray together.</p>' : ''}<div class="frAdd"><div class="card"><h3>Invite someone</h3><p>Send a link. They tap it, and you\u2019re friends. It works for a week, so share it only with people you know.</p><label class="b" for="frWords">Your message</label><textarea id="frWords" rows="3" maxlength="300" style="margin:8px 0 12px">${esc((letter || pick(suits())).text)}</textarea><div class="row"><button type="button" class="primary" data-fr="invite">Send an invite link</button><button type="button" data-fr="reword">Another message</button></div><p class="meta" id="frSaid" role="status"></p></div>
     <form class="card" id="frAddForm"><h3>Use a code</h3><p>Your code is <span class="frCode" style="display:block">${data.me.code.slice(0, 4)}-${data.me.code.slice(4)}</span></p><label class="b" for="frCode">Or type a friend\u2019s code</label><div class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="frCode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345"><button class="primary">Add</button></div><div class="warn" role="alert"></div></form></div>`;
   const cheered = pid => { const f = data.friends.find(x => x.pid === pid); return !f ? null : Date.now() / 1000 - f.cheered < 20 * 3600; };
   const cheers = (pid, name) => { const c = cheered(pid); return c === null ? '' : c ? '<small>You cheered them on</small>' : `<div class="row"><button type="button" data-cheer="keep" data-pid="${pid}" aria-label="Tell ${esc(name)}: Keep going">Keep going!</button><button type="button" data-cheer="amen" data-pid="${pid}" aria-label="Tell ${esc(name)}: Amen">Amen!</button></div>`; };
@@ -228,20 +228,33 @@ const FRIENDS = (() => {
     else if (what === 'read') { STUDY.begin(b.dataset.plan); STUDY.next(b.dataset.plan).then(url => go(url || '/?tab=plans')); }
     else if (what === 'practise') STUDY.lookup(b.dataset.ref).then(v => STUDY.memorize(v.reference, v.text, v.link)).catch(() => go('/?tab=memory'));
     else if (what === 'nothanks') { localStorage.removeItem('frInvite'); shown = ''; draw(); }
-    else if (what === 'yes') act(async () => { const r = await post('add', { invite: ls('frInvite', '') }).finally(() => localStorage.removeItem('frInvite')); USAGE.did('friend'); await reload(`You and ${r.name} are friends now.`); }, b);
+    else if (what === 'yes') act(async () => { const r = await post('add', { invite: ls('frInvite', '') }).finally(() => localStorage.removeItem('frInvite')); USAGE.did('friend'); if (r.new) USAGE.invite('joined', ls('frInviteBy', '')); await reload(`You and ${r.name} are friends now.`); }, b);
     else if (what === 'newcode') { if (confirm('Change your code and invite link? The old ones stop working.')) act(async () => { await post('code'); await reload('You have a new code.'); }, b); }
     else if (what === 'person') personBox(b.dataset.pid);
     else if (what === 'invite') invite(b);
+    else if (what === 'reword') { const ids = Object.keys(INVITES); $('#frWords').value = pick(ids[(ids.indexOf((letter || pick(suits())).id) + 1) % ids.length]).text; $('#frSaid').textContent = ''; }
   });
-  /* What goes out with an invite link. The first is the one in use; keep each `id` the same for good, so that results stay comparable. */
-  const INVITES = [{ id: 'together', text: 'Hey, I\u2019m inviting you to read the Bible together.' }];
+  /* The message that goes out with an invite link. One is suggested to suit the person, from what this browser knows about
+     their reading; they can take another or write their own. `/usage` compares how many friends join from each, so the
+     link carries the message's id (m=...). Ids stay the same for good, and a new one needs its name in INVITES in app/usage.py. */
+  const INVITES = { grow: 'I\u2019d love for us to grow in our faith together. Come read with me.',
+    personal: 'I\u2019m reading the Bible and thought of you. Want to read it with me?',
+    step: 'Want to read one chapter a day with me? It only takes a few minutes.' };
+  let letter = null;                                     // { id, text }: the message on screen, kept while the page is redrawn
+  function suits() {
+    const h = STUDY.habit(), goals = jget('survey', '{}')?.goals || [];
+    return h.plan ? 'step' : h.week >= 3 ? 'personal' : goals.includes('faith') ? 'grow' : h.fresh ? 'step' : 'grow';
+  }
+  function pick(id) { letter = { id, text: INVITES[id] }; return letter; }
+  box.addEventListener('input', e => { if (e.target.id === 'frWords') (letter || pick(suits())).text = e.target.value; });
   async function invite(b) {
-    const say = t => { const s = $('#frSaid'); if (s) s.textContent = t; }; b.disabled = true;
+    const say = t => { const s = $('#frSaid'); if (s) s.textContent = t; }, { id, text } = letter || pick(suits()), words = text.trim() || INVITES[id];
+    const as = words === INVITES[id] ? id : 'own', sent = () => { USAGE.did('friend'); USAGE.invite('sent', as); }; b.disabled = true;      // their own words are never counted as one of ours
     try {
-      const url = b.dataset.url || `${location.origin}/?tab=friends&add=${(await post('invite')).invite}`, words = INVITES[0].text;
+      const url = b.dataset.url || `${location.origin}/?tab=friends&add=${(await post('invite')).invite}`, link = `${url}&m=${as}`;
       if (navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
-        try { await navigator.share({ text: words, url }); USAGE.did('friend'); } catch (err) { if (err.name !== 'AbortError') { b.dataset.url = url; b.textContent = 'Share my link'; say('Your link is ready. Tap again to share it.'); } }      // some phones forget the tap while the link is fetched
-      } else { try { await navigator.clipboard.writeText(`${words}\n${url}`); say('Copied. Paste it into a message to your friend.'); } catch (err) { say(url); } USAGE.did('friend'); }
+        try { await navigator.share({ text: words, url: link }); sent(); } catch (err) { if (err.name !== 'AbortError') { b.dataset.url = url; b.textContent = 'Share my link'; say('Your link is ready. Tap again to share it.'); } }      // some phones forget the tap while the link is fetched
+      } else { try { await navigator.clipboard.writeText(`${words}\n${link}`); say('Copied. Paste it into a message to your friend.'); } catch (err) { say(link); } sent(); }
     } catch (err) { say(err.message); }
     b.disabled = false;
   }

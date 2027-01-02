@@ -255,7 +255,7 @@ def add(uid: str, code: str, token: str, tell) -> dict:
         if token or theirs == "asked":
             _befriend(con, uid, other)
             tell([other], f"{me['name']} is now your friend", "Say hello with a verse.", "/?tab=friends", f"friend-{me['pid']}")
-            return {"status": "friends", "name": name}
+            return {"status": "friends", "name": name, "new": True}
         if mine != "asked":
             _link(con, uid, other, "asked")
             tell([other], f"{me['name']} wants to be your friend", "Open Friends to answer.", "/?tab=friends", f"friend-{me['pid']}")
