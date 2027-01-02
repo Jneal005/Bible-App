@@ -97,7 +97,7 @@ const PBK = (() => {
     box.innerHTML = `<div class="pb-top"><button type="button" data-pb="close" aria-label="Close the book">\u2715 <span class="pb-word">Close</span></button><b>${esc(story.title)}</b><button type="button" data-pb="read"></button></div>
       <div class="pb-book"></div><div class="pb-bot"><button type="button" data-pb="prev" aria-label="Previous page">\u2190 <span class="pb-word">Back</span></button><div class="pb-dots"></div><button type="button" class="pb-main" data-pb="next" aria-label="Next page"><span class="pb-word">Turn the page</span> \u2192</button></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden'; document.body.classList.add('pb-open'); controls();
-    const mine = box, el = await pageEl(n); if (box !== mine) return;
+    const mine = box, el = await LOAD.into(box.querySelector('.pb-book'), 'Opening the story\u2026', pageEl(n)); if (box !== mine) return;
     box.querySelector('.pb-book').append(el); fit(); ahead(); box.querySelector('[data-pb=next]').focus({ preventScroll: true });
     if (!still.matches) raf = requestAnimationFrame(drift);
     let sx = null, sy = 0;                                              // swipe to turn

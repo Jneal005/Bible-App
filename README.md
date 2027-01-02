@@ -66,6 +66,7 @@ Browser --> FastAPI --> SQLite (verses + FTS5 index)
 | Time and usage | `app/usage.py`, `static/usage.js`, `static/usage.html` | Browsers send seconds per page; the server keeps one row per day and item. A new page needs its name in `PAGES`, a new picture book in `BOOKS` |
 | Tour | `static/tour.js` | A list of stops, each pointing at a real part of a page |
 | UI | `static/index.html` | Single page, no build step |
+| Loading animation | `static/loading.js`, `static/loading.css` | A Bible with turning pages. Any request that follows a tap shows it by itself; `LOAD.into` and `LOAD.html` put it in a page with its own words |
 
 ## Run it
 ```bash

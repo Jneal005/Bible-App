@@ -91,7 +91,7 @@ const TOGETHER = (() => {
   }
   function bar() {
     const to = $('#tgBar'); if (!to) return;
-    if (!room || !chapter) { to.innerHTML = `<p role="status">${esc(said || 'Opening the chapter\u2026')}</p><div class="row"><button type="button" data-tg="leave">Leave</button></div>`; return; }
+    if (!room || !chapter) { to.innerHTML = `<p>${!said || said.endsWith('\u2026') ? LOAD.html(said || 'Opening the chapter\u2026', 'line') : `<span role="status">${esc(said)}</span>`}</p><div class="row"><button type="button" data-tg="leave">Leave</button></div>`; return; }
     const ready = room.people.filter(p => p.ready).length, all = room.people.length;
     to.innerHTML = `<div class="frWho">${room.people.map(p => `<span class="${p.ready || room.playing ? 'on' : ''}">${esc(p.name)}${p.ready || room.playing ? '' : '<small>getting ready</small>'}</span>`).join('')}</div>
       <p class="meta" role="status">${esc(said || (room.over ? 'You finished this chapter together.' : room.playing ? 'Everyone hears the same verse at the same time.' : all === 1 ? 'Only you are here so far. Friends can join at any time.' : ready < all ? 'Someone\u2019s voice is still getting ready. You can start now, and they will join in.' : 'Everyone is ready.'))}</p>

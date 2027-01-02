@@ -57,7 +57,7 @@ const DICT = (() => {
       const low = t.range.getBoundingClientRect().bottom + 16 - card.getBoundingClientRect().top;
       if (low > 0) window.scrollBy({ top: low, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });      // keep the word in sight above the card
     };
-    if (!card.hidden) card.querySelector('.dwIn').classList.add('wait'); else draw(esc(t.word), '<p class="meta">Looking it up\u2026</p>');
+    if (!card.hidden) card.querySelector('.dwIn').classList.add('wait'); else draw(esc(t.word), LOAD.html('Looking it up\u2026', 'line'));
     let r; try { r = await get(t.word, kjv ? ref : '', t.start); } catch (err) { if (my === asked) draw(esc(t.word), `<p>${esc(err.status === 404 ? err.message : 'That word could not be looked up. Please try again.')}</p>`); return; }
     if (my !== asked) return;
     const e = r.entries[0], other = r.entries[1];
@@ -108,7 +108,7 @@ const DICT = (() => {
     const my = ++turn;
     $('#dcKinds').innerHTML = Object.entries(KINDS_).map(([k, n]) => `<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === view.kind}">${n}</button>`).join('');
     $('#dcAZ').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => `<button type="button" data-letter="${l}" aria-pressed="${view.q.toUpperCase() === l}">${l}</button>`).join('');
-    let r; try { r = await api(`/api/dictionary?q=${encodeURIComponent(view.q)}&kind=${view.kind}&page=${page}`); } catch (err) { if (my === turn) $('#dcOut').innerHTML = `<p>${esc(err.message)}</p>`; return; }
+    let r; try { r = await LOAD.into($('#dcOut'), 'Opening the dictionary\u2026', api(`/api/dictionary?q=${encodeURIComponent(view.q)}&kind=${view.kind}&page=${page}`)); } catch (err) { if (my === turn) $('#dcOut').innerHTML = `<p>${esc(err.message)}</p>`; return; }
     if (my !== turn) return;
     const rows = r.words.map(w => `<a class="nav" href="${url(w.word)}"><b>${esc(w.word)}</b><span>${esc(w.brief)}</span></a>`).join('');
     $('#dcMore')?.remove();
@@ -118,7 +118,7 @@ const DICT = (() => {
     if (r.more) { $('#dcOut').insertAdjacentHTML('afterend', `<button type="button" id="dcMore">Show more</button>`); $('#dcMore').onclick = e => { e.target.disabled = true; list(page + 1); }; }
   }
   async function entry(word) {
-    const my = ++turn, out = $('#dcEntry'); out.innerHTML = '<p class="meta">Loading\u2026</p>';
+    const my = ++turn, out = $('#dcEntry'); out.innerHTML = LOAD.html('Opening the dictionary\u2026');
     const back = '<a class="nav dcBack" href="/?tab=dictionary"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>Dictionary</a>';
     let r; try { r = await get(word); } catch (err) { if (my === turn) out.innerHTML = `${back}<h2 class="pt">${esc(word)}</h2><p>${esc(err.message)}</p>`; return; }
     if (my !== turn) return;

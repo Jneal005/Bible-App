@@ -6,7 +6,7 @@
 <title>Scripture · Search &amp; Study (KJV)</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">   <!-- the phone's status bar, when opened from the Home Screen -->
 <meta name="app-version" content="">   <!-- filled in by the server, read by update.js -->
-<script src="/static/theme.js"></script>
+<script src="/static/theme.js"></script><script src="/static/loading.js"></script><link rel="stylesheet" href="/static/loading.css">
 <link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=Fraunces:opsz,wght@9..144,700;9..144,900&family=IM+Fell+DW+Pica&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="/static/picturebook.css">
@@ -348,6 +348,7 @@
 </nav>
 
 <main>
+  <div id="boot"><script>document.getElementById('boot').innerHTML = LOAD.html('Opening Scripture\u2026');</script></div>   <!-- until the first page is drawn -->
   <section id="home" hidden>
     <div id="hsTip" role="region" aria-label="Add to Home Screen" hidden></div>
     <div class="band hero">
@@ -567,6 +568,7 @@ window.addEventListener('popstate', route);
 window.addEventListener('hashchange', highlightFromHash);
 
 function show(tab) {
+  $('#boot')?.remove();
   USAGE.open(tab);
   for (const id of ['home', 'verse', 'search', 'ask', 'related', 'stories', 'picture', 'read', 'devo', 'journal', 'trivia', 'friends', 'community', 'account', 'notify', 'feedback', 'copyright', 'plans', 'memory', 'dictionary']) $('#' + id).hidden = id !== tab;
   if (tab === 'home' || tab === 'verse') $(tab === 'home' ? '#hslot' : '#vslot').append($('#dcard'), $('#prcard'));      // one verse card and one prayer, shown on both pages
@@ -623,7 +625,7 @@ async function doSearch(p, push) {
   const sp = new URLSearchParams({ tab: 'search' }); if (q) sp.set('q', q); if (p > 1) sp.set('page', p);
   if (push) history.replaceState({}, '', '/?' + sp);
   if (!q) { $('#passage').innerHTML = ''; $('#results').innerHTML = '<div class="empty">Type a word to find every verse that contains it.</div>'; $('#count').textContent = ''; $('#pager').hidden = true; return; }
-  const r = await (await fetch(`/api/search?q=${encodeURIComponent(q)}&page=${p}&sort=${$('#sort').value}`)).json();
+  const r = await (await LOAD.into($('#results'), 'Searching the Bible\u2026', fetch(`/api/search?q=${encodeURIComponent(q)}&page=${p}&sort=${$('#sort').value}`))).json();
   if ($('#q').value.trim() !== q) return;            // a newer search is already running
   const at = r.passage;
   if (jump && at?.exact) { const typed = jump === 'here'; jump = false; history[typed ? 'pushState' : 'replaceState']({}, '', at.link); route(); return; }      // from the search page, Back returns to it
@@ -670,7 +672,8 @@ function countView(token) {                            // API.Bible asks every s
 }
 // a verse's words to keep with a highlight or note: the KJV's, or, for a verse it numbers elsewhere, a public-domain Bible's on screen
 const wordsOf = n => (current.verses.find(x => x.verse === n) || (onDevice ? null : aloud.find(x => x.verse === n)))?.text || '';
-async function loadChapter(book, ch, part = 1) {
+const loadChapter = (book, ch, part) => LOAD.into($('#reader'), `Opening ${book} ${ch}\u2026`, openChapter(book, ch, part));
+async function openChapter(book, ch, part = 1) {
   const my = ++loadId, late = () => my !== loadId;     // late: another chapter was opened while this one loaded
   if (!books.length) await loadBooks();
   const others = extras || await loadTranslations();
@@ -783,7 +786,7 @@ $('#chatform').addEventListener('submit', async e => {
   const message = $('#msg').value.trim(); if (!message) return;
   $('#msg').value = ''; $('#chips').hidden = true; $('#send').disabled = true;
   addMsg('user', esc(message)); USAGE.did('ask');
-  const pending = addMsg('bot', 'Searching the text…');
+  const pending = addMsg('bot', LOAD.html('Searching the text\u2026', 'line'));
   try {
     if (!extras) await loadTranslations();
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -870,7 +873,7 @@ function paint(k, v, lab) {
 }
 async function home() {
   versePic(); drawPersonal(false); drawPrayer();
-  const v = await (await fetch('/api/daily?offset=' + off)).json();
+  const v = await (await LOAD.into($('#dv'), 'Opening the verse\u2026', fetch('/api/daily?offset=' + off))).json();
   const e = $('#dv'); e.style.animation = 'none'; e.offsetWidth; e.style.animation = '';      // each day's verse fades up afresh
   paint('d', v, off === 0 ? 'Verse of the day' : new Date(Date.now() + off * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
 }
@@ -879,6 +882,7 @@ async function drawPrayer() {
   const box = $('#prcard'), day = new Date().toDateString();
   if (off !== 0) return box.hidden = true;          // it goes with today's verse, not an earlier one
   if (prayer?.day !== day) {
+    box.hidden = false; box.innerHTML = '<h2>Today’s Prayer</h2>' + LOAD.html('Preparing today\u2019s prayer\u2026');
     try { const r = await fetch('/api/prayer'); if (!r.ok) throw 0; prayer = { ...await r.json(), day }; } catch (e) { return box.hidden = true; }
     box.innerHTML = `<h2>Today’s Prayer</h2><p id="prText">${esc(prayer.text)}</p>
       <div class="row"><button type="button" id="prListen" data-listen>${LISTEN}</button></div><div class="meta" style="margin:16px 0 0">${
@@ -894,7 +898,7 @@ async function readThis() {
   const text = $('#tblank').value.trim(), note = html => { $('#tnote').innerHTML = html ? `<p>${html}</p>` : ''; };
   if (!text) return $('#tblank').focus();
   const mine = moment = { verses: [], at: 0, label: `When ${text}` };      // a later answer replaces this one
-  $('#tcard').hidden = true; note('Finding a verse\u2026');
+  $('#tcard').hidden = true; note(LOAD.html('Finding a verse\u2026', 'line'));
   let d;
   try {
     const r = await fetch('/api/moments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
@@ -1004,7 +1008,7 @@ const TR = { cat: null, qs: [], i: 0, score: 0, picked: null };
 async function showTrivia() {
   showQuestion();
   if (!$('#trCats').children.length) {
-    const cats = await (await fetch('/api/trivia/categories')).json();
+    const cats = await (await LOAD.into($('#trCats'), 'Getting the questions\u2026', fetch('/api/trivia/categories'))).json();
     $('#trCats').innerHTML = cats.map(c => `<button class="chip" type="button" data-cat="${esc(c.key)}">${esc(c.label)}</button>`).join('');
   }
   if (!TR.cat) drawTrivia();
@@ -1015,7 +1019,7 @@ $('#trCats').addEventListener('click', e => {
 });
 async function startTrivia(cat) {
   USAGE.did('trivia'); TR.cat = cat; TR.i = 0; TR.score = 0; TR.picked = null;
-  TR.qs = await (await fetch('/api/trivia?category=' + encodeURIComponent(cat) + '&n=8')).json();
+  TR.qs = await (await LOAD.into($('#trGame'), 'Getting the questions\u2026', fetch('/api/trivia?category=' + encodeURIComponent(cat) + '&n=8'))).json();
   drawTrivia();
 }
 function drawTrivia() {
@@ -1134,7 +1138,7 @@ $('#dbody').addEventListener('submit', e => { e.preventDefault(); compare($('#cm
 let cmpN = 0;
 async function compare(q) {                         // this verse beside another one, both in the app's own KJV text
   const box = $('#cmp'), my = ++cmpN; let r;
-  try { r = await api('/api/compare?reference=' + encodeURIComponent(dv.verse.reference) + '&q=' + encodeURIComponent(q)); }
+  try { r = await LOAD.into(box, 'Finding verses to compare\u2026', api('/api/compare?reference=' + encodeURIComponent(dv.verse.reference) + '&q=' + encodeURIComponent(q))); }
   catch (err) { if (my === cmpN && box.isConnected) box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
   if (my !== cmpN || !box.isConnected) return;
   const side = p => `<div class="verse"><a class="ref nav" href="${p.link}">${esc(p.reference)}</a>${relText(p)}</div>`;
@@ -1144,7 +1148,7 @@ async function compare(q) {                         // this verse beside another
 }
 let dv = null, step = 0;
 async function openDevo(ref) {
-  const r = await fetch('/api/devotional?reference=' + encodeURIComponent(ref));
+  const r = await LOAD.into($('#dbody'), 'Opening the devotional\u2026', fetch('/api/devotional?reference=' + encodeURIComponent(ref)));
   if (!r.ok) { $('#dbody').textContent = 'Verse not found.'; return; }
   dv = await r.json();
   const pc = pOn() && pCache();           // today's personal verse brings its reflection and question along
@@ -1214,7 +1218,7 @@ async function drawPersonal(refresh) {
   }
   let c = pCache();
   if (!c || refresh || (c.res.mode === 'random' && c.sig !== jsig())) {   // a random pick is redone once journal answers exist
-    box.innerHTML = head + '<p>Reading your journal\u2026</p>';
+    box.innerHTML = head + LOAD.html('Reading your journal\u2026');
     try { await personalize(); } catch (err) { box.innerHTML = head + `<p>${esc(err.message)}</p><button id="pre">Try again</button> <button id="poff">Turn off</button>`; return; }
     c = pCache();
   }
@@ -1242,7 +1246,7 @@ $('#pcard').addEventListener('click', e => {
 $('#pro').addEventListener('click', async e => {
   const t = e.target.closest('[data-theme]');
   if (t) { e.preventDefault(); lset('pOut', JSON.stringify([...jget('pOut', '[]'), t.dataset.theme])); drawProfile(); }
-  else if (e.target.id === 'pup') { e.target.textContent = 'Updating\u2026'; try { await personalize(); } catch (err) {} drawProfile(); }
+  else if (e.target.id === 'pup') { e.target.innerHTML = LOAD.html('Updating\u2026', 'line'); try { await personalize(); } catch (err) {} drawProfile(); }
   else if (e.target.id === 'pfg') { forgetAll(); drawProfile(); }
 });
 
@@ -1293,7 +1297,7 @@ async function showCommunity() {
   $('#cmTitle').textContent = CMT[CM.kind].title; $('#cmBody').placeholder = CMT[CM.kind].ph; countChars();
   drawAdmin();
   try {
-    const r = await api(`/api/community?kind=${CM.kind}&page=${CM.page}`);
+    const r = await LOAD.into($('#cmList'), CM.kind === 'prayer' ? 'Opening prayer requests\u2026' : 'Opening testimonies\u2026', api(`/api/community?kind=${CM.kind}&page=${CM.page}`));
     $('#cmList').innerHTML = r.posts.length ? r.posts.map(p => postCard(p)).join('') : `<div class="empty">${CMT[CM.kind].empty}</div>`;
     $('#cmPager').hidden = r.pages <= 1; $('#cmPage').textContent = `Page ${r.page} of ${r.pages}`;
     $('#cmPrev').disabled = r.page <= 1; $('#cmNext').disabled = r.page >= r.pages;
@@ -1307,7 +1311,7 @@ $('#cmPrev').onclick = () => go(cmUrl(CM.kind, CM.page - 1)); $('#cmNext').oncli
 $('#cmForm').addEventListener('submit', async e => {
   e.preventDefault();
   const body = $('#cmBody').value.trim(); if (!body) return;
-  $('#cmSend').disabled = true; $('#cmMsg').innerHTML = '<div class="note">Reviewing your post\u2026</div>';
+  $('#cmSend').disabled = true; $('#cmMsg').innerHTML = `<div class="note">${LOAD.html('Reviewing your post\u2026', 'line')}</div>`;
   try {
     const r = await api('/api/community', { method: 'POST', body: JSON.stringify({ kind: CM.kind, name: $('#cmName').value, body }) });
     $('#cmMsg').innerHTML = `<div class="note${r.status === 'denied' ? ' warn' : ''}">${esc(r.message)}</div>`;
@@ -1437,7 +1441,7 @@ async function showRelated() {
   if (!q) { relShown = null; $('#rlOut').innerHTML = ''; $('#rlChips').hidden = false; return; }
   if (q === relShown) return;
   relShown = q; $('#rlQ').value = q; $('#rlChips').hidden = true; $('#rlGo').disabled = true;
-  $('#rlOut').innerHTML = '<div class="empty">Gathering related passages\u2026</div>';
+  $('#rlOut').innerHTML = LOAD.html('Gathering related passages\u2026');
   try {
     const r = await api('/api/related', { method: 'POST', body: JSON.stringify({ query: q }) });
     if (q !== relShown) return;                                   // a newer lookup has started
@@ -1461,7 +1465,7 @@ async function showRelated() {
 // Each picture is static/stories/<art>.jpg; who made it is in static/stories/CREDITS.md.
 let STORIES = null, stShelf = 'All';
 async function showStories() {
-  if (!STORIES) { try { STORIES = await api('/api/stories'); } catch (err) { $('#stGrid').innerHTML = '<div class="empty">Stories could not be loaded right now.</div>'; return; } }
+  if (!STORIES) { try { STORIES = await LOAD.into($('#stGrid'), 'Opening the stories\u2026', api('/api/stories')); } catch (err) { $('#stGrid').innerHTML = '<div class="empty">Stories could not be loaded right now.</div>'; return; } }
   $('#stShelves').innerHTML = ['All', ...STORIES.shelves].map(n => `<button class="chip" type="button" data-shelf="${esc(n)}" aria-pressed="${n === stShelf}">${esc(n)}</button>`).join('');
   $('#stGrid').innerHTML = STORIES.stories.filter(t => stShelf === 'All' || t.shelf === stShelf).map(storyCard).join('');
 }
@@ -1507,7 +1511,7 @@ async function drawOpen() {                              // the Bible at the top
   if (key === opened) return;
   opened = key; $('#oRef').textContent = `${l.book} ${l.chapter}`;
   $('#oWhy').textContent = !lastRead() ? 'Start at the beginning' : at > 1 ? `Where you left off, at verse ${at}` : 'Where you left off';
-  let c = null; try { c = await api(`/api/chapter/${encodeURIComponent(l.book)}/${l.chapter}`); } catch (e) {}
+  let c = null; try { c = await LOAD.into($('#oText'), 'Opening your Bible\u2026', api(`/api/chapter/${encodeURIComponent(l.book)}/${l.chapter}`)); } catch (e) {}
   if (key !== opened) return;
   if (!c) { opened = ''; $('#oText').innerHTML = ''; $('#oText').className = 'short'; return; }      // the name and the buttons still work; the next visit to Home tries again
   const from = Math.max(0, Math.min((at || 1) - 1, c.verses.length - 8)), box = $('#oText'); box.className = '';      // near the end of a chapter, step back so the pages aren't empty
@@ -1522,13 +1526,13 @@ async function drawHome() {
     $('#hBooks').innerHTML = PB_STORIES.slice(0, 3).map(s => `<a class="nav" href="/?tab=picture&book=${s.id}"><div class="pic">${PBK.scene(s.id, s.cover)}</div><b>${esc(s.title)}</b><span>${esc(s.where)} \u00b7 ${s.pages.length} pages</span></a>`).join('');
   }
   if ($('#hStories').children.length) return;
-  try { STORIES = STORIES || await api('/api/stories'); } catch (err) { return; }
+  try { STORIES = STORIES || await LOAD.into($('#hStories'), 'Opening the stories\u2026', api('/api/stories')); } catch (err) { return; }
   const pick = ['The Birth of Jesus', 'Adam and Eve', "Noah's Ark", 'David and Goliath', 'The Prodigal Son', 'The Good Samaritan'];
   $('#hStories').innerHTML = pick.map(n => STORIES.stories.find(s => s.title === n)).filter(Boolean).map(storyCard).join('');
 }
 async function drawWeek() {
   if ($('#vWeek').children.length) return;
-  const days = await Promise.all([1, 2, 3, 4, 5, 6].map(async n => ({ n, v: await (await fetch('/api/daily?offset=-' + n)).json() })));
+  const days = await LOAD.into($('#vWeek'), 'Opening this week\u2019s verses\u2026', Promise.all([1, 2, 3, 4, 5, 6].map(async n => ({ n, v: await (await fetch('/api/daily?offset=-' + n)).json() }))));
   $('#vWeek').innerHTML = days.map(({ n, v }) => `<a class="nav" href="${devoUrl(v.reference)}"><small>${n === 1 ? 'Yesterday' : new Date(Date.now() - n * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small><q>${esc(v.text)}</q><b>${esc(v.reference)}</b></a>`).join('');
 }
 function readingLook() { document.documentElement.style.setProperty('--rs', ls('rsize', '20') + 'px'); $('#lines').checked = ls('rflow', '') !== '1'; $('#reader').classList.toggle('flow', ls('rflow', '') === '1'); }
