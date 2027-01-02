@@ -170,7 +170,7 @@ const STUDY = (() => {
   const GAPS = [1, 3, 7, 14, 30, 60, 120];               // days until a verse returns, longer each time it is known
   const IDEAS = ['John 3:16', 'Psalms 23:1', 'Philippians 4:13', 'Proverbs 3:5', 'Joshua 1:9', 'Romans 8:28'];
   const dueList = () => Object.entries(all('memory')).filter(([, m]) => m.due <= dayKey()).sort((a, b) => a[1].due < b[1].due ? -1 : a[1].due > b[1].due ? 1 : a[1].at - b[1].at).map(([ref]) => ref);
-  let ME = null;                                         // the practice on screen: { ref, step, shown, queue, said }
+  let ME = null;                                         // the practice on screen: { ref, queue, step, typed, result, level (when it began), missed }
   function learn(ref, text, link) {
     const mine = all('memory');
     if (!mine[ref]) { mine[ref] = { text, link, level: 0, due: dayKey(), at: Date.now() }; put('memory', mine); USAGE.did('memorize'); note(); }
@@ -180,9 +180,9 @@ const STUDY = (() => {
   }
   function practise(queue) {
     const ref = queue[0], m = all('memory')[ref]; if (!m) { ME = null; return drawMemory(); }
-    ME = { ref, queue: queue.slice(1), step: m.level ? 3 : 0, shown: false }; drawMemory(); $('#mmCard')?.focus();
+    ME = { ref, queue: queue.slice(1), step: m.level ? 3 : 0, typed: '', result: null, level: m.level, missed: false }; drawMemory(); $('#mmCard')?.focus();
   }
-  const STEPS = ['Read it aloud, slowly, two times.', 'Say it again. Some words are hidden now. Tap a gap to peek.', 'Now only the first letters are left.', 'Say the whole verse from memory, then check yourself.'];
+  const STEPS = ['Read it aloud, slowly, two times.', 'Say it again. Some words are hidden now. Tap a gap to peek.', 'Now only the first letters are left.', 'Type the whole verse from memory. Capitals, commas and small typing slips don\u2019t count.'];
   function gaps(text, step) {                            // the verse with some, most or all of it hidden
     return text.split(' ').map((w, i) => {
       const word = w.match(/[\p{L}\p{N}\u2019'-]+/u)?.[0];
@@ -191,37 +191,103 @@ const STUDY = (() => {
       return `${esc(front)}<button type="button" class="stGap" data-w="${esc(word)}" aria-label="Hidden word, show it" style="min-width:${Math.max(1.6, word.length * .56)}em">${step === 2 ? esc(word[0]) : ''}</button>${esc(back)}`;
     }).join(' ');
   }
+  /* Checking what was typed. Meant to be kind: it forgives capitals, punctuation, small slips, today's spelling of an old word,
+     and the words a phone's keyboard likes to put in place of old ones. Words left out or swapped for others do count. */
+  const ALSO = { thee: 'the you', thou: 'though you', thy: 'they the your', thine: 'thin think your yours', ye: 'he you yes', hath: 'has have hat', hast: 'has have haste', doth: 'does do', dost: 'do does dose', art: 'are', unto: 'to into onto until', saith: 'said says faith', shew: 'show', shall: 'will', shalt: 'shall will salt', wilt: 'will', spake: 'spoke speak', wast: 'was waste', wert: 'were', o: 'oh', oh: 'o', nought: 'naught', upon: 'on', its: 'his', an: 'a', a: 'an' };
+  const SMALL = new Set('a an the and but for of to in on that which so then unto upon also o oh yea'.split(' '));
+  const bare = t => t.normalize('NFKD').toLowerCase().replace(/\u00e6/g, 'ae').replace(/[\u0300-\u036f\u2018\u2019'\u02bc-]/g, '').replace(/[^\p{L}]+/gu, ' ').trim().split(' ').filter(Boolean);
+  function slips(a, b) {                                 // letters to add, drop, change or swap to turn one into the other
+    const d = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+    for (let i = 1; i <= a.length; i++) {
+      d[i] = [i];
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+  const stem = w => w.replace(/e(?:th|st)$|e?s$|e$/, '');        // giveth, gives, give
+  const same = (want, got) => want === got || (/e(th|st)$/.test(want) && want.length > 4 && stem(want) === stem(got)) || !!ALSO[want]?.split(' ').includes(got) || (want.length > 3 && got.length > 2 && Math.abs(want.length - got.length) < 3 && slips(want, got) <= (want.length > 6 ? 2 : 1));
+  function check(text, typed) {
+    const shown = text.split(/\s+/).filter(Boolean), want = shown.map(w => bare(w).join('')), got = bare(typed), n = want.length, k = got.length;
+    const best = Array.from({ length: n + 2 }, () => new Array(k + 2).fill(0)), how = Array.from({ length: n + 2 }, () => new Array(k + 2).fill(''));
+    for (let i = n; i >= 0; i--) for (let j = k; j >= 0; j--) {      // line the two up so that as many words as possible meet
+      if (i === n && j === k) continue;
+      const ways = [];
+      if (i < n && !want[i]) ways.push([best[i + 1][j], 'none']);                                                       // a dash on its own
+      if (i < n && j < k && same(want[i], got[j])) ways.push([best[i + 1][j + 1] + (want[i] === got[j] ? 1.01 : 1), 'one']);
+      if (i < n && j + 1 < k && want[i] === got[j] + got[j + 1]) ways.push([best[i + 1][j + 2] + 1, 'split']);          // can not: cannot
+      if (i + 1 < n && j < k && want[i] + want[i + 1] === got[j]) ways.push([best[i + 2][j + 1] + 2, 'joined']);        // forever: for ever
+      if (i < n) ways.push([best[i + 1][j], 'missed']);
+      if (j < k) ways.push([best[i][j + 1], 'extra']);
+      [best[i][j], how[i][j]] = ways.reduce((a, b) => b[0] > a[0] ? b : a);
+    }
+    const ok = new Array(n).fill(true), extra = [];
+    for (let i = 0, j = 0; i < n || j < k;) {
+      const h = how[i][j];
+      if (h === 'extra') extra.push(got[j]); else if (h === 'missed') ok[i] = false;
+      i += h === 'extra' ? 0 : h === 'joined' ? 2 : 1; j += h === 'missed' || h === 'none' ? 0 : h === 'split' ? 2 : 1;
+    }
+    const missed = want.filter((w, i) => !ok[i]), few = Math.floor(n / 10);
+    return { words: shown.map((w, i) => ({ w, ok: ok[i] })), missed: missed.length, total: want.filter(Boolean).length,
+      knew: missed.length <= few && missed.every(w => SMALL.has(w)) && !extra.some(w => /^(not?|never)$/.test(w)) && extra.length <= Math.max(3, few) };      // a lost \u201cand\u201d in a long verse is all right
+  }
+  function typing(m) {                                   // the last step: type it, see how it went, and try again if need be
+    const r = ME.result;
+    if (!r) return `<p class="meta" id="mmHow">${STEPS[3]}</p><textarea id="mmType" rows="5" maxlength="1500" aria-label="${esc(ME.ref)} from memory" aria-describedby="mmHow" placeholder="Start typing\u2026" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done">${esc(ME.typed)}</textarea><p class="meta" id="mmTell" role="alert"></p>
+        <div class="row"><button type="button" class="primary" data-mm="check">Check</button><button type="button" data-mm="hint">Show first letters</button><button type="button" data-mm="lost">I don\u2019t remember</button></div>`;
+    const title = r.knew ? (r.missed ? 'Well done, you know it. Just a small word got away.' : 'Well done, you typed every word.') : r.lost ? 'That\u2019s all right. Read it slowly, then try typing it.' : r.missed ? `You had ${r.total - r.missed} of ${plural(r.total, 'word')}. The marked ones were missing or different.` : 'Every word is there, with some extra ones added. Here is the verse.';
+    return `<p class="mmTitle${r.knew ? ' good' : ''}" role="status">${title}</p><div class="vt stVerse">${r.words.map(x => x.ok || r.lost ? esc(x.w) : `<mark class="mmMiss">${esc(x.w)}</mark>`).join(' ')}</div>
+        ${r.knew ? '' : ME.typed.trim() && !r.lost ? `<p class="meta">You typed: ${esc(ME.typed.trim())}</p>` : ''}
+        <div class="row">${r.knew ? `<button type="button" class="primary" data-mm="on">${ME.queue.length ? 'Next verse' : 'Done'}</button>` : '<button type="button" class="primary" data-mm="again">Try again</button><button type="button" data-mm="later">Leave it for tomorrow</button>'}</div>`;
+  }
   function drawMemory() {
     const mine = all('memory'), refs = Object.keys(mine), due = dueList();
     if (ME && !mine[ME.ref]) ME = null;
     $('#memory .pt + .meta').hidden = !!ME; $('#mmList').hidden = !!ME;
     if (ME) {
-      const m = mine[ME.ref], last = ME.step === 3;
+      const m = mine[ME.ref];
       $('#mmPractice').innerHTML = `<div class="card" id="mmCard" tabindex="-1"><div class="stTop"><b>${esc(ME.ref)}</b><button type="button" data-mm="close">Close</button></div>
-        <p class="meta">${ME.shown ? 'Did you have it?' : STEPS[ME.step]}</p><div class="vt stVerse">${gaps(m.text, ME.shown ? 0 : ME.step)}</div>
-        <div class="row">${ME.shown ? '<button type="button" class="primary" data-mm="yes">I knew it</button><button type="button" data-mm="no">Not yet</button>'
-          : last ? `<button type="button" class="primary" data-mm="show">Check the verse</button><button type="button" data-mm="hint">Show first letters</button>`
-          : `<button type="button" class="primary" data-mm="next">Next</button>${ME.step ? '<button type="button" data-mm="back">Back</button>' : ''}`}</div></div>`;
+        ${ME.step === 3 ? typing(m) : `<p class="meta">${STEPS[ME.step]}</p><div class="vt stVerse">${gaps(m.text, ME.step)}</div>
+        <div class="row"><button type="button" class="primary" data-mm="next">Next</button>${ME.step ? '<button type="button" data-mm="back">Back</button>' : ''}</div>`}</div>`;
       return;
     }
     $('#mmPractice').innerHTML = '';
     const state = m => m.level === 0 ? 'New' : m.level >= GAPS.length ? 'Known by heart' : `Step ${m.level} of ${GAPS.length}`;
     $('#mmList').innerHTML = `<div id="mmSaid" role="status">${said ? `<div class="note stNote">${esc(said)}</div>` : ''}</div>` +
-      (due.length ? `<div class="card stDue"><h3>${plural(due.length, 'verse')} to practise</h3><p>It takes about a minute each.</p><button type="button" class="primary" data-mm="all">Start</button></div>` : refs.length ? '<div class="card stDue"><h3>Nothing to practise today</h3><p>Each verse comes back after a longer wait every time you know it. That is what makes it stay.</p></div>' : '') +
+      (due.length ? `<div class="card stDue"><h3>${plural(due.length, 'verse')} to practise</h3><p>Type each one from memory. It takes a minute or two.</p><button type="button" class="primary" data-mm="all">Start</button></div>` : refs.length ? '<div class="card stDue"><h3>Nothing to practise today</h3><p>Each verse comes back after a longer wait every time you know it. That is what makes it stay.</p></div>' : '') +
       `<form id="mmForm" class="row"><input type="text" id="mmQ" maxlength="60" aria-label="Verse to learn" placeholder="Add a verse, like John 3:16" autocomplete="off"><button class="primary">Add</button></form><div id="mmErr" class="meta" role="alert"></div>
       ${IDEAS.some(r => !mine[r]) ? `<div class="chips">${IDEAS.filter(r => !mine[r]).map(r => `<button type="button" class="chip" data-add="${r}">${r}</button>`).join('')}</div>` : ''}
       ${refs.length ? '<h3 class="h3">Your verses</h3>' + refs.sort((a, b) => mine[a].due < mine[b].due ? -1 : 1).map(r => `<div class="verse"><a class="ref nav" href="${mine[r].link}">${esc(r)}</a>${esc(mine[r].text)}<div class="row stRow"><span class="meta">${state(mine[r])} \u00b7 next ${pretty(mine[r].due)}</span><button type="button" data-prac="${esc(r)}">Practise</button><button type="button" data-fr="memory" data-ref="${esc(r)}">With a friend</button><button type="button" data-drop="${esc(r)}">Remove</button></div></div>`).join('') : ''}`;
     said = '';
   }
   let said = '';
-  function answer(knew) {
-    const mine = all('memory'), m = mine[ME.ref], ref = ME.ref, early = m.level > 0 && m.due > dayKey();
-    if (knew && !early) { m.level = Math.min(GAPS.length, m.level + 1); m.due = daysOn(GAPS[m.level - 1]); }      // practising early is welcome, but doesn't count as having waited
-    else if (!knew) { m.level = Math.max(1, m.level - 1); m.due = daysOn(1); }
-    m.at = Date.now(); put('memory', mine); USAGE.did('practise'); note();
-    said = knew ? `Well done. ${ref} comes back ${pretty(m.due) === 'tomorrow' ? 'tomorrow' : 'on ' + pretty(m.due)}.` : `That\u2019s all right. ${ref} comes back tomorrow.`;
-    if (ME.queue.length) practise(ME.queue); else { ME = null; drawMemory(); window.scrollTo({ top: 0 }); }
+  /* What a check changes, kept at once so that closing the page loses nothing. Known the first time: a longer wait. Known only
+     after seeing the verse again: back tomorrow, no step lost. Left unknown: back tomorrow, one step down. */
+  function keep(how) {
+    const mine = all('memory'), m = mine[ME.ref]; if (!m) return;
+    const early = m.level > 0 && m.due > dayKey();
+    if (how === 'knew' && !early) { m.level = Math.min(GAPS.length, m.level + 1); m.due = daysOn(GAPS[m.level - 1]); }      // practising early is welcome, but doesn't count as having waited
+    else if (how === 'after') m.level = Math.max(1, m.level);
+    else if (how === 'missed') m.due = daysOn(1);
+    else if (how === 'later') m.level = Math.max(1, m.level - 1);
+    m.at = Date.now(); put('memory', mine); note();
+    said = how === 'knew' || how === 'after' ? `Well done. ${ME.ref} comes back ${pretty(m.due) === 'tomorrow' ? 'tomorrow' : 'on ' + pretty(m.due)}.` : `That\u2019s all right. ${ME.ref} comes back tomorrow.`;
   }
+  function judge(result) {
+    if (!ME.missed) USAGE.did('practise');
+    ME.result = result;
+    if (result.knew) keep(ME.missed ? 'after' : 'knew'); else if (!ME.missed) { ME.missed = true; keep('missed'); }
+    drawMemory(); $('#mmCard').focus({ preventScroll: true }); $('#mmCard').scrollIntoView({ block: 'nearest' });
+  }
+  function checkTyped() {
+    const m = all('memory')[ME.ref]; if (!m) return drawMemory();
+    if (!bare(ME.typed).length) { $('#mmTell').textContent = 'Type what you remember first. Even a few words will do.'; $('#mmType').focus(); return; }
+    judge(check(m.text, ME.typed));
+  }
+  function leave() { if (ME.missed && !ME.result?.knew) keep('later'); const queue = ME.queue; ME = null; return queue; }      // gone without getting it right
+  function onward() { const queue = leave(); if (queue.length) practise(queue); else { drawMemory(); window.scrollTo({ top: 0 }); } }
   async function lookup(q) {                             // one verse, however it was typed: 'psalm 23:1' -> Psalms 23:1
     let at; try { at = (await api('/api/search?per_page=1&q=' + encodeURIComponent(q))).passage; } catch (err) { throw new Error('That verse could not be loaded. Please try again.'); }
     if (!at?.exact || !/:\d+$/.test(at.reference)) throw new Error('Please type one verse, such as Romans 8:28.');
@@ -232,6 +298,8 @@ const STUDY = (() => {
     try { const at = await lookup(q); memorize(at.reference, at.text, at.link); } catch (err) { $('#mmErr').textContent = err.message; }
   }
   $('#memory').addEventListener('submit', e => { e.preventDefault(); const q = $('#mmQ').value.trim(); if (q) add(q); });
+  $('#memory').addEventListener('input', e => { if (ME && e.target.id === 'mmType') ME.typed = e.target.value; });
+  $('#memory').addEventListener('keydown', e => { if (e.target.id === 'mmType' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); checkTyped(); } });
   $('#memory').addEventListener('click', e => {
     const gap = e.target.closest('.stGap'); if (gap) { const t = document.createElement('mark'); t.textContent = gap.dataset.w; gap.replaceWith(t); return; }
     const b = e.target.closest('button'), act = b?.dataset.mm; if (!b) return;
@@ -239,9 +307,11 @@ const STUDY = (() => {
     else if (b.dataset.prac) practise([b.dataset.prac]);
     else if (b.dataset.drop) { const mine = all('memory'); delete mine[b.dataset.drop]; put('memory', mine); note(); drawMemory(); }
     else if (act === 'all') practise(dueList());
-    else if (act === 'close') { ME = null; drawMemory(); }
-    else if (act === 'yes' || act === 'no') answer(act === 'yes');
-    else if (act) { if (act === 'next') ME.step++; if (act === 'back' || act === 'hint') ME.step--; if (act === 'show') ME.shown = true; drawMemory(); $('#mmCard').focus({ preventScroll: true }); }
+    else if (act === 'close') { leave(); drawMemory(); }
+    else if (act === 'check') checkTyped();
+    else if (act === 'lost') judge({ ...check(all('memory')[ME.ref]?.text || '', ''), lost: true });
+    else if (act === 'on' || act === 'later') onward();
+    else if (act) { if (act === 'next') ME.step++; if (act === 'back' || act === 'hint') ME.step--; if (act === 'again') { ME.result = null; ME.typed = ''; } drawMemory(); $(act === 'again' || ME.step === 3 ? '#mmType' : '#mmCard').focus({ preventScroll: true }); }
   });
 
   /* ---------- one verse: the tools under the colours in the reader ---------- */
@@ -382,7 +452,7 @@ const STUDY = (() => {
     begin(id) { const mine = all('plans')[id]; if (!mine || state(PLANS.find(p => p.id === id))?.at < 0) start(id); },      // unless they are already in the middle of it
     habit: () => ({ plan: PLANS ? active().length > 0 : Object.keys(all('plans')).length > 0, week: Object.keys(all('days')).filter(k => k > daysOn(-7)).length, fresh: !Object.keys(all('chapters')).length }),      // for the invite message in friends.js
     chapter, finish, share, showPlans, drawHomeCard, drawNotes, tools, load,
-    showMemory() { ME = null; drawMemory(); },
+    showMemory() { if (ME) leave(); drawMemory(); },
     async next(id) { if (!Object.keys(all('plans')).length) return null; try { await load(); } catch (err) { return null; } const now = active().find(x => !id || x.p.id === id); return now ? chUrl(now.s.next) : null; },
     redraw() { marks(); changed(); if (!$('#memory').hidden && !ME) drawMemory(); if (!$('#journal').hidden) drawNotes(); },
     start() { if (Object.keys(all('plans')).length) load().then(note).catch(() => {}); },
