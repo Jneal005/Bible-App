@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -7,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app import main, usage
 from app.chat import check_citations, crude_stem, keywords_from_question
-from app.search import build_fts_query
+from app.search import build_fts_query, connect
 
 client = TestClient(main.app)
 
@@ -316,7 +317,7 @@ def test_citations_in_any_format_and_eval_quote_check():
 
 def test_gather_finds_the_right_passages():
     from app import chat, search
-    con = search.connect()
+    con = connect()
     sermon = [v["reference"] for v in chat.gather(con, "What is the Sermon on the Mount about?", chat.keywords_from_question("What is the Sermon on the Mount about?"))]
     assert "Matthew 5:3" in sermon and "Matthew 6:9" in sermon and all(r.startswith("Matthew") for r in sermon[:10])
     q = "What does it teach about anxiety?"
@@ -338,7 +339,7 @@ def test_eval_ignores_a_vs_an():
 
 def test_curated_verses_are_not_diluted_and_skip_the_extra_ai_call():
     from app import chat, search
-    con = search.connect()
+    con = connect()
     q = "What is the Sermon on the Mount about?"
     refs = [v["reference"] for v in chat.gather(con, q, chat.keywords_from_question(q))]
     assert len(refs) <= 14 and sum(not r.startswith("Matthew") for r in refs) <= 2 and "Matthew 6:9" in refs
@@ -383,7 +384,7 @@ def test_daily_ai_cap(monkeypatch):
 
 def test_every_curated_reference_exists():
     from app import home, search
-    con = search.connect()
+    con = connect()
     refs = list(home.DAILY) + [r for d in (home.TOPICS, home.NAMED, home.PEOPLE, home.CONCEPTS) for v in d.values() for r in v]
     missing = [r for r in refs if not home.lookup_range(con, r)]
     assert missing == []
@@ -391,7 +392,7 @@ def test_every_curated_reference_exists():
 
 def test_people_and_concepts_lead_to_the_right_verses():
     from app import chat, search
-    con = search.connect()
+    con = connect()
     def refs(q):
         return [v["reference"] for v in chat.gather(con, q, chat.keywords_from_question(q))]
     assert refs("Who was Moses?")[:2] == ["Exodus 2:10", "Exodus 3:10"]
@@ -734,6 +735,21 @@ def test_reading_voice_files_match_what_the_app_expects():
     for name, (sha, size) in files.items():
         data = (ROOT / "voices" / version / name).read_bytes()
         assert len(data) == size and hashlib.sha256(data).hexdigest() == sha
+
+
+def test_every_chapter_has_a_recorded_opening_in_its_own_words():
+    """Listen starts with these while the voice downloads. They must say exactly what the page shows."""
+    from app.main import ROOT
+
+    con = connect()
+    for book, ch in con.execute("SELECT DISTINCT b.name, v.chapter FROM verses v JOIN books b ON b.id = v.book_id").fetchall():
+        name = re.sub(r"[^a-z0-9]+", "-", f"{book} {ch}".lower())
+        head, sound = (ROOT / "voices" / "v1" / "start" / f"{name}.clip").read_bytes().split(b"\n", 1)
+        said = json.loads(head)
+        words = " ".join([f"{book} chapter {ch}"] + [r[0] for r in con.execute(
+            "SELECT v.text FROM verses v JOIN books b ON b.id = v.book_id WHERE b.name = ? AND v.chapter = ? ORDER BY v.verse", (book, ch))])
+        assert sum(n for _, n in said) == len(sound) and all(n > 500 for _, n in said), name
+        assert re.sub(r"\s+", "", words).startswith(re.sub(r"\s+", "", "".join(t for t, _ in said))), name
 
 
 def test_every_reading_voice_has_a_sample():
