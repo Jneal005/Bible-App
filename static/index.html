@@ -251,7 +251,7 @@
   .vcRow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:8px 0; border-bottom:1px solid var(--line); } .vcRow label { flex:1; display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; } .vcRow input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--text); }
   .vcRow b, .vcRow small { display:block; line-height:1.3; } .vcRow small { color:var(--muted); font-size:14px; } .vcRow [data-hear] { min-width:98px; } .vcRow select { flex:1 0 100%; min-width:0; }
   #vcBox p { margin:14px 0; color:var(--muted); font-size:14px; } #vcBox > .primary { width:100%; } #vcBox .vcBy { margin:14px 0 0; font-size:13px; } .vcBy a { color:inherit; }
-  #vcNote { position:fixed; z-index:60; left:50%; bottom:calc(var(--foot) + 16px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:16px; background:#121212; color:#fff; border:1px solid #444; font-size:15px; font-weight:600; text-align:center; } #vcNote button { margin:6px 7px 0; padding:6px 14px; min-height:36px; background:#fff; color:#121212; font-size:14px; }
+  #vcNote { position:fixed; z-index:60; left:50%; bottom:calc(var(--foot) + 16px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:16px; background:#121212; color:#fff; border:1px solid #444; font-size:15px; font-weight:600; text-align:center; }
 
   /* footer */
   #foot { background:light-dark(#121212,#1d1c1c); color:#fff; padding:52px max(24px,calc((100vw - 1240px)/2)) 40px; }
@@ -336,7 +336,7 @@
   <a href="/?tab=feedback" class="nav" data-tab="feedback"><svg class="ic"><use href="#i-star"/></svg><span>Reviews and ideas<small>Rate the app, ask for new features</small></span></a>
   <a href="/?tab=account" class="nav" data-tab="account" data-acct hidden><svg class="ic"><use href="#i-user"/></svg><span><span data-acct-label>Sign in</span><small>Your journal on every device</small></span></a>
   <a href="/" data-survey><svg class="ic"><use href="#i-pen"/></svg><span>My reading and goals<small>Books you've read, and why you're here</small></span></a>
-  <a href="/" data-voices><svg class="ic"><use href="#i-play"/></svg><span>Reading voices<small>Choose who reads to you</small></span></a>
+  <a href="/" data-voices><svg class="ic"><use href="#i-play"/></svg><span>Reading voices<small>Real people who read to you</small></span></a>
   <a href="/" data-home-how hidden><svg class="ic"><use href="#i-home"/></svg><span>Add to Home Screen<small>Open Scripture like an app</small></span></a>
   <a href="/?tour=1" data-tour><svg class="ic"><use href="#i-tour"/></svg><span>Take the tour<small>Try everything the app can do</small></span></a>
 </div>
@@ -694,7 +694,7 @@ async function loadChapter(book, ch, part = 1) {
     }
     current = kjv; shown = (other ? t.id : 'KJV') + (other ? other.part : 1);
     const label = other ? t.id : 'KJV', n = (other ? other.part : 1), more = other && other.parts > 1;
-    $('#bookSel').value = current.book; fillChapters(current.book, current.chapter); $('#verSel').value = label;
+    $('#bookSel').value = current.book; fillChapters(current.book, current.chapter); $('#verSel').value = label; NV.draw();
     $('#reader').classList.toggle('few', !!other && !!t.via); $('#rl').hidden = !!other && !t.listen;
     $('#reader').innerHTML = `<h2>${esc(current.book)} ${current.chapter}${other ? ` <small>${label}</small>` : ''}</h2>` + (sorry ? `<div class="hint">${esc(sorry)}</div>` : '') + PBK.link(current.book, current.chapter) +
       (other && other.intro ? `<div class="intro">${esc(other.intro)}</div>` : '') +
@@ -816,38 +816,30 @@ async function showSaying() {
 }
 $('#log').addEventListener('click', e => { if (e.target.classList.contains('chip') && !$('#send').disabled) { $('#msg').value = e.target.textContent; $('#chatform').requestSubmit(); } });
 
-/* ---------- text to speech: the app's own voices (voices.js) or the browser's, both free ---------- */
-const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>', syn = window.speechSynthesis; const tts = { gen: 0, on: false }; let contFlag = false;
+/* ---------- reading aloud: recordings of real people (voices.js), or the spare voice (spare.js) ---------- */
+const LISTEN = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span>Listen</span>'; const tts = { gen: 0, on: false }; let contFlag = false;
 const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { return; } if (KINDS.includes(k)) touched(); };   // account.js sends these to the account
 function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.innerHTML = tts.on ? LISTEN.replace('play', 'stop').replace('Listen', 'Stop') : LISTEN); }
-function stopSpeech(keepNote) { tts.gen++; tts.on = false; if (syn) syn.cancel(); if (!keepNote) NV.stop(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
-function speak(items, done, local, tape) {                // reads one piece at a time, highlighting each. `local`: only voices that work on this device
-  if (!syn && !tape && !NV.chosen()) return alert('Your browser does not support read-aloud.');
-  stopSpeech(); const my = tts.gen; tts.on = true; labels(); let i = 0;
+function stopSpeech() { tts.gen++; tts.on = false; NV.stop(); SPARE.stop(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
+function speak(items, done, tape) {                // reads aloud, lighting up each item: a real person's recording (voices.js) if there is one, else the spare voice
+  stopSpeech(); const my = tts.gen; tts.on = true; labels();
   const mark = it => { document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
-  const end = () => { stopSpeech(); if (done) done(); };
-  const live = () => my === tts.gen, instead = from => { i = from; if (syn) return next(); stopSpeech(); };
-  const voice = () => { const v = NV.deviceVoice(); return !local || v?.localService ? v : syn.getVoices().find(x => x.localService && /^en/i.test(x.lang)); };
-  const next = () => {
-    if (my !== tts.gen) return;                     // stopped or replaced: ignore stale callbacks
-    if (i >= items.length) return end();
-    const v = voice(); if (local && !v) { stopSpeech(); NV.note('This translation can only be read by the app\u2019s own voices. Choose one under Aa, or switch to the KJV.', 8000); return false; }
-    const it = items[i++]; mark(it);
-    const u = new SpeechSynthesisUtterance(it.text); u.rate = +ls('rate', 1);
-    if (v) u.voice = v;
-    u.onend = next; u.onerror = next; syn.speak(u);
-  };
-  const app = from => NV.chosen() ? NV.read(items, { from, live, mark, end, instead }) : instead(from);
-  if (tape) NV.playTape(tape, items, { live, mark, end, instead: app });      // a real person's recording
-  else app(0);
+  const live = () => my === tts.gen, end = () => { stopSpeech(); if (done) done(); };
+  const sorry = () => { stopSpeech(); NV.note('This can\u2019t be read aloud right now. Check your connection and try again.', 6000); };
+  const instead = from => SPARE.read(items, { from, live, mark, end, sorry });
+  if (tape) NV.playTape(tape, items, { live, mark, end, instead }); else instead(0);
 }
-const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
+const listen = (items, done, tape) => tts.on ? stopSpeech() : speak(items, done, tape);
+async function listenVerse(v, el) {                 // one verse or a short passage, in the King James
+  if (tts.on) return stopSpeech();
+  NV.wake(); const tape = await NV.verse(v.reference); listen([{ text: v.reference + '. ' + v.text, el }], null, tape);
+}
 $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
 function readChapter() {
   if (!current) return NV.note('This chapter is still loading. Tap Listen again in a moment.', 4000);
   speak([{ text: `${current.book} chapter ${current.chapter}` }, ...aloud.map(v => ({ text: v.text.replace(/[\u201c\u201d]/g, ''), el: document.getElementById('verse-' + v.verse) }))],
-    () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } }, onDevice,
+    () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } },
     NV.tape($('#verSel').value, books.findIndex(b => b.name === current.book), current.chapter));
 }
 $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
@@ -918,7 +910,7 @@ for (const box of ['#home', '#verse']) $(box).addEventListener('click', e => {
   const b = e.target.closest('button, .vt'); if (!b || !b.id) return;
   const k = b.id[0], act = b.id.slice(1), v = cur[k];
   if (act === 'v' || act === 'd') go(devoUrl(v.reference));
-  else if (act === 's') listen([{ text: v.reference + '. ' + v.text, el: $('#' + k + 'v') }]);
+  else if (act === 's') listenVerse(v, $('#' + k + 'v'));
   else if (act === 'sv') { let a = saved(); const had = a.some(x => x.reference === v.reference); if (!had) USAGE.did('save'); a = had ? a.filter(x => x.reference !== v.reference) : [...a, v]; lset('saved', JSON.stringify(a)); drawSaved(); }
   else if (act === 'sh') STUDY.share({ ref: v.reference, text: v.text, link: v.link });
   else if (act === 'p') { off--; home(); } else if (act === 'n') { off++; home(); } else if (act === 'b') { off = 0; home(); }
@@ -953,7 +945,7 @@ function refresh(box, msg) {
   const nb = t.firstElementChild; box.replaceWith(nb); nb.querySelector('[data-st]').textContent = msg;
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#vl')) return listen([{ text: dv.verse.reference + '. ' + dv.verse.text, el: $('#devov') }]);
+  if (e.target.closest('#vl')) return listenVerse(dv.verse, $('#devov'));
   const b = e.target.closest('[data-act]'); if (!b) return;
   const box = b.closest('.qb'); if (!box) return;      // trivia buttons use data-act too
   const key = box.dataset.key, j = J.get(), ent = j[key], act = b.dataset.act;
@@ -1241,7 +1233,7 @@ $('#pcard').addEventListener('click', e => {
   else if (b.id === 'poff') { forgetAll(); drawPersonal(false); }
   else if (b.id === 'pre') drawPersonal(true);
   else if (b.id === 'pv' || b.id === 'pd') go(devoUrl(v.reference));
-  else if (b.id === 'ps') listen([{ text: v.reference + '. ' + v.text, el: $('#pv') }]);
+  else if (b.id === 'ps') listenVerse(v, $('#pv'));
 });
 $('#pro').addEventListener('click', async e => {
   const t = e.target.closest('[data-theme]');
@@ -1543,6 +1535,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/library.js"></script>   <!-- before the ones that show and hide menu items, so they treat its squares the same way -->
 <script src="/static/survey.js"></script>   <!-- first, so it can tell a new visitor before anything is remembered -->
 <script src="/static/voices.js"></script>
+<script src="/static/spare.js"></script>
 <script src="/static/usage.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
