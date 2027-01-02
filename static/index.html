@@ -160,8 +160,9 @@
   main > #read { max-width:none; padding:0 0 72px; }
   #rbar { position:sticky; top:var(--top); z-index:30; display:flex; justify-content:center; align-items:center; gap:8px; padding:10px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
   #rbar select, #rbar button, .ver { background-color:var(--soft2); border-radius:999px; font-weight:600; font-size:15px; min-height:44px; } .ver { padding:11px 16px; }
-  #rbar select, #rset select { appearance:none; -webkit-appearance:none; padding-right:36px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 15px center; }
+  #rbar select, #rset select, #askVer { appearance:none; -webkit-appearance:none; padding-right:36px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 15px center; }
   #bookSel { max-width:190px; }
+  #askFrom { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; margin:0 0 16px; } #askVer { max-width:100%; font-weight:600; font-size:15px; border-radius:999px; }
   #rset { position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:min(380px,calc(100vw - 24px)); padding:20px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 18px 50px rgba(0,0,0,.2); }
   #rset label, #rset .sr { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:44px; margin-bottom:8px; font-weight:600; font-size:15px; } #rset select { max-width:200px; } #rset input[type=checkbox] { width:22px; height:22px; accent-color:var(--text); }
   .reader { max-width:680px; margin:0 auto; padding:36px 24px 0; font:var(--rs)/1.75 "Source Serif 4",Georgia,serif; }
@@ -389,13 +390,14 @@
 
   <section id="ask" hidden>
     <h2 class="pt">Ask the Bible</h2><div class="meta">Ask a question and read the answer beside the verses it came from.</div>
+    <label class="meta" id="askFrom">Answer from <select id="askVer"><option value="KJV">King James Version</option></select></label>
     <div class="chips" id="chips"></div>
     <div class="log" id="log"></div>
     <form id="chatform" class="row" style="flex-wrap:nowrap">
       <input type="text" id="msg" maxlength="500" placeholder="Ask what the Bible says about…" autocomplete="off">
       <button class="primary" id="send">Ask</button>
     </form>
-    <div class="hint">Answers are drawn only from verses found in the KJV text. Every citation links to the verse. The AI can misread a passage, so check the verse itself.</div>
+    <div class="hint">Answers are drawn only from verses in the Bible you pick here. Every citation links to the verse. The AI can misread a passage, so check the verse itself.</div>
     <div id="askHist"></div>
   </section>
 
@@ -583,7 +585,7 @@ function route() {
   if (tab === 'memory') STUDY.showMemory();
   if (tab === 'dictionary') DICT.show();
   if (tab === 'verse') { home(); drawWeek(); }
-  if (tab === 'ask') { drawAsked(); showSaying(); }
+  if (tab === 'ask') { if (!extras) loadTranslations(); drawAsked(); showSaying(); }
   if (tab === 'related') showRelated();
   if (tab === 'stories') showStories();
   if (tab === 'picture') PBK.show();
@@ -641,13 +643,15 @@ function fillChapters(book, ch) {
   $('#chSel').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('#chSel').value = ch;
 }
-/* `current` is always the KJV chapter: highlights and the AI features use only that. When another translation is picked,
+/* `current` is always the KJV chapter: highlights and the AI features use only that (Ask has its own picker). When another translation is picked,
    its words are shown in place of the KJV's. `aloud` is what Listen reads: the words on screen if that translation may be
    read aloud (`listen`), or the KJV, because the other publishers don't allow it. */
 let extras = null, aloud = [], onDevice = false, shown = '', loadId = 0;             // extras: the other translations this site has switched on
 async function loadTranslations() {
   try { extras = await api('/api/translations'); } catch (e) { return []; }     // extras stays null, so the next chapter tries again
   $('#verOne').hidden = !!extras.length; $('#verSel').hidden = !extras.length;
+  $('#askVer').innerHTML = [{ id: 'KJV', name: 'King James Version' }, ...extras.filter(t => t.ask)].map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('#askVer').value = ls('askVersion', 'KJV'); if (!$('#askVer').value) $('#askVer').value = 'KJV';
   $('#verSel').innerHTML = [{ id: 'KJV', name: 'King James Version' }, ...extras].map(t => `<option value="${t.id}" title="${esc(t.name)}">${t.id}</option>`).join('');
   return extras;
 }
@@ -658,6 +662,8 @@ function countView(token) {                            // API.Bible asks every s
   if (!$('#fumsJs')) { const js = document.createElement('script'); js.id = 'fumsJs'; js.async = true; js.src = 'https://pkg.api.bible/fumsV3.min.js'; document.head.append(js); }
   window.fums('trackView', token);
 }
+// a verse's words to keep with a highlight or note: the KJV's, or, for a verse it numbers elsewhere, a public-domain Bible's on screen
+const wordsOf = n => (current.verses.find(x => x.verse === n) || (onDevice ? null : aloud.find(x => x.verse === n)))?.text || '';
 async function loadChapter(book, ch, part = 1) {
   const my = ++loadId, late = () => my !== loadId;     // late: another chapter was opened while this one loaded
   if (!books.length) await loadBooks();
@@ -701,10 +707,11 @@ async function loadChapter(book, ch, part = 1) {
   if (contFlag) { contFlag = false; readChapter(); }
 }
 $('#rend').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) { history.replaceState({}, '', readUrl(current.book, current.chapter)); loadChapter(current.book, current.chapter, +b.dataset.part); } });
+$('#askVer').onchange = () => lset('askVersion', $('#askVer').value);
 $('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
 async function showCopyright() {
   const list = extras || await loadTranslations();
-  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, Ask, devotionals and highlights all use the KJV. Listen reads the ' + ['KJV', ...list.filter(t => t.listen).map(t => t.id)].join(' or ') + '.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
+  $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, devotionals and highlights all use the KJV. Ask answers from the ' + ['KJV', ...list.filter(t => t.ask).map(t => t.id)].join(', ').replace(/, (?=[^,]*$)/, ' or ') + '. Listen reads the ' + ['KJV', ...list.filter(t => t.listen).map(t => t.id)].join(', ').replace(/, (?=[^,]*$)/, ' or ') + '.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
     list.map(t => `<h3>${esc(t.name)} (${t.id})</h3><p>${esc(t.notice)}</p><p>${linksOf(t)}</p>`).join('') +
     (list.some(t => t.via) ? '<p class="meta">When you open a chapter in the ' + list.filter(t => t.via).map(t => t.id).join(' or ') + ', your browser tells API.Bible, which its terms require. Its script keeps a random code in this browser to count visits. We never send it your name, email or anything you write.</p>' : '');
 }
@@ -742,19 +749,19 @@ function linkify(text) {                     // link every "Book 3:16" the AI wr
   const re = new RegExp(`(?<![A-Za-z0-9])(${names.join('|')})\\s+(\\d+):(\\d+)(?:\\s*[-\\u2013]\\s*\\d+)?`, 'g');
   return esc(text).replace(re, (m, book, ch, v) => `<a class="cite nav" href="${readUrl(book === 'Psalm' ? 'Psalms' : book, ch, v)}">${m}</a>`);
 }
-function renderAnswer(text, quotes) {            // [[Ref]] becomes the exact verse text, supplied by the app
+function renderAnswer(text, quotes, version) {            // [[Ref]] becomes the exact verse text, supplied by the app
   return text.split(/(\[\[[^\]]+\]\])/).map(part => {
     const m = part.match(/^\[\[([^\]]+)\]\]$/);
     if (!m) return linkify(part);
     const q = (quotes || {})[m[1].trim()]; if (!q) return '';
-    return `<blockquote class="vq">${q.map(v => `<span><sup>${v.verse}</sup>${esc(v.text)}</span>`).join(' ')}<a class="cite nav" href="${q[0].link}">${esc(m[1].trim())}</a></blockquote>`;
+    return `<blockquote class="vq">${q.map(v => `<span><sup>${v.verse}</sup>${esc(v.text)}</span>`).join(' ')}<a class="cite nav" href="${q[0].link}">${esc(m[1].trim())}${version && version !== 'KJV' ? ` (${esc(version)})` : ''}</a></blockquote>`;
   }).join('');
 }
 function answerHtml(r) {
-  let html = renderAnswer(r.answer, r.quotes);
+  let html = renderAnswer(r.answer, r.quotes, r.version);
   if (r.unverified?.length) html += `<div class="warn">Not verified against the retrieved text: ${esc(r.unverified.join(', '))}</div>`;
   const list = (r.verses || []).map(v => `<div class="verse" style="margin:6px 0"><a class="ref nav" href="${v.link}">${esc(v.reference)}</a>${esc(v.text)}</div>`).join('');
-  if (list) html += `<details ${r.mode === 'ai' ? '' : 'open'}><summary>${r.verses.length} passages used</summary>${list}</details>`;
+  if (list) html += `<details ${r.mode === 'ai' ? '' : 'open'}><summary>${r.verses.length} passages used${r.version && r.version !== 'KJV' ? ` from the ${esc(r.version)}` : ''}</summary>${list}</details>`;
   return html;
 }
 function addMsg(role, html) {
@@ -772,8 +779,9 @@ $('#chatform').addEventListener('submit', async e => {
   addMsg('user', esc(message)); USAGE.did('ask');
   const pending = addMsg('bot', 'Searching the text…');
   try {
+    if (!extras) await loadTranslations();
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, history: chat.slice(-6) }) });
+      body: JSON.stringify({ message, history: chat.slice(-6), version: $('#askVer').value }) });
     if (!res.ok) throw new Error(res.status === 429 ? 'Too many questions — please wait a minute.' : 'Something went wrong.');
     const r = await res.json();
     if (!books.length) await loadBooks();
@@ -1244,7 +1252,7 @@ $('#reader').addEventListener('click', e => {
     const p = document.querySelector('.reader p.picked'); if (!p || !current) return;
     const v = +p.dataset.v, ref = hlRef(current.book, current.chapter, v), all = H.get(), color = sw.dataset.color;
     COLORS.forEach(c => p.classList.remove('hc-' + c));
-    if (color) { all[ref] = { color, text: current.verses.find(x => x.verse === v)?.text || '', link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
+    if (color) { all[ref] = { color, text: wordsOf(v), link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
     else delete all[ref];
     H.set(all); closeHlBar(); return;
   }
@@ -1367,7 +1375,7 @@ function saveAsked(q, r) {
   const all = A.get(), key = askKey(q); if (!key) return;
   const e = all[key] || { q, versions: [] }, last = e.versions[e.versions.length - 1];
   const v = { answer: r.answer, quotes: r.quotes || {}, verses: (r.verses || []).map(x => ({ reference: x.reference, text: x.text, link: x.link })),
-              unverified: r.unverified || [], mode: r.mode, at: Date.now() };
+              unverified: r.unverified || [], mode: r.mode, version: r.version || 'KJV', at: Date.now() };
   if (last && last.answer === v.answer) last.at = v.at;                       // same answer again: no new version
   else e.versions = [...e.versions, v].slice(-ANSWERS_MAX);
   e.q = q; all[key] = e;

@@ -80,7 +80,7 @@ const TOUR = (() => {
     { part: 'Find answers', title: 'Ask the Bible', url: () => '/?tab=ask', text: 'Ask in your own words and get an answer beside the verses it came from.',
       before: n => { n.log = $('#log').innerHTML; n.chat = [...chat]; n.asked = A.get(); n.chips = $('#chips').hidden; $('#chips').hidden = false; $('#log').innerHTML = ''; },
       tries: [{ ask: 'Tap a question to ask it.', at: '#chips', done: () => !!$('#log .msg.bot :is(details, .warn)'), show: () => tap('#chips .chip:last-child') }],
-      then: { at: '#log', text: 'The answer sits with the verses it came from. Type your own questions in the box below. Your earlier ones are kept on this page.' },
+      then: { at: '#log', text: 'The answer sits with the verses it came from. Type your own questions in the box below, and pick which Bible answers at the top. Your earlier ones are kept on this page.' },
       after: n => {
         const wipe = () => { chat = n.chat; $('#log').innerHTML = n.log; $('#chips').hidden = n.chips;
           const all = A.get(); for (const k in all) if (!n.asked[k]) delete all[k]; else all[k] = n.asked[k]; A.set(all); };
