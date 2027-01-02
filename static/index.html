@@ -836,7 +836,7 @@ function speak(items, done, local) {                // reads one piece at a time
 const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
 $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
 function readChapter() {
-  if (!current) return;
+  if (!current) return NV.note('This chapter is still loading. Tap Listen again in a moment.', 4000);
   speak([{ text: `${current.book} chapter ${current.chapter}` }, ...aloud.map(v => ({ text: v.text.replace(/[\u201c\u201d]/g, ''), el: document.getElementById('verse-' + v.verse) }))],
     () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } }, onDevice);
 }
