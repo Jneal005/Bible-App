@@ -94,11 +94,12 @@ const FRIENDS = (() => {
   const friendRow = f => `<div class="frRow">${av(f.name)}<span><b>${esc(f.name)}</b>${f.read && f.read >= todayStr() ? '<small>Read today</small>' : ''}</span>${f.read && f.read >= todayStr() ? cheers(f.pid, f.name) : ''}<div class="row"><button type="button" data-fr="verse" data-to="${f.pid}">Send a verse</button><button type="button" class="frQuiet" data-fr="person" data-pid="${f.pid}" aria-label="More about ${esc(f.name)}">${ic('dots')}</button></div></div>`;
 
   /* ---------- one post, one thing ---------- */
+  const versesHtml = p => (p.verses || []).map(verseRow).join('');      // one verse, or several sent together
   function postHtml(p) {
     const who = p.mine ? 'You' : esc(p.from.name), where = p.group ? ` in ${esc(p.group.name)}` : p.to ? ` to ${esc(p.to)}` : '', amen = p.kind === 'prayer' ? ['I prayed', 'Prayed', 'prayed for you'] : ['Amen', 'Amen', 'said Amen'];
-    const head = { verse: `${who} sent a verse${where}`, prayer: `${who} asked for prayer${where}`, cheer: `${who}: ${esc(p.note)}` }[p.kind];
+    const head = { verse: `${who} sent ${p.verses?.length > 1 ? "some verses" : "a verse"}${where}`, prayer: `${who} asked for prayer${where}`, cheer: `${who}: ${esc(p.note)}` }[p.kind];
     return `<div class="card${fresh.has(p.id) ? ' frNew' : ''}"><div class="frTop">${av(p.from.name)}<span><b>${head}</b><small>${ago(p.at)}</small></span></div>
-      ${p.kind !== 'cheer' && p.note ? `<p class="frNote">${esc(p.note)}</p>` : ''}${p.verse ? verseRow(p.verse) : ''}
+      ${p.kind !== 'cheer' && p.note ? `<p class="frNote">${esc(p.note)}</p>` : ''}${versesHtml(p)}
       <div class="row">${p.mine ? `<span class="meta" style="margin:0">${p.names.length ? esc(listing(p.names)) + ' ' + amen[2] : ''}</span>` : `<button type="button" data-react="${p.id}"${p.reacted ? ' disabled' : ''}>${p.kind === 'prayer' ? '\ud83d\ude4f ' : ''}${p.reacted ? amen[1] : amen[0]}</button>${p.kind === 'verse' && !p.group ? `<button type="button" data-fr="verse" data-to="${p.from.pid}">Send one back</button>` : ''}`}<span style="flex:1"></span>${p.can_delete ? `<button type="button" class="frQuiet" data-unpost="${p.id}">Delete</button>` : ''}</div></div>`;
   }
   const bar = (n, of) => `<div class="stBar" aria-hidden="true"><i style="width:${Math.round(100 * n / of)}%"></i></div>`;
@@ -168,7 +169,8 @@ const FRIENDS = (() => {
     if (!data.me || (!data.friends.length && !group && !(kind === 'group' && data.me))) { msg = data.me ? 'Add a friend first.' : ''; return go('/?tab=friends'); }
     let body = '';
     const verse = label => `<label class="b" for="frRef">${label}</label><input type="text" id="frRef" maxlength="40" placeholder="John 3:16" autocomplete="off" value="${esc(ref)}" required>`;
-    if (kind === 'verse') body = verse('Which verse?') + picker(group, to, false, 'Who to?') + '<label class="b" for="frNote">Add a note, if you like</label><textarea id="frNote" rows="2" maxlength="200"></textarea>';
+    const many = /[-;]/.test(ref);                       // several underlined verses, from underline.js
+    if (kind === 'verse') body = (many ? `<p><b>${esc(ref)}</b></p><input type="hidden" id="frRef" value="${esc(ref)}">` : verse('Which verse?')) + picker(group, to, false, 'Who to?') + '<label class="b" for="frNote">Add a note, if you like</label><textarea id="frNote" rows="2" maxlength="200"></textarea>';
     if (kind === 'memory') body = verse('Which verse?') + picker(group, to);
     if (kind === 'prayer') body = `<label class="b" for="frNote">What would you like prayer for?</label><textarea id="frNote" rows="4" maxlength="600" required></textarea>` + (group ? '' : data.groups.some(g => g.status === 'in') ? `<fieldset><legend>Who should see it?</legend><div class="frPick"><label><input type="radio" name="group" value="0" checked>All my friends</label>${data.groups.filter(g => g.status === 'in').map(g => `<label><input type="radio" name="group" value="${g.id}">${esc(g.title)}</label>`).join('')}</div></fieldset>` : `<p class="meta">All your friends will see it${data.friends.length ? `: ${esc(listing(data.friends.slice(0, 5).map(f => f.name)))}${data.friends.length > 5 ? ' and others' : ''}` : ''}.</p>`);
     if (kind === 'group') body = '<label class="b" for="frTitle">What is the group called?</label><input type="text" id="frTitle" maxlength="40" placeholder="Family" autocomplete="off" required>' + (data.friends.length ? picker(0, '', true) : '');
@@ -176,7 +178,7 @@ const FRIENDS = (() => {
     if (kind === 'trivia') { const cats = await (await fetch('/api/trivia/categories')).json(); body = `<label class="b" for="frWhat">Category</label><select id="frWhat">${cats.map(c => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join('')}</select>` + picker(group, to); }
     if (kind === 'plan') { const all = await STUDY.load(); body = `<label class="b" for="frWhat">Which plan?</label><select id="frWhat">${all.map(p => `<option value="${p.id}"${p.id === plan ? ' selected' : ''}>${esc(p.title)} (${count(p.days.length, 'day')})</option>`).join('')}</select>` + picker(group, to) + '<p class="meta">Everyone in the plan can see how many days the others have done.</p>'; }
     if (kind === 'listen') { if (!books.length) await loadBooks(); const l = lastRead() || { book: 'John', chapter: 1 }; body = `<label class="b" for="frBook">Which chapter?</label><div class="row" style="flex-wrap:nowrap"><select id="frBook">${books.map(b => `<option${b.name === l.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><select id="frCh" aria-label="Chapter"></select></div>` + picker(group, to) + '<p class="meta">They get a notification. Each device reads aloud in its own voice, and all start each verse at the same moment.</p>'; }
-    const into = STUDY.dialog(TITLES[kind], `<form id="frForm">${body}<button class="primary">${GO[kind]}</button><div class="warn" role="alert"></div></form>`), form = into.querySelector('form'), err = form.querySelector('.warn'); into.onclick = null;
+    const into = STUDY.dialog(kind === 'verse' && many ? 'Send verses' : TITLES[kind], `<form id="frForm">${body}<button class="primary">${GO[kind]}</button><div class="warn" role="alert"></div></form>`), form = into.querySelector('form'), err = form.querySelector('.warn'); into.onclick = null;
     if (kind === 'listen') { const fill = n => { const b = books.find(x => x.name === $('#frBook').value); $('#frCh').innerHTML = Array.from({ length: b.chapters }, (_, i) => `<option${i + 1 === n ? ' selected' : ''}>${i + 1}</option>`).join(''); }; fill((lastRead() || { chapter: 1 }).chapter); $('#frBook').onchange = () => fill(1); }
     form.addEventListener('change', e => {               // friends, or one group, not both at once
       if (e.target.type !== 'checkbox' || !e.target.checked) return;
@@ -197,7 +199,7 @@ const FRIENDS = (() => {
   async function send(kind, { people, g, val, id }) {
     const to = g ? { group: g } : { to: people }, names = listing(people.map(p => data.friends.find(f => f.pid === p)?.name).filter(Boolean));
     if (kind === 'verse' || kind === 'prayer') {
-      const r = await post('send', { kind, ...(kind === 'prayer' ? { group: g } : to), reference: kind === 'verse' ? (await STUDY.lookup(val('#frRef'))).reference : '', note: val('#frNote') });
+      const r = await post('send', { kind, ...(kind === 'prayer' ? { group: g } : to), reference: kind !== 'verse' ? '' : $('#frRef').type === 'hidden' ? val('#frRef') : (await STUDY.lookup(val('#frRef'))).reference, note: val('#frNote') });
       USAGE.did(kind === 'verse' ? 'sendverse' : 'askprayer'); close(); const text = r.care || (kind === 'prayer' ? 'Shared. They\u2019ll be praying with you.' : g ? 'Sent to the group.' : `Sent to ${names}.`);
       if (here()) return reload(text); toast(text); data = null; return;
     }

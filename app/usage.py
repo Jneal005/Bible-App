@@ -16,7 +16,7 @@ PAGES = {"home": "Home", "read": "Bible", "verse": "Today's verse", "devo": "Dai
          "plans": "Reading plans", "memory": "Memorize", "dictionary": "Dictionary",
          "friends": "Friends", "community": "Community", "trivia": "Trivia", "notify": "Notifications", "feedback": "Reviews and ideas", "account": "Account",
          "copyright": "Translations and copyright"}
-ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "save": "Save a verse", "journal": "Write in the journal",
+ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a verse", "underline": "Underline a verse", "save": "Save a verse", "journal": "Write in the journal",
            "ask": "Ask a question", "trivia": "Start a trivia round", "question": "Answer the question of the day", "pray": "Tap \"I prayed\"", "post": "Share in Community", "feedback": "Send a review or idea",
            "personal": "Turn on the personalized devotional", "chapter": "Finish a chapter", "plan": "Start a reading plan", "memorize": "Start memorizing a verse",
            "practise": "Practise a verse", "words": "Look up the words of a verse", "define": "Look up a word in the dictionary", "note": "Write a note on a verse", "share": "Share a verse",

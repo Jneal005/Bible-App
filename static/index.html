@@ -174,7 +174,7 @@
   .reader p.hl { background:var(--mark); }
   .reader p.hc-yellow, .sw.hc-yellow { background:var(--hc-yellow); } .reader p.hc-green, .sw.hc-green { background:var(--hc-green); } .reader p.hc-blue, .sw.hc-blue { background:var(--hc-blue); } .reader p.hc-pink, .sw.hc-pink { background:var(--hc-pink); }
   .reader :is(.hl, .speaking, [class*=hc-]) sup, .ctx.hl sup { color:inherit; }   /* grey is too faint on a highlight */
-  .reader p.picked { text-decoration:underline dotted 2px; text-underline-offset:6px; } .reader p.speaking { background:var(--mark); }
+  .reader p.ul { text-decoration:underline 2px; text-underline-offset:5px; } .reader p.speaking { background:var(--mark); }
   #pbLink { justify-content:center; font-family:inherit; margin-bottom:26px; }
   .turn { position:fixed; z-index:20; top:52%; width:52px; height:52px; padding:0; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.1); } #rprev { left:max(12px,calc(50vw - 470px)); } #rnext { right:max(12px,calc(50vw - 470px)); } .turn:disabled { visibility:hidden; }
   #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
@@ -324,7 +324,7 @@
   <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
   <a href="/?tab=dictionary" class="nav" data-tab="dictionary"><svg class="ic"><use href="#i-dict"/></svg><span>Dictionary<small>What words mean, and who people were</small></span></a>
   <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
-  <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
+  <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and marked verses</small></span></a>
   <a href="/?tab=friends" class="nav" data-tab="friends"><svg class="ic"><use href="#i-friends"/></svg><span>Friends<small>Read, play and pray together</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
@@ -424,7 +424,7 @@
     <div id="pro"></div>
     <div class="chips" id="jFilters" style="margin:10px 0"></div>
     <div id="jl"></div>
-    <div id="ntList"></div><div id="hlList"></div>
+    <div id="ntList"></div><div id="ulList"></div><div id="hlList"></div>
   </section>
 
   <section id="plans" hidden>
@@ -481,7 +481,7 @@
 
   <section id="account" hidden>
     <h2 class="pt">Your account</h2>
-    <div class="meta">Sign in to keep your journal, highlights, notes, reading progress and saved verses on every device you use.</div>
+    <div class="meta">Sign in to keep your journal, underlines, highlights, notes, reading progress and saved verses on every device you use.</div>
     <div id="acBox"></div>
     <div class="card" id="upBox"><h3>App updates</h3><p id="upState" role="status"></p><button type="button" id="upBtn">Check for updates</button></div>
   </section>
@@ -522,11 +522,11 @@
 
   <section id="read" hidden>
     <div id="rbar"><select id="bookSel" aria-label="Book"></select><select id="chSel" aria-label="Chapter"></select><span class="ver" id="verOne" title="King James Version">KJV</span><select id="verSel" aria-label="Translation" hidden></select>
-      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="dwBtn" aria-label="Tap a word to see what it means" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span>Words</span></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
+      <button type="button" id="rl" data-listen aria-label="Listen"></button><button type="button" id="dwBtn" aria-label="Tap a word to see what it means" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span>Words</span></button><button type="button" id="rsetBtn" aria-label="Reading settings" aria-expanded="false" aria-controls="rset">Aa</button>
       <div id="rset" hidden>
         <div class="sr">Text size <span class="row" style="flex-wrap:nowrap"><button type="button" data-size="-2" aria-label="Smaller text">A−</button><button type="button" data-size="2" aria-label="Larger text">A+</button></span></div>
         <label>Each verse on its own line <input type="checkbox" id="lines" checked></label>
-        <label>Tap a word to see what it means <input type="checkbox" id="dwOn" checked></label>
+        <label>Tap a word to see what it means <input type="checkbox" id="dwOn"></label>
         <label>Reading speed <select id="rate"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
         <div class="sr">Voice <button type="button" id="vcOpen" data-voices aria-haspopup="dialog"></button></div>
         <div class="sr">With friends <button type="button" data-fr="listen">Listen together</button></div>
@@ -693,12 +693,12 @@ async function loadChapter(book, ch, part = 1) {
       (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     aloud = (other && t.listen ? other : current).verses; onDevice = !!(other && t.on_device);
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    const tap = `<span id="dwTip"></span> Highlights and notes stay in ${kept()}.`;
-    $('#rend').innerHTML = '<div id="rdone"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
+    const tap = `<span id="dwTip"></span> Underlines, highlights and notes stay in ${kept()}.`;
+    $('#rend').innerHTML = '<div id="rdone"></div><div id="ulEnd"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
       (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') +
       (other ? `<div class="meta">${tap}</div><div class="meta">${esc(t.notice)} ${linksOf(t)} \u00b7 <a class="nav" href="/?tab=copyright">About this translation</a></div>` : `<div class="meta">King James Version. ${tap}</div>`);
     if (other) countView(other.token);
-    DICT.draw(); STUDY.chapter(current.book, current.chapter, current.verses);
+    DICT.draw(); UL.paint(); STUDY.chapter(current.book, current.chapter, current.verses);
     lset('lastRead', `${current.book} ${current.chapter}`); drawStart(); NT.read(current.book, current.chapter);
     document.title = `${current.book} ${current.chapter} · Scripture`;
   }
@@ -975,7 +975,7 @@ document.addEventListener('keydown', e => {
 });
 let jFilter = null;
 function showJournal() {
-  drawProfile(); STUDY.drawNotes(); drawHighlights();
+  drawProfile(); STUDY.drawNotes(); UL.list(); drawHighlights();
   const j = J.get();
   let keys = Object.keys(j).filter(k => j[k].versions.at(-1).text).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
   const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
@@ -1240,35 +1240,12 @@ $('#pro').addEventListener('click', async e => {
   else if (e.target.id === 'pfg') { forgetAll(); drawProfile(); }
 });
 
-/* ---------- highlights: tap a verse in the reader, pick a colour (kept in this browser, and in the account when signed in) ---------- */
+/* ---------- highlights: tap verses in the reader, pick a colour (kept in this browser, and in the account when signed in) ---------- */
 const COLORS = ['yellow', 'green', 'blue', 'pink'];
 const H = { get() { try { return JSON.parse(localStorage.getItem('highlights') || '{}'); } catch (e) { return {}; } }, set(o) { lset('highlights', JSON.stringify(o)); } };
 const hlRef = (book, ch, v) => `${book} ${ch}:${v}`;
 function hlClass(book, ch, v) { const h = H.get()[hlRef(book, ch, v)]; return h && COLORS.includes(h.color) ? 'hc-' + h.color : ''; }
-function closeHlBar() { document.getElementById('hlbar')?.remove(); document.querySelectorAll('.reader p.picked').forEach(p => p.classList.remove('picked')); }
-$('#reader').addEventListener('click', e => {
-  const sw = e.target.closest('#hlbar [data-color]');
-  if (sw) {                                           // a colour (or "Remove") was chosen for the picked verse
-    const p = document.querySelector('.reader p.picked'); if (!p || !current) return;
-    const v = +p.dataset.v, ref = hlRef(current.book, current.chapter, v), all = H.get(), color = sw.dataset.color;
-    COLORS.forEach(c => p.classList.remove('hc-' + c));
-    if (color) { all[ref] = { color, text: wordsOf(v), link: readUrl(current.book, current.chapter, v), at: Date.now() }; p.classList.add('hc-' + color); }
-    else delete all[ref];
-    H.set(all); closeHlBar(); return;
-  }
-  if (e.target.closest('#hlbar')) return;
-  const p = e.target.closest('p[data-v]');
-  if (!p || String(window.getSelection()).trim()) return;      // selecting text to copy is not a tap
-  const was = p.classList.contains('picked'); closeHlBar(); if (was) return;
-  p.classList.add('picked');
-  const mine = H.get()[hlRef(current.book, current.chapter, +p.dataset.v)];
-  const bar = document.createElement('div'); bar.id = 'hlbar';
-  bar.innerHTML = `<span class="meta" style="margin:0">Highlight ${esc(current.book)} ${current.chapter}:${p.dataset.v}</span>` +
-    COLORS.map(c => `<button type="button" class="sw hc-${c}${mine && mine.color === c ? ' on' : ''}" data-color="${c}" title="${c}" aria-label="Highlight ${c}"></button>`).join('') +
-    (mine ? '<button type="button" data-color="">Remove</button>' : '') +
-    STUDY.tools(`${current.book} ${current.chapter}:${p.dataset.v}`);
-  p.after(bar);
-});
+function closeHlBar() { UL.close(); }                  // the bar that opens when a verse is tapped, and its taps, are in underline.js
 function drawHighlights() {
   const all = H.get(), refs = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
   $('#hlList').innerHTML = refs.length ? `<h2 class="h3">Your highlights</h2>` + refs.map(r =>
@@ -1537,6 +1514,7 @@ readingLook(); drawStart(); labels();
 <script src="/static/account.js"></script>
 <script src="/static/notify.js"></script>
 <script src="/static/study.js"></script>
+<script src="/static/underline.js"></script>
 <script src="/static/dictionary.js"></script>
 <script src="/static/listen.js"></script>
 <script src="/static/friends.js"></script>
