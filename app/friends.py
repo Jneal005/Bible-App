@@ -22,6 +22,7 @@ import secrets
 import time
 
 from . import accounts, community, db, home, listen, plans, trivia
+from .chat import VERSIONS
 from .personal import CARE_RE
 
 NAME_MAX, NOTE_MAX, PRAYER_MAX, TITLE_MAX = 30, 200, 600, 40
@@ -62,7 +63,7 @@ db.register(
         user_id    TEXT   NOT NULL,
         to_id      TEXT   NOT NULL DEFAULT '',
         group_id   BIGINT NOT NULL DEFAULT 0,
-        reference  TEXT   NOT NULL DEFAULT '',      -- 'John 3:16', or several: 'John 3:16-18; Romans 8:28'
+        reference  TEXT   NOT NULL DEFAULT '',      -- 'John 3:16', or several: 'John 3:16-18; Romans 8:28 (BSB)'
         note       TEXT   NOT NULL DEFAULT '',
         created_at BIGINT NOT NULL
     )""",
@@ -315,11 +316,14 @@ def _others(con, uid: str, thing: int) -> list[str]:
 
 
 def _passage(bible, reference: str) -> dict:
-    verses = home.lookup_range(bible, reference)
+    """'John 3:16' is the KJV; 'John 3:16 (BSB)' is another public-domain Bible. No others may be copied this freely."""
+    m = re.match(r"^(.+) \((\w+)\)$", reference)
+    version = m.group(2) if m else "KJV"
+    verses = home.lookup_range(bible, m.group(1) if m else reference, VERSIONS[version][1]) if version in VERSIONS else []
     if not 1 <= len(verses) <= 10:
         raise FriendError("Please choose a verse, such as John 3:16.")
     first = verses[0]["reference"]
-    return {"reference": first + (f"-{verses[-1]['verse']}" if len(verses) > 1 else ""), "text": " ".join(v["text"] for v in verses), "link": verses[0]["link"]}
+    return {"reference": first + (f"-{verses[-1]['verse']}" if len(verses) > 1 else "") + (f" ({version})" if version != "KJV" else ""), "text": " ".join(v["text"] for v in verses), "link": verses[0]["link"]}
 
 
 def _passages(bible, reference: str) -> list[dict]:
@@ -442,7 +446,7 @@ def start(bible, uid: str, kind: str, to: list[str], group: int, what: str, tell
         elif kind == "plan":
             body = {"plan": what, "title": _plan(bible, what)["title"]}
         elif kind == "memory":
-            body = {"reference": _passage(bible, what.split("-")[0])["reference"]}
+            body = {"reference": _passage(bible, re.split(r"-| \(", what)[0])["reference"]}
         else:
             body, group = {"name": _words(what, TITLE_MAX, "group name").replace("\n", " ")}, 0
             if not re.search(r"\w", body["name"]):

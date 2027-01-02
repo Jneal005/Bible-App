@@ -128,15 +128,15 @@ def devotional(con, ref: str):
             "questions": QUESTIONS, "reflection": None}
 
 
-def lookup_range(con, ref: str) -> list[dict]:
-    """'Matthew 5:3-12' or 'John 3:16' -> every verse in that span, in order."""
+def lookup_range(con, ref: str, table: str = "verses") -> list[dict]:
+    """`table` is one of chat.VERSIONS's, never anything typed. 'Matthew 5:3-12' or 'John 3:16' -> every verse in that span, in order."""
     m = re.match(r"^(.+) (\d+):(\d+)(?:-(\d+))?$", ref)
     book = resolve_book(con, m.group(1)) if m else None
     if not book:
         return []
     v1 = int(m.group(3)); v2 = int(m.group(4) or v1)
     rows = con.execute(
-        """SELECT b.name, v.chapter, v.verse, v.text FROM verses v JOIN books b ON b.id = v.book_id
+        f"""SELECT b.name, v.chapter, v.verse, v.text FROM {table} v JOIN books b ON b.id = v.book_id
            WHERE v.book_id = ? AND v.chapter = ? AND v.verse BETWEEN ? AND ? ORDER BY v.verse""",
         (book["id"], int(m.group(2)), v1, v2)).fetchall()
     return [_verse_dict(r) for r in rows]
