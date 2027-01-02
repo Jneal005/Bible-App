@@ -5,6 +5,7 @@
    pick. voices/v1/times/<id>.json says when each verse begins, so the page can follow along and single verses can be played:
      with `src`, one file for each chapter:    {"GEN 1": [seconds of verse 1, of verse 2, ...]}
      with `part`, several chapters in a file:  {"GEN 1": [file, end, title, verse 1, verse 2, ...]}
+   "heads" there is the size in bytes of what comes before the sound in each file, at 8,000 bytes a second after that.
    A chapter that is not there is not in the recording (with `part`), or plays without following along (with `src`). */
 const NV = (() => {
   const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
@@ -15,7 +16,7 @@ const NV = (() => {
       { id: 'armenta', by: 'Michael Armenta', part: n => `https://archive.org/download/bible_kjv_complete_2001_librivox/bible_${three(n)}_kjv_64kb.mp3` },
     ] },
     BSB: { bible: 'Berean Standard Bible', readers: [
-      { id: 'souer', by: 'Bob Souer', src: (b, c) => `https://openbible.com/audio/souer/BSB_${three(b + 1).slice(1)}_${CODES[b] === 'TIT' ? 'Tts' : titled(CODES[b])}_${three(c)}.mp3` },
+      { id: 'souer', by: 'Bob Souer', stream: true, src: (b, c) => `https://openbible.com/audio/souer/BSB_${three(b + 1).slice(1)}_${CODES[b] === 'TIT' ? 'Tts' : titled(CODES[b])}_${three(c)}.mp3` },
       { id: 'hays', by: 'Barry Hays', src: (b, c) => `https://archive.org/download/cover-to-cover-audio-bsb-hays/${CODES[b]}_${three(c)}.mp3` },
     ] },
     WEB: { bible: 'World English Bible', readers: [
@@ -63,9 +64,38 @@ const NV = (() => {
   // where in which file the words are: { file, starts, end }, or null if they are not in this recording
   async function place(t) {
     const mine = (await timesOf(t.id))[t.key];
-    if (t.part) return mine ? { file: t.part(mine[0]), end: mine[1], title: mine[2], starts: mine.slice(3) } : null;
+    if (t.part) return mine ? { file: t.part(mine[0]), number: mine[0], end: mine[1], title: mine[2], starts: mine.slice(3) } : null;
     return { file: t.src, end: Infinity, title: 0, starts: mine || null };
   }
+  /* ---------- getting a recording before it is asked for, and keeping it between pages ---------- */
+  const kept = new Map(), KEEP = 8, nameOf = t => [t.id, t.key, t.verses].join(' ');      // name -> { sound: a promise of { url, from }, done, stop }
+  function fetchTape(t) {
+    const name = nameOf(t), old = kept.get(name); if (old) { kept.delete(name); kept.set(name, old); return old; }      // newest last
+    const stop = new AbortController(), it = { done: null, stop, whole: !t.verses };
+    it.sound = (async () => {
+      const where = await place(t); let from = 0, range = null;
+      if (t.part) {                                        // only this chapter, or these verses, out of a file of several chapters
+        const way = where && stretches(where, t.verses), head = (await timesOf(t.id)).heads?.[where?.number - 1]; if (!way || !(head > 0)) throw new Error('not here');
+        from = way[0][0]; range = `bytes=${Math.round(head + from * 8000)}-${Math.round(head + (Math.max(...way.map(w => w[1])) + .2) * 8000)}`;
+      }
+      const res = await fetch(where.file, { signal: stop.signal, headers: range ? { Range: range } : {} });
+      if (res.status !== (range ? 206 : 200)) { stop.abort(); throw new Error(res.status); }
+      const url = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: 'audio/mpeg' })); return it.done = { url, from };
+    })();
+    it.sound.catch(() => { if (kept.get(name) === it) kept.delete(name); });      // it streams instead
+    kept.set(name, it);
+    for (const [n, x] of kept) { if (kept.size <= KEEP) break; if (!x.done || au.src !== x.done.url) { kept.delete(n); x.stop.abort(); if (x.done) URL.revokeObjectURL(x.done.url); } }
+    return it;
+  }
+  /* A page calls this for what it may be asked to read, so that Listen starts at once. Verses are small. A whole chapter is about
+     2 MB, so that waits until this visitor has listened to one before. `next`: it is for the page after this one. */
+  function prepare(tapes, next) {
+    const t = tapes?.[0]; if (!t) return; place(t);
+    if (!next) for (const [n, x] of kept) if (x.whole && !x.done && n !== nameOf(t)) { kept.delete(n); x.stop.abort(); }      // they moved on
+    if (t.stream || navigator.connection?.saveData || !t.verses && !ls('heard', '')) return;
+    fetchTape(t);
+  }
+
   // the stretches of sound to play: [from, to, the first verse in it]. Neighbouring verses are one stretch
   function stretches({ end, title, starts }, verses) {
     if (!verses) return [[title, end, 0]];
@@ -76,14 +106,20 @@ const NV = (() => {
 
   /* plays a recording, lighting up each verse. items[0] is the chapter's name and items[1] its first verse; with `verses`, there is
      one item for each, or one for them all. `instead(i)` takes over from item i when no recording can be played. */
+  let told = '';                                             // whose name was shown last
   async function playTape([t, ...others], items, { live, mark, end, instead }) {
-    let at = -1, heard = false, stuck = 0, way = null, n = 0;
-    const over = () => { clearTimeout(stuck); still(); if (!live()) return; note(''); !heard && others.length ? playTape(others, items, { live, mark, end, instead }) : instead(Math.max(at, 0)); };
+    let at = -1, heard = false, stuck = 0, way = null, n = 0, got = null;
+    const over = () => {
+      clearTimeout(stuck); still(); if (!live()) return; note('');
+      if (got && !heard) return playTape([{ ...t, plain: true }, ...others], items, { live, mark, end, instead });      // the kept copy won't play: stream it
+      !heard && others.length ? playTape(others, items, { live, mark, end, instead }) : instead(Math.max(at, 0)); };
     const wait = ms => { clearTimeout(stuck); stuck = setTimeout(() => live() && over(), ms); };      // the internet is too slow, or the other site is down
     wait(8000); setTimeout(() => live() && !heard && taping === t && note(`Getting ${t.by}\u2019s recording\u2026`), 900);
-    taping = t; if (t.part || t.verses) wake();
-    const where = t.part || t.verses ? await place(t) : { file: t.src, end: Infinity, title: 0, starts: null }; if (!live() || taping !== t) return clearTimeout(stuck);
+    const ready = !t.plain && kept.get(nameOf(t)); taping = t; if (t.part || t.verses || ready) wake();
+    let where = t.part || t.verses ? await place(t) : { file: t.src, end: Infinity, title: 0, starts: null }; if (!live() || taping !== t) return clearTimeout(stuck);
     way = where && stretches(where, t.verses); if (!way) return over();
+    got = ready && (ready.done || await Promise.race([ready.sound.catch(() => null), new Promise(r => setTimeout(r, 1500))])); if (!live() || taping !== t) return clearTimeout(stuck);
+    if (got) { const less = x => x - got.from; where = { ...where, file: got.url, starts: where.starts?.map(less) }; way = way.map(([a, b, v]) => [less(a), less(b), v]); }
     if (!where.starts) place(t).then(w => { where.starts = w.starts; });      // the sound needn't wait for these
     const finish = () => { clearTimeout(stuck); clearTimeout(cut); if (!live()) return; if (++n < way.length) { au.currentTime = way[n][0]; au.play().catch(() => {}); wait(8000); } else { still(); end(); } };
     const follow = () => {
@@ -91,7 +127,7 @@ const NV = (() => {
       const now = au.currentTime, [from, to] = way[n]; if (now < from - 1 || now > to + 2) return;      // still on its way there
       au.muted = false; clearTimeout(cut); if (now >= to) return finish();
       if (to - now < .6) cut = setTimeout(finish, (to - now) * 1000 / au.playbackRate);
-      if (now > from) { if (!heard) { heard = true; note(`Read by ${t.by}`, 4000); } wait(20000); }
+      if (now > from) { if (!heard) { heard = true; note(told === t.by ? '' : `Read by ${t.by}`, 4000); told = t.by; if (!t.verses) lset('heard', '1'); } wait(20000); }
       let v = 0; while (where.starts && v < where.starts.length && now >= where.starts[v] - .05) v++;
       const i = !t.verses ? v : items.length === 1 ? 0 : t.verses.indexOf(v);
       if (i !== at && items[i]) mark(items[at = i]);
@@ -166,5 +202,5 @@ const NV = (() => {
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-voices]')) { e.preventDefault(); settings(false); menu(false); open(); } });
   draw();
-  return { tape, verse, playTape, play, wake, stop, hush, note, open, draw, piece };
+  return { tape, verse, prepare, playTape, play, wake, stop, hush, note, open, draw, piece };
 })();
