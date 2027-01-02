@@ -1,11 +1,11 @@
-/* Underlining: a tap on a verse in the reader underlines it, and the line stays until the verse is tapped again, also after
-   leaving the chapter. Kept as `underlines` in this browser, and in the account when signed in: 'John 3:16' -> { text, link, at }.
-   The verses tapped since the bar opened are the picked ones (p.picked): the bar's colours and tools are for those. Any
-   underlined verses, from any chapter, can be sent together. The words kept and sent are the ones on screen when
+/* Underlining: a tap on a verse in the reader underlines it, until it is tapped again or they leave the chapter. Nothing is
+   saved: `held` is the open chapter's lines, 'John 3:16' -> { text, link }. Changing translation keeps them.
+   The verses tapped since the bar opened are the picked ones (p.picked): the bar's colours and tools are for those, and
+   the chapter's other underlined verses can be added when sending. The words sent are the ones on screen when
    that Bible is in the public domain (`from` says which, if it isn't the KJV), and the King James Version's for the others,
    whose publishers limit copying. */
 const UL = (() => {
-  const all = () => jget('underlines', '{}'), keep = o => lset('underlines', JSON.stringify(o));
+  let held = {}, place = '';                             // place: the chapter they belong to
   const refOf = p => hlRef(current.book, current.chapter, +p.dataset.v), verses = () => [...document.querySelectorAll('#reader p[data-v]')];
   const picked = () => verses().filter(p => p.classList.contains('picked'));
   const nameOf = id => (extras || []).find(t => t.id === id)?.name || (id === 'KJV' ? 'King James Version' : id);
@@ -18,12 +18,11 @@ const UL = (() => {
 
   /* ---------- putting verses in order, and side by side into ranges ---------- */
   function sorted(refs) {
-    const place = b => books.findIndex(x => x.name === b);
-    return refs.map(ref => ({ ref, ...split(ref) })).sort((a, b) => place(a.book) - place(b.book) || a.ch - b.ch || a.v - b.v);
+    return refs.map(ref => ({ ref, ...split(ref) })).sort((a, b) => a.v - b.v);
   }
   const MOST = 10;                                       // verses in one range, the most app/friends.py takes
   function passages(refs) {                              // John 3:16, John 3:17 and John 3:19 -> John 3:16-17 and John 3:19
-    const held = all(), out = [];
+    const out = [];
     for (const x of sorted(refs)) {
       const it = held[x.ref], l = out.at(-1), from = it.from || 'KJV';
       if (l && l.book === x.book && l.ch === x.ch && l.to === x.v - 1 && l.from === from && l.to - l.v < MOST - 1) { l.to = x.v; l.text += ' ' + it.text; }
@@ -39,21 +38,23 @@ const UL = (() => {
   /* ---------- in the reader ---------- */
   function paint() {
     if (!current) return;
-    const held = all(); let n = 0;
-    verses().forEach(p => { const yes = refOf(p) in held; n += yes; p.classList.toggle('ul', yes); if (!yes) p.classList.remove('picked'); });
+    const here = `${current.book} ${current.chapter}`; if (place !== here) { held = {}; place = here; }
+    verses().forEach(p => { const yes = refOf(p) in held; if (yes) Object.assign(held[refOf(p)], { from: undefined }, words(+p.dataset.v)); p.classList.toggle('ul', yes); if (!yes) p.classList.remove('picked'); });
+    const n = Object.keys(held).length;                        // also those on another part of a long chapter
     const end = $('#ulEnd'); if (end) end.innerHTML = n ? `<button type="button" data-ul="chapter">${ic('share')} Send the ${n === 1 ? 'verse' : count(n)} you underlined here</button>` : '';
   }
   function set(p, yes) {
-    const held = all(), ref = refOf(p), v = +p.dataset.v;
+    const ref = refOf(p), v = +p.dataset.v;
     if (yes && !held[ref]) {
-      held[ref] = { ...words(v), link: readUrl(current.book, current.chapter, v), at: Date.now() }; USAGE.did('underline');
+      held[ref] = { ...words(v), link: readUrl(current.book, current.chapter, v) }; USAGE.did('underline');
     }
     if (!yes) delete held[ref];
-    keep(held); p.classList.toggle('picked', yes); paint();
+    p.classList.toggle('picked', yes); paint();
   }
   function pick(p) { set(p, true); bar(p); }             // underline it, or keep its line, and open its tools
   function tap(p) { if (p.classList.contains('ul')) { set(p, false); bar(); } else pick(p); }
   function close() { document.getElementById('hlbar')?.remove(); picked().forEach(p => p.classList.remove('picked')); }
+  function clear() { held = {}; close(); paint(); }
   function bar(last) {
     document.getElementById('hlbar')?.remove();
     const on = picked(); if (!on.length) return;
@@ -86,12 +87,11 @@ const UL = (() => {
     const p = e.target.closest('p[data-v]');
     if (p && !String(getSelection()).trim()) tap(p);     // selecting text to copy is not a tap
   });
-  $('#rend').addEventListener('click', e => { if (e.target.closest('[data-ul=chapter]')) send(verses().filter(p => p.classList.contains('ul')).map(refOf)); });
+  $('#rend').addEventListener('click', e => { if (e.target.closest('[data-ul=chapter]')) send(Object.keys(held)); });
 
   /* ---------- sending: the verses asked for are ticked, and the other underlined ones can be added ---------- */
-  async function send(refs) {
-    if (!books.length) await loadBooks();
-    const held = all(), can = sorted(Object.keys(held).filter(r => held[r].text)).map(x => x.ref), first = can.filter(r => refs.includes(r)), rest = can.filter(r => !refs.includes(r));
+  function send(refs) {
+    const can = sorted(Object.keys(held).filter(r => held[r].text)).map(x => x.ref), first = can.filter(r => refs.includes(r)), rest = can.filter(r => !refs.includes(r));
     const row = r => `<label class="ulPick"><input type="checkbox" value="${esc(r)}"${refs.includes(r) ? ' checked' : ''}><span><b>${esc(r)}${held[r].from ? ` (${esc(held[r].from)})` : ''}</b>${esc(held[r].text)}</span></label>`;
     const into = STUDY.dialog('Send verses', first.map(row).join('') + (rest.length ? `<details${first.length ? '' : ' open'}><summary>${first.length ? 'Add other' : 'Your'} underlined verses (${rest.length})</summary>${rest.map(row).join('')}</details>` : '') +
       `<div class="ulSend"><div class="row">${navigator.share ? '<button type="button" class="primary" data-ul="share">Share</button>' : ''}<button type="button" data-fr="verse">Send to a friend</button><button type="button" data-ul="copy"${navigator.share ? '' : ' class="primary"'}>Copy</button></div><p class="meta" id="ulSaid" role="status"></p></div>`);
@@ -110,16 +110,5 @@ const UL = (() => {
     };
   }
 
-  /* ---------- the list in the journal ---------- */
-  function list() {
-    const held = all(), refs = Object.keys(held).sort((a, b) => held[b].at - held[a].at);
-    $('#ulList').innerHTML = refs.length ? `<h2 class="h3">Your underlined verses</h2><p><button type="button" data-ul="all">${ic('share')} Send verses</button></p>` + refs.map(r =>
-      `<div class="verse"><a class="ref nav" href="${esc(held[r].link)}">${esc(r)}${held[r].from ? ` (${esc(held[r].from)})` : ''}</a>${esc(held[r].text)} <a href="#" data-unul="${esc(r)}" role="button" aria-label="Remove the line under ${esc(r)}" title="Remove the line" style="color:var(--muted);text-decoration:none;margin-left:8px">\u00d7</a></div>`).join('') : '';
-  }
-  $('#ulList').addEventListener('click', e => {
-    if (e.target.closest('[data-ul=all]')) return send([]);
-    const a = e.target.closest('[data-unul]'); if (!a) return;
-    e.preventDefault(); const held = all(); delete held[a.dataset.unul]; keep(held); list(); close(); paint();
-  });
-  return { paint, pick, words, nameOf, close, send, list, others: ref => Object.keys(all()).filter(r => r !== ref).length };
+  return { paint, pick, words, nameOf, close, send, clear, others: ref => Object.keys(held).filter(r => r !== ref).length };
 })();

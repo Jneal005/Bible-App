@@ -324,7 +324,7 @@
   <a href="/?tab=search" class="nav" data-tab="search"><svg class="ic"><use href="#i-find"/></svg><span>Search<small>Find any word or phrase</small></span></a>
   <a href="/?tab=dictionary" class="nav" data-tab="dictionary"><svg class="ic"><use href="#i-dict"/></svg><span>Dictionary<small>What words mean, and who people were</small></span></a>
   <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
-  <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and marked verses</small></span></a>
+  <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
   <a href="/?tab=friends" class="nav" data-tab="friends"><svg class="ic"><use href="#i-friends"/></svg><span>Friends<small>Read, play and pray together</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
@@ -424,7 +424,7 @@
     <div id="pro"></div>
     <div class="chips" id="jFilters" style="margin:10px 0"></div>
     <div id="jl"></div>
-    <div id="ntList"></div><div id="ulList"></div><div id="hlList"></div>
+    <div id="ntList"></div><div id="hlList"></div>
   </section>
 
   <section id="plans" hidden>
@@ -481,7 +481,7 @@
 
   <section id="account" hidden>
     <h2 class="pt">Your account</h2>
-    <div class="meta">Sign in to keep your journal, underlines, highlights, notes, reading progress and saved verses on every device you use.</div>
+    <div class="meta">Sign in to keep your journal, highlights, notes, reading progress and saved verses on every device you use.</div>
     <div id="acBox"></div>
     <div class="card" id="upBox"><h3>App updates</h3><p id="upState" role="status"></p><button type="button" id="upBtn">Check for updates</button></div>
   </section>
@@ -572,9 +572,10 @@ function show(tab) {
 function route() {
   stopSpeech(); keepAll(); keepSpot(); DICT.close(); FRIENDS.leaving();
   if (new URLSearchParams(location.search).get('tab') !== 'picture') PBK.close();
+  const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
+  if (!m || !current || m[1].toLowerCase() !== current.book.toLowerCase() || +m[2] !== current.chapter) UL.clear();      // left the chapter
   const dm = decodeURIComponent(location.pathname).match(/^\/devotional\/(.+)\/(\d+)\/(\d+)$/);
   if (dm) { show('devo'); openDevo(`${dm[1]} ${dm[2]}:${dm[3]}`); return; }
-  const m = decodeURIComponent(location.pathname).match(/^\/read\/(.+)\/(\d+)$/);
   if (m) { show('read'); loadChapter(m[1], +m[2]); return; }
   const t0 = new URLSearchParams(location.search).get('tab');
   if (t0 === 'continue') { resume = true; drawStart(); STUDY.next().then(url => { history.replaceState({}, '', url || $('[data-start]').getAttribute('href')); route(); }); return; }      // from the reading reminder: today's part of a plan, or where they left off
@@ -693,7 +694,7 @@ async function loadChapter(book, ch, part = 1) {
       (other || current).verses.map(v => `<p id="verse-${v.verse}" data-v="${v.verse}" class="${hlClass(current.book, current.chapter, v.verse)}"><sup>${v.verse}</sup>${esc(v.text)}</p>`).join('');
     aloud = (other && t.listen ? other : current).verses; onDevice = !!(other && t.on_device);
     $('#rprev').disabled = !current.prev; $('#rnext').disabled = !current.next;
-    const tap = `<span id="dwTip"></span> Underlines, highlights and notes stay in ${kept()}.`;
+    const tap = `<span id="dwTip"></span> Highlights and notes stay in ${kept()}.`;
     $('#rend').innerHTML = '<div id="rdone"></div><div id="ulEnd"></div>' + (more ? `<div class="row" style="justify-content:center;margin-bottom:16px"><button type="button" data-part="${n - 1}"${n > 1 ? '' : ' disabled'}>Earlier verses</button><button type="button" data-part="${n + 1}"${n < other.parts ? '' : ' disabled'}>More verses</button></div>` : '') +
       (current.next ? `<a class="btn primary nav" href="${readUrl(current.next.book, current.next.chapter)}">Next: ${esc(current.next.book)} ${current.next.chapter}</a>` : '') +
       (other ? `<div class="meta">${tap}</div><div class="meta">${esc(t.notice)} ${linksOf(t)} \u00b7 <a class="nav" href="/?tab=copyright">About this translation</a></div>` : `<div class="meta">King James Version. ${tap}</div>`);
@@ -975,7 +976,7 @@ document.addEventListener('keydown', e => {
 });
 let jFilter = null;
 function showJournal() {
-  drawProfile(); STUDY.drawNotes(); UL.list(); drawHighlights();
+  drawProfile(); STUDY.drawNotes(); drawHighlights();
   const j = J.get();
   let keys = Object.keys(j).filter(k => j[k].versions.at(-1).text).sort((a, b) => j[b].versions.at(-1).at - j[a].versions.at(-1).at);
   const allTags = [...new Set(keys.flatMap(k => j[k].tags || []))].sort();
