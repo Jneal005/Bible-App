@@ -979,27 +979,64 @@ def shelf(board, monkeypatch):
 
 def test_translations_are_off_until_a_key_is_set(shelf, monkeypatch):
     listed = client.get("/api/translations").json()
-    assert [t["id"] for t in listed] == ["BSB", "ESV", "NLT", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
+    assert [t["id"] for t in listed] == ["BSB", "BBE", "WEB", "ESV", "NLT", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
     monkeypatch.delenv("ESV_API_KEY")
-    assert [t["id"] for t in client.get("/api/translations").json()] == ["BSB", "NLT", "NIV"]
+    assert [t["id"] for t in client.get("/api/translations").json()] == ["BSB", "BBE", "WEB", "NLT", "NIV"]
     assert client.get("/api/translation/ESV/John/3").status_code == 404
     assert shelf.calls == []
 
 
-def test_bsb_is_complete_and_our_own(shelf):
+def test_our_own_bibles_are_complete(shelf):
     con = main.search.connect()
-    assert con.execute("SELECT COUNT(*) FROM bsb WHERE verse > 0").fetchone()[0] == 31086
     chapters = "SELECT DISTINCT book_id, chapter FROM "
-    assert not con.execute(f"{chapters} verses EXCEPT {chapters} bsb").fetchall()
-    assert not con.execute("SELECT 1 FROM bsb WHERE text = '' OR instr(text, char(92)) OR instr(text, '|')").fetchall()
+    for name, verses in (("bsb", 31086), ("bbe", 31067), ("web", 31098)):
+        assert con.execute(f"SELECT COUNT(*) FROM {name} WHERE verse > 0").fetchone()[0] == verses
+        assert con.execute(f"SELECT COUNT(*) FROM {name} WHERE verse = 0").fetchone()[0] == 116      # the psalms with a title
+        assert not con.execute(f"{chapters} verses EXCEPT {chapters} {name}").fetchall()
+        assert not con.execute(f"SELECT 1 FROM {name} WHERE text = '' OR instr(text, char(92)) OR instr(text, '|') OR instr(text, '*')").fetchall()
     con.close()
     psalm = client.get("/api/translation/BSB/Psalms/23").json()
     assert psalm["intro"] == "A Psalm of David." and psalm["verses"][0]["text"] == "The LORD is my shepherd; I shall not want."
-    john = client.get("/api/translation/BSB/John/3").json()
-    assert len(john["verses"]) == 36 and john["verses"][15]["text"].startswith("For God so loved the world that He gave")
+    for version, start in (("BSB", "For God so loved the world that He gave"), ("BBE", "For God had such love for the world"),
+                           ("WEB", "For God so loved the world, that he gave his only born Son")):
+        john = client.get(f"/api/translation/{version}/John/3").json()
+        assert len(john["verses"]) == 36 and john["verses"][15]["text"].startswith(start)
     assert 21 not in [v["verse"] for v in client.get("/api/translation/BSB/Matthew/17").json()["verses"]]      # only a footnote in the BSB
     assert client.get("/api/translation/BSB/Psalms/151").status_code == 404
     assert shelf.calls == []                                # no publisher's service is asked
+
+
+def test_ask_answers_from_the_bible_that_was_picked(shelf):
+    seen = []
+
+    class Spy:
+        def complete(self, system, messages, max_tokens=900):
+            seen.append((system, messages[-1]["content"]))
+            return '["shepherd"]' if "JSON array" in system else "Love. [[John 3:16]]"
+    main.app.dependency_overrides[main.get_llm] = lambda: Spy()
+    ask = lambda message, **more: client.post("/api/chat", json={"message": message, **more})
+    r = ask("What does John 3:16 mean?", version="BBE").json()
+    assert r["version"] == "BBE" and r["quotes"]["John 3:16"][0]["text"].startswith("For God had such love")
+    assert "ONLY from the Bible in Basic English" in seen[-1][0] and "For God had such love" in seen[-1][1]
+    assert "only begotten" not in seen[-1][1]
+    r = ask("What does John 3:16 mean?").json()             # the KJV unless another is picked
+    assert r["version"] == "KJV" and "only begotten" in seen[-1][1] and "King James Version" in seen[-1][0]
+    seen.clear()
+    r = ask("Tell me about sheep", version="WEB").json()    # nothing curated: words are looked up in that Bible itself
+    web = {v["text"] for v in client.get("/api/translation/WEB/" + r["verses"][0]["link"].split("/read/")[1].split("#")[0]).json()["verses"]}
+    assert r["verses"][0]["text"] in web and "World English Bible" in seen[0][0]
+    seen.clear()
+    r = ask("Acts 8:37", version="BSB").json()
+    assert r["mode"] == "no_results" and "Berean Standard Bible doesn't have that verse" in r["answer"] and not seen
+    for version in ("NLT", "ESV", "NIV", "bsb; DROP"):      # text that may never go to an AI
+        assert ask("What is faith?", version=version).status_code == 422
+    assert shelf.calls == [] and not seen
+
+
+def test_ask_only_offers_bibles_in_the_public_domain():
+    from app import chat
+    assert {v for v, info in translations.INFO.items() if info.get("ask")} == set(chat.VERSIONS) - {"KJV"}
+    assert all(not translations.INFO[v]["env"] for v in chat.VERSIONS if v != "KJV")
 
 
 def test_esv_chapter(shelf):
@@ -1056,7 +1093,7 @@ def test_nlt_comes_without_the_niv(shelf, monkeypatch):
     monkeypatch.delenv("NIV_PERMISSION")
     shelf.calls.clear()
     listed = {t["id"]: t for t in client.get("/api/translations").json()}
-    assert list(listed) == ["BSB", "ESV", "NLT"]
+    assert list(listed) == ["BSB", "BBE", "WEB", "ESV", "NLT"]
     assert listed["NLT"]["listen"] and listed["NLT"]["on_device"] and "listen" not in listed["ESV"]
     assert client.get("/api/translation/NIV/Psalms/3").status_code == 404
     assert translations.db.run("SELECT COUNT(*) FROM translation_chapters") == [(0,)]
@@ -1206,6 +1243,20 @@ def test_every_survey_goal_can_be_counted():
     js = client.get("/static/survey.js").text
     goals = dict(re.findall(r"\['(\w+)', '([^']+)'\]", re.search(r"const GOALS = (.*);", js).group(1)))
     assert {**goals, "own": "Typed their own"} == usage.GOALS               # a new goal needs its name in app/usage.py
+
+
+def test_invite_messages_are_compared_by_who_joined(board):
+    assert use(invites={"sent:step": 3, "sent:own": 1}) == 204 and use(invites={"joined:step": 2}) == 204
+    got = {m["name"]: (m["sent"], m["joined"]) for m in usage_report().json()["invites"]}
+    assert got[usage.INVITES["step"]] == (3, 2) and got["Wrote their own"] == (1, 0) and got[usage.INVITES["grow"]] == (0, 0)
+    assert use(invites={"sent:come and read": 1}) == 422                    # never anyone's own words
+
+
+def test_every_invite_message_can_be_counted():
+    js = client.get("/static/friends.js").text
+    sent = dict(re.findall(r"(\w+): '([^']+)'", re.search(r"const INVITES = \{(.*?)\};", js, re.S).group(1)))
+    assert {**{k: t.replace("\\u2019", "’") for k, t in sent.items()}, "own": "Wrote their own"} == usage.INVITES
+    assert set(re.search(r"\^\((grow[^)]*)\)", client.get("/static/usage.js").text).group(1).split("|")) == set(usage.INVITES)
 
 
 def test_every_animated_story_can_be_counted():

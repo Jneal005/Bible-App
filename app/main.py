@@ -128,7 +128,7 @@ def api_translations():
 @app.get("/api/translation/{version}/{book}/{chapter}")
 def api_translation(version: str, book: str, chapter: int, request: Request, part: int = Query(1, ge=1, le=9), con=Depends(get_con)):
     slow = "That translation is busy right now."
-    if version != "BSB":                                    # that one is our own copy, so it costs nobody anything
+    if translations.INFO.get(version, {}).get("env"):        # the others are our own copies, so they cost nobody anything
         rate_limit(request, limit=40, window=60, bucket="translation", message=slow)
     if version == "ESV":                                    # Crossway's limits for the whole site, kept just under
         for limit, window in ((55, 60), (950, 3600), (4900, 86400)):
@@ -150,12 +150,13 @@ class Turn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     history: list[Turn] = []
+    version: Literal["KJV", "BSB", "BBE", "WEB"] = "KJV"      # only Bibles in the public domain may go to the AI
 
 
 @app.post("/api/chat")
 def api_chat(req: ChatRequest, request: Request, con=Depends(get_con), ai=Depends(get_llm)):
     rate_limit(request)
-    return chat.answer_question(con, ai, req.message, [t.model_dump() for t in req.history])
+    return chat.answer_question(con, ai, req.message, [t.model_dump() for t in req.history], req.version)
 
 
 @app.get("/api/stories")
@@ -854,6 +855,7 @@ class UsageReport(BaseModel):
     actions: dict[Literal[tuple(usage.ACTIONS)], Count] = {}
     uses: dict[Literal[tuple(usage.USES)], Use] = {}
     survey: set[Literal[tuple(usage.SURVEY)]] = set()
+    invites: dict[Literal[tuple(usage.INVITED)], Count] = {}
 
 
 @app.post("/api/usage", status_code=204)
@@ -863,7 +865,7 @@ def api_usage(req: UsageReport, request: Request):
         raise HTTPException(422, "This device's date looks wrong.")
     usage.record(req.day, req.first_today, req.new_person, (req.device, req.hour) if req.new_visit else None,
                  {k: (p.seconds, p.times) for k, p in req.pages.items()}, req.actions,
-                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey)
+                 {k: (u.times, u.first_today) for k, u in req.uses.items()}, req.survey, req.invites)
 
 
 @app.get("/api/usage", dependencies=[Depends(admin)])
