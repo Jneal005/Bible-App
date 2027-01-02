@@ -22,7 +22,7 @@ ACTIONS = {"listen": "Listen to the Bible read aloud", "highlight": "Highlight a
            "practise": "Practise a verse", "words": "Look up the words of a verse", "define": "Look up a word in the dictionary", "note": "Write a note on a verse", "share": "Share a verse",
            "friend": "Add a friend", "sendverse": "Send a verse to a friend", "challenge": "Play a trivia challenge with a friend", "planwith": "Read a plan with friends",
            "listenwith": "Listen together", "askprayer": "Ask friends for prayer", "prayfor": "Pray for a friend, or say Amen", "cheer": "Cheer a friend on",
-           "learnwith": "Learn a verse with a friend", "group": "Start or join a group"}
+           "learnwith": "Learn a verse with a friend", "group": "Start or join a group", "chat": "Message a friend"}
 DEVICES = {"phone": "Phone or tablet browser", "app": "Home Screen app", "computer": "Computer"}
 NOTICES = {"verse": "Verse of the day", "community": "Community news", "reading": "Reading reminder", "feedback": "Reviews and ideas", "learn": "Question of the day", "inspire": "Encouragement", "friends": "News from friends"}
 # the animated stories: books opened in Picture Book, taps on the things that move inside them, and pictures in Stories
