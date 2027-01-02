@@ -1406,3 +1406,10 @@ def test_reading_and_notes_follow_the_person(auth):
          ("memory", "John 3:16", {"text": "For God", "level": 2, "due": "2027-01-04", "at": 9}, True), ("notes", "John 3:16", {"text": "Love", "at": 9}, True))
     got = {i["kind"]: i["value"] for i in push(b, ("memory", "John 3:16", {"text": "For God", "level": 0, "due": "2027-01-01", "at": 3}, True))["items"]}
     assert set(got) == {"chapters", "days", "plans", "memory", "notes"} and got["memory"]["level"] == 2      # the later practice counts
+
+
+def test_loading_animation_is_ready_before_anything_loads():
+    for page in ("index.html", "usage.html"):
+        html = (main.ROOT / "static" / page).read_text()
+        assert html.index('src="/static/loading.js"') < html.index("fetch(")
+    assert all(client.get(f"/static/loading.{kind}").status_code == 200 for kind in ("js", "css"))

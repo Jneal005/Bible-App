@@ -24,10 +24,10 @@ const FRIENDS = (() => {
     if (q.get('add')) { lset('frInvite', q.get('add')); sset('invited', '1'); lset('frInviteBy', q.get('m') || ''); history.replaceState({}, '', '/?tab=friends'); }
     if (TOGETHER.in() && TOGETHER.in() === q.get('listen')) { box.hidden = true; room.hidden = false; return; }
     TOGETHER.leave(); room.hidden = true; room.innerHTML = ''; box.hidden = false; game = null; shown = '';
-    if (!AC.known) { box.innerHTML = '<div class="empty">Loading\u2026</div>'; return; }      // ready() comes back here
+    if (!AC.known) { box.innerHTML = LOAD.html('Finding your friends\u2026'); return; }      // ready() comes back here
     if (!AC.on) { box.innerHTML = '<div class="card">Friends need accounts, which are not switched on for this site yet.</div>'; return; }
     if (!AC.user) return signedOut();
-    try { await load(); } catch (err) { if (mine === turnNo) box.innerHTML = `<div class="card"><p role="alert">${esc(err.message)}</p><button type="button" data-fr="again">Try again</button></div>`; }
+    try { await LOAD.into(box, 'Finding your friends\u2026', load()); } catch (err) { if (mine === turnNo) box.innerHTML = `<div class="card"><p role="alert">${esc(err.message)}</p><button type="button" data-fr="again">Try again</button></div>`; }
   }
   async function signedOut() {
     const token = ls('frInvite', ''); let who = '';
@@ -227,7 +227,7 @@ const FRIENDS = (() => {
       ${picked !== null ? `<p role="status">${picked === q.answer ? 'Correct!' : 'Not quite.'} See <a class="nav" href="${devoUrl(q.reference)}">${esc(q.reference)}</a></p><button type="button" class="primary" data-fr="nextq">${i + 1 < t.of ? 'Next question' : 'See how you did'}</button>` : ''}</div>`;
   }
   async function finish() {
-    box.innerHTML = back() + '<div class="empty">Adding up\u2026</div>';
+    box.innerHTML = back() + LOAD.html('Adding up\u2026');
     try { await post(`things/${game.t.id}/play`, { picks: game.picks }); USAGE.did('challenge'); } catch (err) { if (err.status !== 409) { box.innerHTML = back() + `<div class="card"><p role="alert">${esc(err.message)}</p><button type="button" data-fr="nextq">Try again</button></div>`; return; } }
     localStorage.removeItem('frPicks'); game = null; await load();
   }

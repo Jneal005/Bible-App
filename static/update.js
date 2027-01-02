@@ -22,7 +22,7 @@ const UPDATE = (() => {
 
   function draw() {
     const b = $('#upBtn'), busy = state === 'checking' || state === 'updating';
-    $('#upState').textContent = SAY[state]();
+    $('#upState').innerHTML = busy ? LOAD.html(SAY[state](), 'line') : SAY[state]();
     b.textContent = state === 'ready' || state === 'updating' ? 'Update now' : 'Check for updates';
     b.classList.toggle('primary', state === 'ready' || state === 'updating'); b.setAttribute('aria-disabled', busy);      // not disabled: that would drop the keyboard's place
   }
@@ -78,7 +78,7 @@ const UPDATE = (() => {
   }
   pop.addEventListener('click', e => {
     const act = e.target.closest('[data-up]')?.dataset.up; if (!act) return;
-    if (act === 'now') { e.target.textContent = 'Updating\u2026'; update(); return; }
+    if (act === 'now') { e.target.innerHTML = LOAD.html('Updating\u2026', 'line'); update(); return; }
     lset('updSaid', newest); lset('updLater', String(Date.now())); place();
   });
   for (const t of ['pointerdown', 'keydown', 'scroll']) window.addEventListener(t, () => { touched = Date.now(); }, { passive: true });

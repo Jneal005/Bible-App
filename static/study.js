@@ -105,7 +105,7 @@ const STUDY = (() => {
   }
   const offer = p => `<div class="card stPlan" data-plan="${p.id}"><h3>${esc(p.title)}</h3><p class="meta">${length(p)}</p><p>${esc(p.about)}</p><button type="button" class="primary" data-pl="start">Start</button></div>`;
   async function showPlans() {
-    try { await load(); } catch (err) { $('#plMine').innerHTML = '<div class="empty">Reading plans could not be loaded right now.</div>'; return; }
+    try { await LOAD.into($('#plMine'), 'Opening the plans\u2026', load()); } catch (err) { $('#plMine').innerHTML = '<div class="empty">Reading plans could not be loaded right now.</div>'; return; }
     drawPlans();
   }
   function drawPlans() {
@@ -272,7 +272,7 @@ const STUDY = (() => {
   /* words */
   async function wordBox(v) {
     USAGE.did('words');
-    const into = dialog(`Words in ${esc(v.ref)}`, '<p class="meta">Loading\u2026</p>'), here = into.parentElement.querySelector('#stT'); let w;
+    const into = dialog(`Words in ${esc(v.ref)}`, LOAD.html('Looking up the words\u2026')), here = into.parentElement.querySelector('#stT'); let w;
     try { w = await api('/api/words?reference=' + encodeURIComponent(v.ref)); } catch (err) { into.innerHTML = `<p>${esc(err.message)}</p>`; return; }
     if (!here.isConnected) return;
     into.innerHTML = `<p class="stVerse">${esc(w.text)}</p>` + (w.old.length ? `<h3>Old words, in today\u2019s English</h3><dl class="stOld">${w.old.map(o => `<dt>${esc(o.word)}</dt><dd>${esc(o.meaning)}</dd>`).join('')}</dl>` : '') +
