@@ -159,8 +159,17 @@ const NT = (() => {
     const who = AC.user ? AC.user.id : ''; if (!able || !prefs() || Notification.permission !== 'granted' || ls('pushOwner', '') === who) return;
     save(prefs()).then(() => lset('pushOwner', who)).catch(() => {});
   }
+  /* For the Admin box: whether this device hears about reported messages. `change` is true, false, or left out to ask.
+     A device with no notifications yet is signed up with everything else off. */
+  async function reports(change) {
+    if (!able) return null;
+    if (change && Notification.permission !== 'granted') { const answer = await Notification.requestPermission(); if (answer !== 'granted') throw new Error('Your browser is not allowing notifications from this site. Allow them in its settings, then try again.'); }
+    if (change && !prefs()) await save(Object.fromEntries(ROWS.map(r => [r[0], OFF]))); else if (change) await save(prefs());
+    const sub = await (await worker()).pushManager.getSubscription(); if (!sub) return false;
+    return (await api('/api/push/reports', { method: 'POST', headers: { 'X-Admin-Key': sget('adminKey') }, body: JSON.stringify({ endpoint: sub.endpoint, ...(change === undefined ? {} : { on: change }) }) })).on;
+  }
   return {
-    due, read, note, owner,
+    due, read, note, owner, reports,
     show() { msg = ''; draw(); if (able) prepare(); },
     start() { invite(); checkIn(); if (able) setTimeout(offer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIn(); }); },
   };
