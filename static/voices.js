@@ -142,29 +142,39 @@ const NV = (() => {
   }
 
   /* ---------- recordings of real people ----------
-     One sound file for each chapter, streamed from the Internet Archive. voices/v1/times/<translation>.json says when each
-     verse begins, {"GEN 1": [seconds of verse 1, of verse 2, ...]}, so the page can follow along. Without it the recording still plays. */
-  const TAPES = { BSB: { by: 'Barry Hays', bible: 'Berean', file: 'https://archive.org/download/cover-to-cover-audio-bsb-hays/' } };
+     One sound file for each chapter, streamed from where it is published, so nothing is stored here and nothing is paid for.
+     The first reader of a translation is the usual one; `tape-<translation>` keeps another pick, or 'app' for the app's voice.
+     voices/v1/times/<id>.json says when each verse begins, {"GEN 1": [seconds of verse 1, of verse 2, ...]}, so the page can
+     follow along. Without it the recording still plays. */
   const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+  const three = n => String(n).padStart(3, '0');
+  const TAPES = { BSB: { bible: 'Berean Standard Bible', readers: [
+    { id: 'souer', by: 'Bob Souer', src: (b, c) => `https://openbible.com/audio/souer/BSB_${three(b + 1).slice(1)}_${CODES[b] === 'TIT' ? 'Tts' : CODES[b].toLowerCase().replace(/[a-z]/, x => x.toUpperCase())}_${three(c)}.mp3` },
+    { id: 'hays', by: 'Barry Hays', src: (b, c) => `https://archive.org/download/cover-to-cover-audio-bsb-hays/${CODES[b]}_${three(c)}.mp3` },
+  ] } };
   const times = {}, timesOf = id => times[id] ||= fetch(START.replace('start/', `times/${id}.json`)).then(r => r.ok ? r.json() : {}).catch(() => { delete times[id]; return {}; });
-  // the recording of a chapter (`book` counts from 0), or null if there is none or they would rather have the app's voice
-  const tape = (id, book, chapter) => { const t = TAPES[id], code = CODES[book]; return t && code && ls('realPeople', '1') === '1' ? { ...t, id, key: `${code} ${chapter}`, src: `${t.file}${code}_${String(chapter).padStart(3, '0')}.mp3` } : null; };
+  const readerOf = id => ls('tape-' + id, TAPES[id].readers[0].id);
+  // the recordings of a chapter, the chosen reader first (`book` counts from 0), or null if there are none or they would rather have the app's voice
+  function tape(id, book, chapter) {
+    const pick = TAPES[id] && readerOf(id); if (!pick || pick === 'app' || !CODES[book]) return null;
+    return [...TAPES[id].readers].sort((a, b) => (b.id === pick) - (a.id === pick)).map(r => ({ ...r, src: r.src(book, chapter), key: `${CODES[book]} ${chapter}` }));
+  }
   let taping = null;                                        // the recording being played, so a new speed reaches it at once
-  function playTape(t, items, { live, mark, end, instead }) {
-    let at = 0, starts = null, stuck = 0;
-    const over = i => { clearTimeout(stuck); au.ontimeupdate = null; taping = null; if (live()) { au.pause(); au.onended = au.onerror = null; note(''); i < 0 ? end() : instead(i); } };
+  function playTape([t, ...others], items, { live, mark, end, instead }) {
+    let at = 0, heard = false, starts = null, stuck = 0;
+    const over = i => { clearTimeout(stuck); au.ontimeupdate = null; taping = null; if (live()) { au.pause(); au.onended = au.onerror = null; note(''); i < 0 ? end() : !heard && others.length ? playTape(others, items, { live, mark, end, instead }) : instead(i); } };
     const wait = ms => { clearTimeout(stuck); stuck = setTimeout(() => over(at), ms); };      // the internet is too slow or the Archive is down: the app's voice goes on from here
     timesOf(t.id).then(all => { starts = all[t.key] || null; });
     taping = t; au.onended = () => over(-1); au.onerror = () => over(at);
     au.ontimeupdate = () => {
       if (!live()) return over(-1);
-      if (au.currentTime > 0) wait(20000);
+      if (au.currentTime > 0) { heard = true; wait(20000); }
       if (!starts) return; let i = 0; while (i < starts.length && au.currentTime >= starts[i]) i++;
       if (i !== at && items[i]) mark(items[at = i]);
     };
     au.onpause = () => clearTimeout(stuck);                  // paused from the phone's lock screen, not stuck
     au.onplaying = () => { if (taping === t) { wait(20000); note(`Read by ${t.by}`, 4000); } };
-    au.src = t.src; au.playbackRate = +ls('rate', 1); wait(12000);
+    au.src = t.src; au.playbackRate = +ls('rate', 1); wait(8000);
     setTimeout(() => live() && taping === t && !au.currentTime && note(`Getting ${t.by}\u2019s recording\u2026`), 900);
     au.play().catch(e => { if (e.name !== 'NotAllowedError' || !live()) return; clearTimeout(stuck); stopSpeech(); note('Tap Listen again to hear it.', 6000); });
   }
@@ -218,20 +228,20 @@ const NV = (() => {
       box = document.createElement('dialog'); box.id = 'vcBox'; box.setAttribute('aria-labelledby', 'vcTitle');
       const row = (id, name, about, extra = '') => `<div class="vcRow"><label><input type="radio" name="vc" value="${id}"><span><b>${name}</b><small>${about}</small></span></label><button type="button" data-hear="${id}" aria-label="Hear ${name}"></button>${extra}</div>`;
       box.innerHTML = `<div class="vcTop"><h2 id="vcTitle">Choose a voice</h2><button type="button" data-vc="close" aria-label="Close">\u00d7</button></div>
-        <h3>Real people</h3><div class="vcRow"><label><input type="checkbox" id="realPeople"><span><b>Use a person\u2019s recording when there is one</b><small>${Object.values(TAPES).map(t => `${t.by} reads the ${t.bible}`).join('. ')}. Everything else uses the voice you choose below.</small></span></label></div>
+        <h3>Real people</h3><p>Recordings of whole Bibles. Everything else uses the voice you choose below.</p>${Object.entries(TAPES).map(([id, t]) => `<div class="vcRow vcTape"><label for="tape-${id}"><b>${t.bible}</b></label><select id="tape-${id}" data-tape="${id}">${t.readers.map(r => `<option value="${r.id}">${r.by}</option>`).join('')}<option value="app">The voice below</option></select></div>`).join('')}
         ${able ? SETS.map(([set, title, about]) => `<h3>${title}</h3><p>${about}</p>` + LIST.filter(v => v.set === set).map(v => row(v.id, v.name, v.about)).join('')).join('') : ''}
         ${syn ? '<h3>On this device</h3>' + row('device', 'Your device\u2019s voice', 'Choose from the ones already on it', '<select id="voice" aria-label="Voice on this device"></select>') : ''}
         ${able ? '' : '<p>More voices are available in newer browsers.</p>'}
         <button type="button" class="primary" data-vc="close">Done</button>
-        ${able ? '<p class="vcBy">Recordings: in the public domain, from the <a href="https://archive.org/details/cover-to-cover-audio-bsb-hays" target="_blank" rel="noopener">Internet Archive</a>. Every voice below them is a computer voice, not a person. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
+        ${able ? '<p class="vcBy">Recordings: in the public domain, published by the <a href="https://bereanbible.com/audio/" target="_blank" rel="noopener">Berean Bible</a>. Every voice below them is a computer voice, not a person. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
       document.body.append(box); fillVoices(); drawHear(null);
       box.addEventListener('click', e => {
         const b = e.target.closest('[data-hear]'); if (b) return hear(b.dataset.hear);
         if (e.target === box || e.target.closest('[data-vc=close]')) box.close();
       });
-      $('#realPeople').checked = ls('realPeople', '1') === '1';
+      box.querySelectorAll('[data-tape]').forEach(s => { s.value = readerOf(s.dataset.tape); });
       box.addEventListener('change', e => {
-        if (e.target.id === 'realPeople') return lset('realPeople', e.target.checked ? '1' : '0');
+        if (e.target.dataset.tape) return lset('tape-' + e.target.dataset.tape, e.target.value);
         skipped = false; quit('changed');
         if (e.target.name === 'vc') lset('voice', e.target.value === 'device' ? $('#voice').value : 'app:' + e.target.value);
         else if (e.target.id === 'voice') { stopSpeech(); lset('voice', e.target.value); }
