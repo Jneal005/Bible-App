@@ -549,6 +549,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const query1 = k => new URLSearchParams(location.search).get(k);
 const readUrl = (book, ch, v) => `/read/${encodeURIComponent(book)}/${ch}${v ? '#verse-' + v : ''}`;
 let books = [], chat = [], current = null, resume = false;      // resume: open the reader at the verse they left
 
@@ -669,7 +670,7 @@ async function loadChapter(book, ch, part = 1) {
   const my = ++loadId, late = () => my !== loadId;     // late: another chapter was opened while this one loaded
   if (!books.length) await loadBooks();
   const others = extras || await loadTranslations();
-  const pick = others.find(x => x.id === ls('translation', 'KJV')), t = contFlag && !pick?.listen ? null : pick;
+  const pick = others.find(x => x.id === (query1('v') || ls('translation', 'KJV'))), t = contFlag && !pick?.listen ? null : pick;
   if (late()) return;
   if (!current || current.book.toLowerCase() !== book.toLowerCase() || current.chapter !== ch || shown !== (t ? t.id : 'KJV') + part) {
     const res = await fetch(`/api/chapter/${encodeURIComponent(book)}/${ch}`);
@@ -709,7 +710,7 @@ async function loadChapter(book, ch, part = 1) {
 }
 $('#rend').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) { history.replaceState({}, '', readUrl(current.book, current.chapter)); loadChapter(current.book, current.chapter, +b.dataset.part); } });
 $('#askVer').onchange = () => lset('askVersion', $('#askVer').value);
-$('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (current) loadChapter(current.book, current.chapter); };
+$('#verSel').onchange = () => { stopSpeech(); lset('translation', $('#verSel').value); if (query1('v')) history.replaceState({}, '', location.pathname + location.hash); if (current) loadChapter(current.book, current.chapter); };
 async function showCopyright() {
   const list = extras || await loadTranslations();
   $('#crBox').innerHTML = '<h3>King James Version (KJV)</h3><p>Public domain. Search, devotionals and highlights all use the KJV. Ask answers from the ' + ['KJV', ...list.filter(t => t.ask).map(t => t.id)].join(', ').replace(/, (?=[^,]*$)/, ' or ') + '. Listen reads the ' + ['KJV', ...list.filter(t => t.listen).map(t => t.id)].join(', ').replace(/, (?=[^,]*$)/, ' or ') + '.</p><h3>Hebrew and Greek words</h3><p>The King James text with Strong\u2019s numbers is from eBible.org and the CrossWire Bible Society, in the public domain. Meanings are from James Strong\u2019s dictionaries, prepared by <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener">Open Scriptures</a> and shortened here, under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>.</p><h3>Dictionary</h3><p>Easton\u2019s Bible Dictionary (1897), Smith\u2019s Bible Dictionary (1863) and Hitchcock\u2019s Bible Names (1874) are in the public domain, and lightly edited here. Everyday English meanings are from WordNet 3.1, Copyright 2011 by Princeton University, all rights reserved, used under the <a href="https://wordnet.princeton.edu/license-and-commercial-use" target="_blank" rel="noopener">WordNet license</a>, which provides it \u201cas is\u201d and without warranty. Many short meanings were written for this app.</p>' +
@@ -719,7 +720,7 @@ async function showCopyright() {
 function highlightFromHash() {
   document.querySelectorAll('.reader p.hl').forEach(p => p.classList.remove('hl'));
   const el = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g, ''));
-  if (el && el.closest('.reader')) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); }
+  if (el && el.closest('.reader')) { el.classList.add('hl'); for (let n = +el.dataset.v + 1; n <= Math.min(+query1('to'), 200); n++) $('#verse-' + n)?.classList.add('hl'); el.scrollIntoView({ block: 'center' }); }
   else window.scrollTo({ top: 0 });
 }
 /* Where they are in the chapter: the first verse on screen, kept as "John 3:16" so Continue can return to it. A pop-up,
@@ -1327,14 +1328,23 @@ $('#community').addEventListener('click', async e => {
 });
 async function drawAdmin(msg) {
   const box = $('#cmAdmin');
-  if (!sget('adminKey')) { if (!box.dataset.open) box.innerHTML = ''; return; }
+  if (!sget('adminKey')) { if (query1('admin')) { adminForm(); $('#cmKey').focus(); } else if (!box.dataset.open) box.innerHTML = ''; return; }      // admin=1: opened from a notification about a report
   delete box.dataset.open;
   try {
     const [waiting, told] = await Promise.all([adminCall('/api/community/admin/pending'), adminCall('/api/friends/admin/reports')]);
     box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row"><b>Admin</b><span class="meta" style="margin:0">${waiting.length} waiting for review</span><span style="flex:1"></span><a class="btn" href="/usage">Time and usage</a><button type="button" id="cmOut">Sign out</button></div>
-      <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>${reportsCard(told)}`;
+      <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>${reportsCard(told)}<div class="card" id="cmTell" style="margin-bottom:14px"></div>`;
+    drawTell(); if (query1('admin')) box.scrollIntoView({ block: 'center' });
   } catch (err) { sset('adminKey', ''); adminForm(err.message); }
 }
+async function drawTell(change) {                       // a notification on this device when someone reports a message
+  const box = $('#cmTell'); let on = null, err = '';
+  try { on = await NT.reports(change); } catch (e) { err = e.message; on = change === undefined ? false : !change; }
+  if (!box.isConnected) return;
+  box.innerHTML = on === null ? '<b>Alerts for reported messages</b><p class="meta" style="margin:6px 0 0">This browser can\u2019t show notifications. On an iPhone or iPad, add Scripture to your Home Screen and open the Admin box there.</p>'
+    : `<div class="row"><span style="flex:1 1 200px"><b>Alerts for reported messages</b><br><span class="meta" role="status">${on ? 'This device gets a notification when someone reports a message.' : 'Get a notification on this device when someone reports a message.'}</span></span><button type="button" data-tell="${on ? 'off' : 'on'}"${on ? '' : ' class="primary"'}>${on ? 'Turn off' : 'Turn on'}</button></div>${err ? `<div class="warn" role="alert">${esc(err)}</div>` : ''}`;
+}
+$('#cmAdmin').addEventListener('click', e => { const b = e.target.closest('[data-tell]'); if (b) { b.disabled = true; drawTell(b.dataset.tell === 'on'); } });
 function reportsCard({ reports, paused }) {             // messages between friends that someone reported
   if (!reports.length && !paused.length) return '';
   return `<div class="card" style="margin-bottom:14px"><b>Reported messages</b>${reports.map(r => `<div class="post"><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</p><div class="meta">From ${esc(r.author)}, reported by ${esc(r.reporter)} ${ago(r.at)}${r.there ? '' : '. The writer has deleted it'}</div>

@@ -4,6 +4,7 @@ import pytest
 from app import messages
 from test_api import ADMIN, auth, board, client  # noqa: F401
 from test_friends import three  # noqa: F401
+from test_push import service  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
@@ -124,3 +125,22 @@ def test_deleting_an_account_takes_its_messages_and_reports(three):
     assert ruth.d.request("DELETE", "/api/account").status_code == 200
     with db.connect() as con:
         assert [con.run(f"SELECT COUNT(*) FROM {t}")[0][0] for t in ("friend_posts", "friend_reports")] == [0, 0]
+
+
+def test_only_the_owners_devices_hear_of_a_report_and_not_what_it_says(three, service):  # noqa: F811
+    ruth, naomi, _ = three
+    mine, other = service.phone("m"), service.phone("o")
+    ask = lambda p, **kw: client.post("/api/push/reports", json={"endpoint": p.endpoint, **kw}, headers=ADMIN)
+    assert ask(mine).json() == {"on": False} and ask(mine, on=True).status_code == 404      # not signed up for notifications yet
+    mine.save(), other.save()
+    assert client.post("/api/push/reports", json={"endpoint": other.endpoint, "on": True}).status_code == 401
+    assert ask(mine, on=True).json() == {"on": True} and ask(other).json() == {"on": False}
+    mine.save(verse=8)                                                     # changing other notifications leaves it on
+    bad = say(ruth, naomi, "Something unkind")["id"]
+    naomi.post(f"posts/{bad}/report"), naomi.post(f"posts/{bad}/report")   # told once, however often they tap
+    (who, notice), = service.got
+    assert who == "m" and notice["tag"] == "report" and not any(w in str(notice) for w in ("unkind", "Ruth", "Naomi"))
+    service.got.clear()
+    assert ask(mine, on=False).json() == {"on": False}
+    naomi.post(f"posts/{say(ruth, naomi, 'Again')['id']}/report")
+    assert service.got == []

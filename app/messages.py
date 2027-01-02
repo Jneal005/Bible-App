@@ -71,15 +71,15 @@ def say(uid: str, pid: str, text: str, tell) -> dict:
     return {"id": post, "care": friends.CARE_NOTE if CARE_RE.search(text) else ""}
 
 
-def report(uid: str, post: int) -> None:
-    """Only something a friend sent to this person. The writer isn't told."""
+def report(uid: str, post: int) -> bool:
+    """Only something a friend sent to this person. The writer isn't told. True if it hadn't been reported before."""
     with db.transaction() as con:
         _, author, to_id, _, reference = friends._can_see(con, uid, post)
         if author == uid or to_id != uid:
             raise FriendError("You can only report a message that was sent to you.")
         note = con.run("SELECT note FROM friend_posts WHERE id = ?", (post,))[0][0]
-        con.run("INSERT INTO friend_reports (post_id, reporter_id, author_id, body, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (post_id, reporter_id) DO NOTHING",
-                (post, uid, author, f"{reference}\n{note}".strip(), friends._now()))
+        return bool(con.run("INSERT INTO friend_reports (post_id, reporter_id, author_id, body, created_at) VALUES (?, ?, ?, ?, ?) "
+                            "ON CONFLICT (post_id, reporter_id) DO NOTHING RETURNING id", (post, uid, author, f"{reference}\n{note}".strip(), friends._now())))
 
 
 # ---------- for the owner, in the Admin box ----------
