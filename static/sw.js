@@ -10,7 +10,7 @@ async function personal(n) {
     if (n.tag === 'learn') {
       const t = new Date(), today = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(x => String(x).padStart(2, '0')).join('-');
       const due = (me.verses || []).filter(v => v.due <= today); if (!due.length) return n;
-      return { ...n, title: due.length > 1 ? `${due.length} verses to practise` : `Do you still know ${due[0].ref}?`, body: `\u201c${due[0].start} \u2026\u201d Say the rest from memory, then check yourself.`, url: '/?tab=memory' };
+      return { ...n, title: due.length > 1 ? `${due.length} verses to practise` : `Do you still know ${due[0].ref}?`, body: `\u201c${due[0].start} \u2026\u201d Type the rest from memory, and see how much you know.`, url: '/?tab=memory' };
     }
     if (me.plan) return { ...n, title: `Day ${me.plan.day}: ${me.plan.next}`, body: n.away ? n.body : `${me.plan.title}, day ${me.plan.day} of ${me.plan.of}. It\u2019s ready when you are.` };
     const d = new Date(); d.setDate(d.getDate() - 1);

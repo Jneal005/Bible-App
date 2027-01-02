@@ -1,7 +1,11 @@
 """Reading plans and the words behind a verse."""
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import accounts, main, search, usage, words
@@ -73,3 +77,32 @@ def test_underlines_show_on_older_iphones():
     """Before iOS 26.2, Safari ignores `text-decoration` when it has more than the line in it, and nothing is underlined."""
     for f in [*STATIC.glob("*.css"), *STATIC.glob("*.html"), *STATIC.glob("*.js")]:
         assert not re.search(r"text-decoration:\s*(underline|line-through)\s+[^;}!\s]", f.read_text()), f.name
+
+
+JOHN = "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's own code")
+def test_typed_verse_is_checked_kindly_but_honestly():
+    js = (STATIC / "study.js").read_text("utf-8")
+    code = js[js.index("  const ALSO = {"):js.index("  function typing(m)")]
+    tries = [                                                    # the verse, what was typed, known?, words marked
+        (JOHN, JOHN, True, []),
+        (JOHN, "for god so loved the world that he gave his only begoten son that whosoever beleiveth in him should not perish but have everlasting life", True, []),
+        (JOHN, JOHN.replace("believeth", "believes"), True, []),
+        (JOHN, JOHN.replace(" not", ""), False, ["not"]),
+        (JOHN, JOHN.replace("everlasting", "eternal"), False, ["everlasting"]),
+        (JOHN, "For God so loved the world", False, None),
+        (JOHN, JOHN.replace("only", "not only"), False, []),
+        ("The LORD is my shepherd; I shall not want.", "the Lord is my shepherd I will not want", True, []),
+        ("The LORD is my shepherd; I shall not want.", "the lord is my shepherd I shall want", False, ["not"]),
+        ("And he said unto thee, Thou shalt not steal for ever.", "and he said to the, though shall not steal forever", True, []),
+        ("He giveth, and he cannot sleep \u2014 Beth-el.", "he gives and he can not sleep bethel", True, []),
+        ("Jesus wept.", "", False, ["Jesus", "wept."]),
+    ]
+    run = subprocess.run(["node", "-e", code + "\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map(t => check(t[0], t[1]))))"],
+                         input=json.dumps(tries), capture_output=True, text=True, timeout=30, check=True)
+    for (_, typed, knew, marked), got in zip(tries, json.loads(run.stdout)):
+        assert got["knew"] is knew, typed
+        if marked is not None:
+            assert [w["w"] for w in got["words"] if not w["ok"]] == marked, typed
