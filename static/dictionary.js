@@ -1,10 +1,10 @@
 /* Dictionary: a page for looking words up, and the card that opens when a word in the Bible is tapped. Tapping words can be
-   turned on and off, with the button beside Aa or inside Aa (tapWords in this browser; off until they turn it on,
-   because a tap underlines the verse).
+   turned on and off, with the button beside Aa or inside Aa (wordsOn in this browser; off until they turn it on,
+   because a tap underlines the verse. The older tapWords, from when it began on, is no longer read).
    Definitions come from /api/dictionary (app/dictionary.py). Needs the helpers in index.html. */
 const DICT = (() => {
   let card = null, asked = 0, resting = false;           // resting: the tour is showing something else a tap does
-  const on = () => ls('tapWords', '0') === '1', url = w => '/?tab=dictionary&word=' + encodeURIComponent(w);
+  const on = () => ls('wordsOn', '0') === '1', url = w => '/?tab=dictionary&word=' + encodeURIComponent(w);
   const get = (word, at = '', start = false) => api(`/api/dictionary/word?word=${encodeURIComponent(word)}&at=${encodeURIComponent(at)}&start=${start}`);
 
   /* ---------- an entry ---------- */
@@ -85,7 +85,7 @@ const DICT = (() => {
   }
   let fade;
   function set(yes) {
-    lset('tapWords', yes ? '1' : '0'); close(); closeHlBar(); draw();
+    lset('wordsOn', yes ? '1' : '0'); close(); closeHlBar(); draw();
     const s = $('#dwSaid'); s.textContent = yes ? 'Words are on. Tap any word to see what it means.' : 'Words are off. Tapping a verse underlines it.'; s.hidden = false; clearTimeout(fade); fade = setTimeout(() => { s.hidden = true; }, 3200);
   }
   $('#dwBtn').onclick = () => set(!on());

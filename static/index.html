@@ -174,7 +174,7 @@
   .reader p.hl { background:var(--mark); }
   .reader p.hc-yellow, .sw.hc-yellow { background:var(--hc-yellow); } .reader p.hc-green, .sw.hc-green { background:var(--hc-green); } .reader p.hc-blue, .sw.hc-blue { background:var(--hc-blue); } .reader p.hc-pink, .sw.hc-pink { background:var(--hc-pink); }
   .reader :is(.hl, .speaking, [class*=hc-]) sup, .ctx.hl sup { color:inherit; }   /* grey is too faint on a highlight */
-  .reader p.ul { text-decoration:underline 2px; text-underline-offset:5px; } .reader p.speaking { background:var(--mark); }
+  .reader p.ul { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; } .reader p.speaking { background:var(--mark); }
   #pbLink { justify-content:center; font-family:inherit; margin-bottom:26px; }
   .turn { position:fixed; z-index:20; top:52%; width:52px; height:52px; padding:0; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.1); } #rprev { left:max(12px,calc(50vw - 470px)); } #rnext { right:max(12px,calc(50vw - 470px)); } .turn:disabled { visibility:hidden; }
   #rend { max-width:680px; margin:32px auto 0; padding:24px 24px 0; text-align:center; } #rend .meta { margin-top:18px; }
