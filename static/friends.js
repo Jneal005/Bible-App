@@ -233,10 +233,12 @@ const FRIENDS = (() => {
     else if (what === 'person') personBox(b.dataset.pid);
     else if (what === 'invite') invite(b);
   });
+  /* What goes out with an invite link. The first is the one in use; keep each `id` the same for good, so that results stay comparable. */
+  const INVITES = [{ id: 'together', text: 'Hey, I\u2019m inviting you to read the Bible together.' }];
   async function invite(b) {
     const say = t => { const s = $('#frSaid'); if (s) s.textContent = t; }; b.disabled = true;
     try {
-      const url = b.dataset.url || `${location.origin}/?tab=friends&add=${(await post('invite')).invite}`, words = `${data.me.name} invited you to read the Bible together on Scripture.`;
+      const url = b.dataset.url || `${location.origin}/?tab=friends&add=${(await post('invite')).invite}`, words = INVITES[0].text;
       if (navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
         try { await navigator.share({ text: words, url }); USAGE.did('friend'); } catch (err) { if (err.name !== 'AbortError') { b.dataset.url = url; b.textContent = 'Share my link'; say('Your link is ready. Tap again to share it.'); } }      // some phones forget the tap while the link is fetched
       } else { try { await navigator.clipboard.writeText(`${words}\n${url}`); say('Copied. Paste it into a message to your friend.'); } catch (err) { say(url); } USAGE.did('friend'); }
