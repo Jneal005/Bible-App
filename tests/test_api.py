@@ -928,10 +928,12 @@ from app import translations
 
 @pytest.fixture
 def shelf(board, monkeypatch):
-    """Both translations on, with a stand-in for the publishers' services that records each request."""
+    """Every translation on, with a stand-in for the publishers' services that records each request."""
     monkeypatch.setenv("ESV_API_KEY", "esv-secret")
     monkeypatch.setenv("API_BIBLE_KEY", "niv-secret")
+    monkeypatch.setenv("NIV_PERMISSION", "yes")
     translations._forgotten.clear()
+    translations._ids.clear()
     seen = SimpleNamespace(calls=[], fail=False)
 
     def text(verse, words):
@@ -943,6 +945,9 @@ def shelf(board, monkeypatch):
             raise translations.httpx.ConnectError("down")
         if "esv" in url:
             body = {"passages": ["A made-up title\n\n[1] First  line\n    second line. [2] Another [odd] verse.\n\n"]}
+        elif url.endswith("/bibles"):
+            body = {"data": [{"id": "ce", "abbreviation": "engNLTCE", "name": "New Living Translation Catholic Edition"},
+                             {"id": "nlt-id", "abbreviation": "engNLT", "abbreviationLocal": "NLT", "name": "New Living Translation"}]}
         else:
             number = {"name": "verse", "type": "tag", "attrs": {"number": "1"}, "items": [{"type": "text", "text": "1"}]}
             body = {"meta": {"fumsToken": "tok"}, "data": {"content": [
@@ -958,9 +963,9 @@ def shelf(board, monkeypatch):
 
 def test_translations_are_off_until_a_key_is_set(shelf, monkeypatch):
     listed = client.get("/api/translations").json()
-    assert [t["id"] for t in listed] == ["BSB", "ESV", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
+    assert [t["id"] for t in listed] == ["BSB", "ESV", "NLT", "NIV"] and "secret" not in str(listed) and "env" not in listed[0]
     monkeypatch.delenv("ESV_API_KEY")
-    assert [t["id"] for t in client.get("/api/translations").json()] == ["BSB", "NIV"]
+    assert [t["id"] for t in client.get("/api/translations").json()] == ["BSB", "NLT", "NIV"]
     assert client.get("/api/translation/ESV/John/3").status_code == 404
     assert shelf.calls == []
 
@@ -1028,6 +1033,38 @@ def test_niv_is_kept_then_refreshed_and_removed_with_the_key(shelf, monkeypatch)
     monkeypatch.delenv("API_BIBLE_KEY")
     client.get("/api/translations")
     assert translations.db.run("SELECT COUNT(*) FROM translation_chapters") == [(0,)]
+
+
+def test_nlt_comes_without_the_niv(shelf, monkeypatch):
+    client.get("/api/translation/NIV/Psalms/3")             # a copy kept from when the NIV was on
+    monkeypatch.delenv("NIV_PERMISSION")
+    shelf.calls.clear()
+    listed = {t["id"]: t for t in client.get("/api/translations").json()}
+    assert list(listed) == ["BSB", "ESV", "NLT"]
+    assert listed["NLT"]["listen"] and listed["NLT"]["on_device"] and "listen" not in listed["ESV"]
+    assert client.get("/api/translation/NIV/Psalms/3").status_code == 404
+    assert translations.db.run("SELECT COUNT(*) FROM translation_chapters") == [(0,)]
+    d = client.get("/api/translation/NLT/Psalms/3").json()
+    assert d["version"] == "NLT" and d["token"] == "tok" and len(d["verses"]) == 2
+    client.get("/api/translation/NLT/Psalms/4")
+    client.get("/api/translation/NLT/Psalms/3")
+    assert [c[0].split("/v1/")[1] for c in shelf.calls] == ["bibles", "bibles/nlt-id/chapters/PSA.3", "bibles/nlt-id/chapters/PSA.4"]
+
+
+def test_nlt_missing_from_the_key(shelf, monkeypatch):
+    get = translations.httpx.get
+    monkeypatch.setattr(translations.httpx, "get", lambda url, **k: translations.httpx.Response(
+        200, json={"data": []}, request=translations.httpx.Request("GET", url)) if url.endswith("/bibles") else get(url, **k))
+    assert client.get("/api/translation/NLT/Psalms/3").status_code == 503
+    assert shelf.calls == [] and not translations._ids
+
+
+def test_old_copies_are_deleted(shelf, monkeypatch):
+    client.get("/api/translation/NLT/Psalms/3")
+    real = translations.time.time
+    monkeypatch.setattr(translations.time, "time", lambda: real() + 30 * 86400)
+    client.get("/api/translation/NLT/Psalms/4")
+    assert translations.db.run("SELECT chapter FROM translation_chapters") == [("PSA.4",)]
 
 
 def test_translation_errors(shelf):
