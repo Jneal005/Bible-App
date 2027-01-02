@@ -81,7 +81,7 @@ const SURVEY = (() => {
   document.addEventListener('click', e => { if (e.target.closest('[data-survey]')) { e.preventDefault(); menu(false); open(); } });
   return {
     start() {
-      if (!ls('surveyDue', '') || document.querySelector('dialog[open]')) return;      // the tour, opened by its link, goes first
+      if (!ls('surveyDue', '') || sget('invited') || document.querySelector('dialog[open]')) return;      // someone who came to answer a friend is asked another day; the tour, opened by its link, goes first
       sset('surveyShown', '1');                           // one pop-up a visit: notify.js waits for the next one
       open();
     },

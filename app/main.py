@@ -1,4 +1,5 @@
 import hashlib
+import html as html_words
 import os
 import time
 from datetime import date
@@ -999,8 +1000,13 @@ def privacy():
 @app.get("/")
 @app.get("/devotional/{path:path}")
 @app.get("/read/{path:path}")
-def index(path: str = ""):
+def index(request: Request, path: str = ""):
     # the page carries its own version, so an app left open can tell when the site has moved on (update.js)
     html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    if request.query_params.get("add"):                  # an invite link: what the friend's messages app shows under it
+        icon = f"{site(request)}/static/icons/icon-512.png"
+        html = html.replace("<title>", '<meta property="og:title" content="You\'re invited to be friends on Scripture">'
+                            '<meta property="og:description" content="A free app for reading the Bible together. Tap to accept your friend\'s invite.">'
+                            f'<meta property="og:image" content="{html_words.escape(icon)}"><title>', 1)
     return HTMLResponse(html.replace('name="app-version" content=""', f'name="app-version" content="{VERSION}"', 1),
                         headers={"Cache-Control": "no-cache"})

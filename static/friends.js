@@ -24,7 +24,7 @@ const FRIENDS = (() => {
   /* ---------- opening the page ---------- */
   async function show() {
     const q = query(), mine = ++turnNo;
-    if (q.get('add')) { lset('frInvite', q.get('add')); lset('frInviteBy', q.get('m') || ''); history.replaceState({}, '', '/?tab=friends'); }
+    if (q.get('add')) { lset('frInvite', q.get('add')); sset('invited', '1'); lset('frInviteBy', q.get('m') || ''); history.replaceState({}, '', '/?tab=friends'); }
     if (TOGETHER.in() && TOGETHER.in() === q.get('listen')) { box.hidden = true; room.hidden = false; return; }
     TOGETHER.leave(); room.hidden = true; room.innerHTML = ''; box.hidden = false; game = null; shown = '';
     if (!AC.known) { box.innerHTML = '<div class="empty">Loading\u2026</div>'; return; }      // ready() comes back here
@@ -36,7 +36,7 @@ const FRIENDS = (() => {
     const token = ls('frInvite', ''); let who = '';
     if (token) try { who = (await api('/api/friends/invite/' + encodeURIComponent(token))).name; } catch (err) { if (err.status === 404) { localStorage.removeItem('frInvite'); msg = err.message; } }
     if (!here() || AC.user) return;
-    box.innerHTML = `<h2 class="pt">Friends</h2>${note()}<div class="card"><h3>${who ? `${esc(who)} invited you to be friends` : 'Read the Bible with people you know'}</h3><p>${who ? 'Sign in to say yes. It\u2019s free, and there\u2019s no password.' : 'Sign in to add friends. It\u2019s free, and there\u2019s no password.'}</p><a class="btn primary nav" href="/?tab=account">Sign in</a></div>
+    box.innerHTML = `<h2 class="pt">Friends</h2>${note()}<div class="card"><h3>${who ? `${esc(who)} invited you to be friends on Scripture` : 'Read the Bible with people you know'}</h3><p>${who ? `Scripture is a free app for reading the Bible. Sign in to become friends with ${esc(who)}. There\u2019s no password.` : 'Sign in to add friends. It\u2019s free, and there\u2019s no password.'}</p><a class="btn primary nav" href="/?tab=account">Sign in</a></div>
       <div class="card"><h3>What you can do together</h3><ul><li>Send each other verses</li><li>Challenge each other at Bible trivia</li><li>Read the same plan, or learn the same verse</li><li>Listen to a chapter at the same time</li><li>Pray for one another</li></ul></div>`;
     msg = '';
   }
@@ -58,14 +58,16 @@ const FRIENDS = (() => {
     if (thing?.error) { msg = thing.error; history.replaceState({}, '', '/?tab=friends'); return draw(); }
     if (thing?.kind === 'group') drawGroup(thing); else if (thing?.kind === 'trivia' && (thing.status !== 'asked' || q.get('play'))) drawTrivia(thing); else if (thing) drawOne(thing); else draw();
   }
-  function welcome() {
-    box.innerHTML = `<h2 class="pt">Friends</h2><form class="card" id="frMe"><h3>What should your friends call you?</h3><p>Only people you add can see this name. They never see your email address.</p>${nameFields(AC.user.name || '', false)}<button class="primary">Continue</button><div class="warn" role="alert"></div></form>`;
+  async function welcome() {
+    const token = ls('frInvite', ''); let who = ''; if (token) try { who = (await api('/api/friends/invite/' + encodeURIComponent(token))).name; } catch (err) {}
+    if (!here()) return;
+    box.innerHTML = `<h2 class="pt">Friends</h2><form class="card" id="frMe">${who ? `<p><b>${esc(who)} invited you to be friends.</b> One step before you accept:</p>` : ''}<h3>What should your friends call you?</h3><p>Only people you add can see this name. They never see your email address.</p>${nameFields(AC.user.name || '', false)}<button class="primary">Continue</button><div class="warn" role="alert"></div></form>`;
   }
   const nameFields = (name, sharing) => `<input type="text" id="frName" maxlength="30" aria-label="Your name" placeholder="Your first name is enough" autocomplete="given-name" value="${esc(name.slice(0, 30))}" required>
     <label class="frCheck"><input type="checkbox" id="frShare"${sharing ? ' checked' : ''}><span>Let friends see when I\u2019ve read today<small>So they can cheer you on. They don\u2019t see what you read.</small></span></label>`;
   async function invited(token) {
     let who = ''; try { who = (await api('/api/friends/invite/' + encodeURIComponent(token))).name; } catch (err) { localStorage.removeItem('frInvite'); msg = err.message; return draw(); }
-    box.innerHTML = `<h2 class="pt">Friends</h2><div class="card"><h3>${esc(who)} invited you to be friends</h3><p>You\u2019ll be able to send each other verses and read, play and pray together.</p><div class="row"><button type="button" class="primary" data-fr="yes">Accept</button><button type="button" data-fr="nothanks">Not now</button></div></div>`;
+    box.innerHTML = `<h2 class="pt">Friends</h2><div class="card"><h3>${esc(who)} invited you to be friends on Scripture</h3><p>You\u2019ll be able to send each other verses and read, play and pray together.</p><div class="row"><button type="button" class="primary" data-fr="yes">Accept</button><button type="button" data-fr="nothanks">Not now</button></div></div>`;
   }
   function roomCard(id) {
     const r = data.rooms.find(x => x.id === id);
@@ -318,13 +320,15 @@ const FRIENDS = (() => {
   /* The message that goes out with an invite link. One is suggested to suit the person, from what this browser knows about
      their reading; they can take another or write their own. `/usage` compares how many friends join from each, so the
      link carries the message's id (m=...). Ids stay the same for good, and a new one needs its name in INVITES in app/usage.py. */
-  const INVITES = { grow: 'I\u2019d love for us to grow in our faith together. Come read with me.',
-    personal: 'I\u2019m reading the Bible and thought of you. Want to read it with me?',
-    step: 'Want to read one chapter a day with me? It only takes a few minutes.' };
+  const INVITES = { grow2: 'I\u2019d love for us to grow in our faith together. Add me as a friend on the Scripture app and come read with me.',
+    personal2: 'I\u2019m reading the Bible and thought of you. Want to be friends on the Scripture app and read it with me?',
+    step2: 'Want to read one chapter a day with me? It only takes a few minutes. Tap the link to be my friend on the Scripture app.',
+    verses2: 'Hey, we can send scripture to each other through the Scripture app. Tap the link to add me as a friend.' };      // new words get a new id, so the old ones keep their own counts
   let letter = null;                                     // { id, text }: the message on screen, kept while the page is redrawn
   function suits() {
     const h = STUDY.habit(), goals = jget('survey', '{}')?.goals || [];
-    return h.plan ? 'step' : h.week >= 3 ? 'personal' : goals.includes('faith') ? 'grow' : h.fresh ? 'step' : 'grow';
+    if (Date.now() - ls('sharedVerse', 0) < 30 * 864e5) return 'verses2';      // shared a verse in the last month
+    return h.plan ? 'step2' : h.week >= 3 ? 'personal2' : goals.includes('faith') ? 'grow2' : h.fresh ? 'step2' : 'grow2';
   }
   function pick(id) { letter = { id, text: INVITES[id] }; return letter; }
   box.addEventListener('input', e => { if (e.target.id === 'frWords') (letter || pick(suits())).text = e.target.value; });

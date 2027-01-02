@@ -37,10 +37,16 @@ GOALS = {"bible": "To read the entire Bible", "faith": "To grow in faith", "lear
 READ = {"all": "Entire Bible", "new": "Entire New Testament", "old": "Entire Old Testament"}
 SURVEY = ["answered", "skipped"] + [f"goal:{k}" for k in GOALS] + [f"read:{k}" for k in READ] + [f"book:{n}" for n in range(1, 67)]
 # the messages that go out with a friend invite link: how often each was sent, and how many friends joined from it
-INVITES = {"grow": "I’d love for us to grow in our faith together. Come read with me.",
-           "personal": "I’m reading the Bible and thought of you. Want to read it with me?",
-           "step": "Want to read one chapter a day with me? It only takes a few minutes.", "own": "Wrote their own"}
-INVITED = [f"{what}:{k}" for what in ("sent", "joined") for k in INVITES]
+INVITES = {"grow2": "I’d love for us to grow in our faith together. Add me as a friend on the Scripture app and come read with me.",
+           "personal2": "I’m reading the Bible and thought of you. Want to be friends on the Scripture app and read it with me?",
+           "step2": "Want to read one chapter a day with me? It only takes a few minutes. Tap the link to be my friend on the Scripture app.",
+           "verses2": "Hey, we can send scripture to each other through the Scripture app. Tap the link to add me as a friend.", "own": "Wrote their own"}
+# before 2 January 2027 the messages didn't say it was to be friends. Links sent with them still bring people for a week.
+OLD_INVITES = {"grow": "I’d love for us to grow in our faith together. Come read with me.",
+               "personal": "I’m reading the Bible and thought of you. Want to read it with me?",
+               "step": "Want to read one chapter a day with me? It only takes a few minutes.",
+               "verses": "Hey, we can send scripture to each other through the app."}
+INVITED = [f"{what}:{k}" for what in ("sent", "joined") for k in (*INVITES, *OLD_INVITES)]
 PEOPLE, VISITS, NEW = "people", "visits", "new"
 
 db.register("""CREATE TABLE IF NOT EXISTS usage_daily (
@@ -118,6 +124,8 @@ def report(today: date, days: int, bible: list[str]) -> dict:
                        "goals": [{"name": t, "people": n(f"survey:goal:{k}")} for k, t in GOALS.items()],
                        "read": [{"name": t, "people": n(f"survey:read:{k}")} for k, t in READ.items()],
                        "books": [{"name": t, "people": n(f"survey:book:{i}")} for i, t in enumerate(bible, 1)]},
-            "invites": [{"name": t, "sent": n(f"invite:sent:{k}"), "joined": n(f"invite:joined:{k}")} for k, t in INVITES.items()],
+            "invites": [{"name": t, "sent": n(f"invite:sent:{k}"), "joined": n(f"invite:joined:{k}")} for k, t in INVITES.items()]
+                       + [{"name": f"{t} (earlier wording)", "sent": n(f"invite:sent:{k}"), "joined": n(f"invite:joined:{k}")} for k, t in OLD_INVITES.items()
+                          if n(f"invite:sent:{k}") or n(f"invite:joined:{k}")],
             "now": {"accounts": db.run("SELECT COUNT(*) FROM accounts")[0][0],
                     "devices": db.run("SELECT COUNT(*) FROM push_devices WHERE verse >= 0 OR reading >= 0 OR community >= 0 OR feedback >= 0 OR learn >= 0 OR inspire >= 0 OR friends >= 0")[0][0]}}

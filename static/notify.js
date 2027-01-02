@@ -104,7 +104,7 @@ const NT = (() => {
   /* ---------- the pop-up ----------
      Asks once, soon after someone enters, but not on the visit that began with the welcome survey. Browsers only show their own permission question after a tap, so "Allow" is
      that tap. On iPhone it appears in the Home Screen app only, because notifications don't exist anywhere else there. */
-  const due = () => !!able && !prefs() && Notification.permission === 'default' && !ls('ntAsked', '') && !ls('surveyDue', '') && !sget('surveyShown');      // this visit is the pop-up's: other invitations wait
+  const due = () => !!able && !prefs() && Notification.permission === 'default' && !ls('ntAsked', '') && !ls('surveyDue', '') && !sget('invited') && !sget('surveyShown');      // this visit is the pop-up's: other invitations wait
   function offer() {
     const elsewhere = ['notify', 'picture'].includes(new URLSearchParams(location.search).get('tab')) || document.querySelector('dialog[open]')
       || document.hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);

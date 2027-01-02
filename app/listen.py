@@ -1,13 +1,13 @@
 """Listening together: one chapter, read aloud on everyone's own device at the same moment.
 
-Each device makes its own voice, so there is no sound to stream. What has to match is the timing, and that is this file:
+Each device plays the same recording by itself, so no sound passes through here. What has to match is the timing, and that is this file:
 
   A ROOM        is opened by one person for the friends or group they chose. It lives in memory only. If the site restarts,
                 the room is gone and people open a new one. This works because the site runs as a single process.
   EACH VERSE    everyone gets it ready, then the room says "verse 5, at this exact time", a moment ahead, and all devices
                 start it together. When they have finished, the next one is said. Voices differ in speed, so the
                 quickest waits for the slowest, up to a limit.
-  NOBODY HOLDS  someone whose voice is still downloading sees the words move and joins in when it is ready. Someone who
+  NOBODY HOLDS  someone whose recording is still loading sees the words move and joins in when it is ready. Someone who
   THE REST UP   drops out is no longer waited for.
 
 Verse 0 is the chapter's name. The browser's side is in static/listen.js.

@@ -39,11 +39,12 @@ const USAGE = (() => {
     empty(); sent = Date.now();
   }
   function open(tab) { measure(); if (tab === page) return; page = tab; if (!off() && !touring()) row().times++; }
-  function did(action) { if (!off() && (!touring() || action === 'personal')) held.actions[action] = Math.min((held.actions[action] || 0) + 1, 500); }
+  function did(action) { if (/^(share|sendverse)$/.test(action) && !touring()) lset('sharedVerse', Date.now());      // stays in this browser: friends.js suggests an invite message by it
+    if (!off() && (!touring() || action === 'personal')) held.actions[action] = Math.min((held.actions[action] || 0) + 1, 500); }
 
   function use(key) { if (off() || touring()) return; const u = held.uses[key] = held.uses[key] || { times: 0 }; u.times = Math.min(u.times + 1, 500); }
   function story(key) { use(key); use('any:stories'); }                      // an animated story: 'book:noah', 'tap:noah' or 'card:ark'
-  function invite(what, id) { if (off() || touring() || !/^(grow|personal|step|own)$/.test(id)) return; const k = `${what}:${id}`; held.invites[k] = Math.min((held.invites[k] || 0) + 1, 500); }      // 'sent' or 'joined', and which message
+  function invite(what, id) { if (off() || touring() || !/^(grow|personal|step|verses|grow2|personal2|step2|verses2|own)$/.test(id)) return; const k = `${what}:${id}`; held.invites[k] = Math.min((held.invites[k] || 0) + 1, 500); }      // 'sent' or 'joined', and which message
   function answered(keys) { if (!off()) held.survey.push(...keys); }          // survey.js decides which, and tells each one once
   function tapped(kind) { if (['verse', 'community', 'reading', 'feedback', 'learn', 'friends', 'inspire'].includes(kind)) { use('notice:' + kind); use('any:notices'); } }      // a notification
   {
