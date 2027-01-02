@@ -20,3 +20,10 @@ The first 25 seconds or so of every KJV chapter, and the verses Home can show, a
 starts at once while the voice itself downloads. Each `.clip` is one line of JSON, `[[phrase, bytes], ...]`, followed by those
 phrases as mp3s. They were made with the same model, voice number and pace as `static/voices/worker.js` uses. The reader
 compares the words first, so an opening that no longer matches is skipped, never read wrongly.
+
+## Recordings of real people (`v1/times/`)
+
+The sound itself is not kept here: it streams from its publisher. `souer.json` holds the second at which each verse of each
+chapter begins in Bob Souer's reading of the Berean Standard Bible (https://openbible.com/audio/souer/, dedicated to the public
+domain under CC0 1.0, https://bereanbible.com/audio/). The times were worked out by lining the recording up with a computer
+voice reading the same text. Barry Hays's reading (https://openbible.com/audio/hays/, also CC0) is the other choice.

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, usage
+from app import main, translations, usage
 from app.chat import check_citations, crude_stem, keywords_from_question
 from app.search import build_fts_query, connect
 
@@ -750,6 +750,17 @@ def test_every_chapter_has_a_recorded_opening_in_its_own_words():
             "SELECT v.text FROM verses v JOIN books b ON b.id = v.book_id WHERE b.name = ? AND v.chapter = ? ORDER BY v.verse", (book, ch))])
         assert sum(n for _, n in said) == len(sound) and all(n > 500 for _, n in said), name
         assert re.sub(r"\s+", "", words).startswith(re.sub(r"\s+", "", "".join(t for t, _ in said))), name
+
+
+def test_recordings_have_a_time_for_every_verse():
+    """The page follows a person's recording with these. One time too few would light up the wrong verse."""
+    from app.main import ROOT
+
+    con, codes = connect(), translations.USFM
+    times = json.loads((ROOT / "voices" / "v1" / "times" / "souer.json").read_text())
+    rows = con.execute("SELECT book_id, chapter, count(*) FROM bsb GROUP BY 1, 2").fetchall()
+    assert {f"{codes[b - 1]} {c}": n for b, c, n in rows} == {k: len(v) for k, v in times.items()}
+    assert all(v == sorted(v) for v in times.values())
 
 
 def test_every_reading_voice_has_a_sample():

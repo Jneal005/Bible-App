@@ -822,8 +822,8 @@ const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { 
 const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { return; } if (KINDS.includes(k)) touched(); };   // account.js sends these to the account
 function labels() { document.querySelectorAll('[data-listen]').forEach(b => b.innerHTML = tts.on ? LISTEN.replace('play', 'stop').replace('Listen', 'Stop') : LISTEN); }
 function stopSpeech(keepNote) { tts.gen++; tts.on = false; if (syn) syn.cancel(); if (!keepNote) NV.stop(); document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); labels(); }
-function speak(items, done, local) {                // reads one piece at a time, highlighting each. `local`: only voices that work on this device
-  if (!syn && !NV.chosen()) return alert('Your browser does not support read-aloud.');
+function speak(items, done, local, tape) {                // reads one piece at a time, highlighting each. `local`: only voices that work on this device
+  if (!syn && !tape && !NV.chosen()) return alert('Your browser does not support read-aloud.');
   stopSpeech(); const my = tts.gen; tts.on = true; labels(); let i = 0;
   const mark = it => { document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); if (it.el) { it.el.classList.add('speaking'); it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
   const end = () => { stopSpeech(); if (done) done(); };
@@ -838,15 +838,17 @@ function speak(items, done, local) {                // reads one piece at a time
     if (v) u.voice = v;
     u.onend = next; u.onerror = next; syn.speak(u);
   };
-  if (NV.chosen()) NV.read(items, { live, mark, end, instead });
-  else next();
+  const app = from => NV.chosen() ? NV.read(items, { from, live, mark, end, instead }) : instead(from);
+  if (tape) NV.playTape(tape, items, { live, mark, end, instead: app });      // a real person's recording
+  else app(0);
 }
 const listen = (items, done) => tts.on ? stopSpeech() : speak(items, done);
 $('#rate').value = ls('rate', '1'); $('#rate').onchange = () => lset('rate', $('#rate').value);
 function readChapter() {
   if (!current) return NV.note('This chapter is still loading. Tap Listen again in a moment.', 4000);
   speak([{ text: `${current.book} chapter ${current.chapter}` }, ...aloud.map(v => ({ text: v.text.replace(/[\u201c\u201d]/g, ''), el: document.getElementById('verse-' + v.verse) }))],
-    () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } }, onDevice);
+    () => { STUDY.finish(`${current.book} ${current.chapter}`); if ($('#cont').checked && current.next) { contFlag = true; go(readUrl(current.next.book, current.next.chapter)); } }, onDevice,
+    NV.tape($('#verSel').value, books.findIndex(b => b.name === current.book), current.chapter));
 }
 $('#rl').onclick = () => tts.on ? stopSpeech() : readChapter();
 
