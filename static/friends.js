@@ -317,10 +317,12 @@ const FRIENDS = (() => {
      link carries the message's id (m=...). Ids stay the same for good, and a new one needs its name in INVITES in app/usage.py. */
   const INVITES = { grow: 'I\u2019d love for us to grow in our faith together. Come read with me.',
     personal: 'I\u2019m reading the Bible and thought of you. Want to read it with me?',
-    step: 'Want to read one chapter a day with me? It only takes a few minutes.' };
+    step: 'Want to read one chapter a day with me? It only takes a few minutes.',
+    verses: 'Hey, we can send scripture to each other through the app.' };
   let letter = null;                                     // { id, text }: the message on screen, kept while the page is redrawn
   function suits() {
     const h = STUDY.habit(), goals = jget('survey', '{}')?.goals || [];
+    if (Date.now() - ls('sharedVerse', 0) < 30 * 864e5) return 'verses';      // shared a verse in the last month
     return h.plan ? 'step' : h.week >= 3 ? 'personal' : goals.includes('faith') ? 'grow' : h.fresh ? 'step' : 'grow';
   }
   function pick(id) { letter = { id, text: INVITES[id] }; return letter; }
