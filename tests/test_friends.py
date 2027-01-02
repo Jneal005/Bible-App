@@ -120,6 +120,22 @@ def test_a_verse_reaches_only_the_friend_it_was_sent_to(three):
     assert naomi.page()["feed"] == []
 
 
+def test_several_verses_go_out_as_one_post(three):
+    ruth, naomi, _ = three
+    ruth.post("send", kind="verse", to=[naomi.pid], reference="John 3:16-17; Romans 8:28", note="Read these")
+    got, = naomi.page()["feed"]
+    assert got["reference"] == "John 3:16-17; Romans 8:28" and [v["reference"] for v in got["verses"]] == ["John 3:16-17", "Romans 8:28"]
+    assert got["verse"] == got["verses"][0] and "condemn the world" in got["verse"]["text"]
+    ruth.post("send", 422, kind="verse", to=[naomi.pid], reference="John 3:16; John 99:1")
+    ruth.post("send", 422, kind="verse", to=[naomi.pid], reference="John 3:16 (ESV)")
+    ruth.post("send", kind="verse", to=[naomi.pid], reference="John 3:16 (BSB); John 3:17")
+    bsb, kjv = naomi.page()["feed"][0]["verses"]
+    assert bsb["reference"] == "John 3:16 (BSB)" and "one and only" in bsb["text"] and kjv["reference"] == "John 3:17"
+    ruth.post("send", 422, kind="verse", to=[naomi.pid], reference="; ".join(f"John 3:{n}" for n in range(1, 23, 2)))
+    ruth.post("send", 422, kind="verse", to=[naomi.pid], reference=" ; ")
+    assert len(naomi.page()["feed"]) == 2
+
+
 def test_strangers_and_bad_notes_are_refused(three):
     ruth, naomi, boaz = three
     ruth.post("send", 403, kind="verse", to=[naomi.pid, boaz.pid], reference="John 3:16")

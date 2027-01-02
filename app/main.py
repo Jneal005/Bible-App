@@ -582,7 +582,7 @@ class FriendSend(BaseModel):
     kind: Literal["verse", "prayer", "cheer"]
     to: Pids = []
     group: int = Field(default=0, ge=0, lt=2 ** 53)
-    reference: str = Field(default="", max_length=40)
+    reference: str = Field(default="", max_length=2000)
     note: str = Field(default="", max_length=friends.PRAYER_MAX)
 
 

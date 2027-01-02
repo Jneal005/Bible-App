@@ -253,7 +253,7 @@ const STUDY = (() => {
     const n = mark ? +mark.closest('p').dataset.v : +$('.reader p.picked').dataset.v, v = { ref: hlRef(current.book, current.chapter, n), text: wordsOf(n), link: readUrl(current.book, current.chapter, n) };
     closeHlBar();
     if (mark || t.dataset.tool === 'note') noteBox(v);
-    else ({ words: wordBox, memorize: x => memorize(x.ref, x.text, x.link), share })[t.dataset.tool](v);
+    else ({ words: wordBox, memorize: x => memorize(x.ref, x.text, x.link), share: x => share({ ...x, ...UL.words(n) }) })[t.dataset.tool](v);
   }, true);
 
   let box = null;                                        // one window, used by words, notes and sharing
@@ -337,13 +337,13 @@ const STUDY = (() => {
     const tall = lines.length * size * 1.3, top = (SIZE - tall - 90) / 2;
     lines.forEach((l, i) => c.fillText(l, SIZE / 2, top + (i + .5) * size * 1.3));
     c.font = '600 36px Inter, system-ui, sans-serif'; c.fillText(v.ref, SIZE / 2, top + tall + 60);
-    c.globalAlpha = .8; c.font = '500 24px Inter, system-ui, sans-serif'; c.fillText('King James Version', SIZE / 2, top + tall + 106); c.globalAlpha = 1;
+    c.globalAlpha = .8; c.font = '500 24px Inter, system-ui, sans-serif'; c.fillText(UL.nameOf(v.from || 'KJV'), SIZE / 2, top + tall + 106); c.globalAlpha = 1;
   }
   async function share(v) {
-    const looks = [...VPICS, ...Object.keys(PLAIN)], url = new URL(v.link, location.origin).href, words = `\u201c${v.text}\u201d ${v.ref} (KJV)`;
+    const looks = [...VPICS, ...Object.keys(PLAIN)], url = new URL(v.link, location.origin).href, words = `\u201c${v.text}\u201d ${v.ref} (${v.from || 'KJV'})`;
     const into = dialog(`Share ${esc(v.ref)}`, `<canvas id="stPic" width="${SIZE}" height="${SIZE}" role="img" aria-label="${esc(v.ref)} on a picture"></canvas>
       <div class="stLooks" role="group" aria-label="Background">${looks.map(l => `<button type="button" data-look="${l}" aria-label="${l[0].toUpperCase() + l.slice(1)}" style="background:${PLAIN[l] ? PLAIN[l][0] : `url(/static/verse/${l}.jpg) center/cover`}"></button>`).join('')}</div>
-      <div class="row"><button type="button" class="primary" data-sh="share">Share picture</button><button type="button" data-fr="verse" data-ref="${esc(v.ref)}">Send to a friend</button><button type="button" data-sh="save">Save picture</button><button type="button" data-sh="copy">Copy words</button></div><p class="meta" id="stSaid" role="status"></p>`);
+      <div class="row"><button type="button" class="primary" data-sh="share">Share picture</button><button type="button" data-fr="verse" data-ref="${esc(v.ref + (v.from ? ` (${v.from})` : ''))}">Send to a friend</button><button type="button" data-sh="save">Save picture</button><button type="button" data-sh="copy">Copy words</button>${UL.others(v.ref) ? '<button type="button" data-sh="more">Add more verses</button>' : ''}</div><p class="meta" id="stSaid" role="status"></p>`);
     const canvas = $('#stPic'), say = t => { const e = $('#stSaid'); if (e) e.textContent = t; }; let file = null;
     const pick = async look => {                         // the file is ready before the tap, because phones only share during one
       canvas.dataset.look = look; file = null; into.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
@@ -357,6 +357,7 @@ const STUDY = (() => {
       const look = e.target.closest('[data-look]')?.dataset.look, act = e.target.closest('[data-sh]')?.dataset.sh;
       if (look) { say(''); pick(look); return; }
       if (!act) return;
+      if (act === 'more') { UL.send([v.ref]); return; }
       if (act !== 'copy' && !file) { say('The picture is still being made. Try again in a moment.'); return; }
       try {
         if (act === 'copy') { await navigator.clipboard.writeText(`${words}\n${url}`); say('Copied. Paste it into a message.'); }

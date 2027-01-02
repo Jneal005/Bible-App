@@ -22,11 +22,13 @@ import secrets
 import time
 
 from . import accounts, community, db, home, listen, plans, trivia
+from .chat import VERSIONS
 from .personal import CARE_RE
 
 NAME_MAX, NOTE_MAX, PRAYER_MAX, TITLE_MAX = 30, 200, 600, 40
 FRIENDS_MAX, MEMBERS_MAX, THINGS_MAX, SEND_MAX = 200, 50, 60, 20
 INVITE_DAYS, FEED_DAYS, TRIVIA_DAYS = 7, 60, 30
+PASSAGES_MAX = 10               # in one post, each of up to ten verses in a row
 LEARNED = 3                     # a verse counts as learned once it has been known three times, over several days
 LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # nothing that looks like something else
 CARE_NOTE = ("Your friends will see this. What you wrote sounds heavy, and you don't have to carry it alone. Please also reach out to "
@@ -61,7 +63,7 @@ db.register(
         user_id    TEXT   NOT NULL,
         to_id      TEXT   NOT NULL DEFAULT '',
         group_id   BIGINT NOT NULL DEFAULT 0,
-        reference  TEXT   NOT NULL DEFAULT '',
+        reference  TEXT   NOT NULL DEFAULT '',      -- 'John 3:16', or several: 'John 3:16-18; Romans 8:28 (BSB)'
         note       TEXT   NOT NULL DEFAULT '',
         created_at BIGINT NOT NULL
     )""",
@@ -321,11 +323,22 @@ def _others(con, uid: str, thing: int) -> list[str]:
 
 
 def _passage(bible, reference: str) -> dict:
-    verses = home.lookup_range(bible, reference)
+    """'John 3:16' is the KJV; 'John 3:16 (BSB)' is another public-domain Bible. No others may be copied this freely."""
+    m = re.match(r"^(.+) \((\w+)\)$", reference)
+    version = m.group(2) if m else "KJV"
+    verses = home.lookup_range(bible, m.group(1) if m else reference, VERSIONS[version][1]) if version in VERSIONS else []
     if not 1 <= len(verses) <= 10:
         raise FriendError("Please choose a verse, such as John 3:16.")
     first = verses[0]["reference"]
-    return {"reference": first + (f"-{verses[-1]['verse']}" if len(verses) > 1 else ""), "text": " ".join(v["text"] for v in verses), "link": verses[0]["link"]}
+    return {"reference": first + (f"-{verses[-1]['verse']}" if len(verses) > 1 else "") + (f" ({version})" if version != "KJV" else ""), "text": " ".join(v["text"] for v in verses), "link": verses[0]["link"]}
+
+
+def _passages(bible, reference: str) -> list[dict]:
+    """Several verses sent together are kept as one reference, 'John 3:16-18; Romans 8:28'."""
+    parts = [p.strip() for p in reference.split(";") if p.strip()]
+    if len(parts) > PASSAGES_MAX:
+        raise FriendError(f"Please send up to {PASSAGES_MAX} passages at a time.")
+    return [_passage(bible, p) for p in parts or [""]]
 
 
 def send(bible, uid: str, kind: str, to: list[str], group: int, reference: str, note: str, tell) -> dict:
@@ -337,7 +350,7 @@ def send(bible, uid: str, kind: str, to: list[str], group: int, reference: str, 
             may_write(con, uid)
         where = _in_group(con, uid, group) if group else None
         if kind == "verse":
-            reference, note = _passage(bible, reference)["reference"], _words(note, NOTE_MAX)
+            reference, note = "; ".join(p["reference"] for p in _passages(bible, reference)), _words(note, NOTE_MAX)
         elif kind == "prayer":
             reference, note = "", _words(note, PRAYER_MAX, "prayer request")
             if len(note) < 3:
@@ -360,7 +373,8 @@ def send(bible, uid: str, kind: str, to: list[str], group: int, reference: str, 
                            (kind, uid, to_id, group, reference, note, _now()))[0][0]
         if people:
             url, inside = f"/?tab=friends&group={group}" if group else "/?tab=friends", f" in {where['name']}" if group else ""
-            title, body = {"verse": (f"{name} shared a verse{inside}" if group else f"{name} sent you a verse", f"{reference}. {note}" if note else reference),
+            some, short = "some verses" if ";" in reference or "-" in reference else "a verse", reference if len(reference) < 90 else reference[:86].rsplit(";", 1)[0] + "; ..."
+            title, body = {"verse": (f"{name} shared {some}{inside}" if group else f"{name} sent you {some}", f"{short}. {note}" if note else short),
                            "prayer": (f"{name} asked for prayer{inside}", note if len(note) < 120 else note[:117] + "..."),
                            "cheer": (f"{name} is cheering you on", CHEERS.get(note, ""))}[kind]
             tell(people, title, body, url, f"post-{post}")
@@ -441,7 +455,7 @@ def start(bible, uid: str, kind: str, to: list[str], group: int, what: str, tell
         elif kind == "plan":
             body = {"plan": what, "title": _plan(bible, what)["title"]}
         elif kind == "memory":
-            body = {"reference": _passage(bible, what.split("-")[0])["reference"]}
+            body = {"reference": _passage(bible, re.split(r"-| \(", what)[0])["reference"]}
         else:
             body, group = {"name": _words(what, TITLE_MAX, "group name").replace("\n", " ")}, 0
             if not re.search(r"\w", body["name"]):
@@ -633,7 +647,8 @@ def _feed(con, uid: str, seen_post: int, friends: dict, bible=None, group: int =
         for p in out:
             who = [r for r in reacted.get(p["id"], []) if r[0] not in apart]
             p.update(reacted=any(u == uid for u, _ in who), count=len(who), names=[n for _, n in who] if p["mine"] else [],
-                     verse=_passage(bible, p["reference"]) if p["reference"] else None)
+                     verses=_passages(bible, p["reference"]) if p["reference"] else [])
+            p["verse"] = p["verses"][0] if p["verses"] else None      # for a page opened before several could be sent
     return out
 
 

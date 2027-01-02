@@ -1,9 +1,10 @@
 /* Dictionary: a page for looking words up, and the card that opens when a word in the Bible is tapped. Tapping words can be
-   turned on and off, with the button beside Aa or inside Aa (tapWords in this browser; on unless they turn it off).
+   turned on and off, with the button beside Aa or inside Aa (tapWords in this browser; off until they turn it on,
+   because a tap underlines the verse).
    Definitions come from /api/dictionary (app/dictionary.py). Needs the helpers in index.html. */
 const DICT = (() => {
   let card = null, asked = 0, resting = false;           // resting: the tour is showing something else a tap does
-  const on = () => ls('tapWords', '1') === '1', url = w => '/?tab=dictionary&word=' + encodeURIComponent(w);
+  const on = () => ls('tapWords', '0') === '1', url = w => '/?tab=dictionary&word=' + encodeURIComponent(w);
   const get = (word, at = '', start = false) => api(`/api/dictionary/word?word=${encodeURIComponent(word)}&at=${encodeURIComponent(at)}&start=${start}`);
 
   /* ---------- an entry ---------- */
@@ -45,13 +46,13 @@ const DICT = (() => {
       card = document.createElement('div'); card.id = 'dwCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-labelledby', 'dwT'); document.body.append(card);
       card.addEventListener('click', e => {
         if (e.target.closest('[data-dw=x]')) close();
-        else if (e.target.closest('[data-dw=verse]')) { const p = card.verse; close(); if (!p.classList.contains('picked')) p.click(); }
+        else if (e.target.closest('[data-dw=verse]')) { const p = card.verse; close(); UL.pick(p); }
       });
     }
     card.verse = t.p; paint(t.range); USAGE.did('define');
     const draw = (title, body, more = '') => {
       card.innerHTML = `<div class="stTop"><h2 id="dwT" tabindex="-1">${title}</h2><button type="button" data-dw="x" aria-label="Close">\u00d7</button></div><div class="dwIn" aria-live="polite">${body}</div>
-        <div class="row">${more}<button type="button" data-dw="verse">Verse ${v} tools</button></div>`;
+        <div class="row">${more}<button type="button" data-dw="verse">${t.p.classList.contains('ul') ? `Verse ${v} tools` : `Underline verse ${v}`}</button></div>`;
       card.hidden = false;
       const low = t.range.getBoundingClientRect().bottom + 16 - card.getBoundingClientRect().top;
       if (low > 0) window.scrollBy({ top: low, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });      // keep the word in sight above the card
@@ -65,8 +66,8 @@ const DICT = (() => {
       (other ? `<p class="meta">It can also be <a class="nav" href="${url(other.word)}">${esc(other.word)}</a>.</p>` : '') + behind(r.behind),
       e ? `<a class="btn primary nav" href="${url(e.word)}">${e.bible.length ? 'Read more' : 'Open in dictionary'}</a>` : '');
   }
-  $('#reader').addEventListener('click', e => {          // before the reader's own listener, which opens the verse tools
-    if (!on() || resting || e.button || e.target.closest('a, button, #hlbar') || String(getSelection()).trim()) return;
+  $('#reader').addEventListener('click', e => {          // before the one in underline.js. While verses are being picked, a tap picks another
+    if (!on() || resting || $('#hlbar') || e.button || e.target.closest('a, button, #hlbar') || String(getSelection()).trim()) return;
     const t = e.isTrusted && wordAt(e.clientX, e.clientY);
     if (!t) { close(); return; }
     e.stopImmediatePropagation(); open(t);
@@ -80,12 +81,12 @@ const DICT = (() => {
     const yes = on();
     $('#dwBtn').setAttribute('aria-pressed', yes); $('#dwBtn').title = yes ? 'Tap a word to see what it means: on' : 'Tap a word to see what it means: off';
     $('#dwOn').checked = yes; $('#reader').classList.toggle('dwWords', yes); $('#dwHint').hidden = !yes || !!ls('tapWordsSeen', '');
-    const tip = $('#dwTip'); if (tip) tip.textContent = yes ? 'Tap a word to see what it means. Tap a verse\u2019s number to highlight it or write a note.' : 'Tap a verse to highlight it, write a note or see what its words mean.';
+    const tip = $('#dwTip'); if (tip) tip.textContent = yes ? 'Tap a word to see what it means. Tap a verse\u2019s number to underline it.' : 'Tap a verse to underline it, and again to take the line away. Tap several to send them together. Turn on Words, beside Aa, to tap a word and see what it means.';
   }
   let fade;
   function set(yes) {
     lset('tapWords', yes ? '1' : '0'); close(); closeHlBar(); draw();
-    const s = $('#dwSaid'); s.textContent = yes ? 'Words are on. Tap any word to see what it means.' : 'Words are off. Tapping opens the verse tools.'; s.hidden = false; clearTimeout(fade); fade = setTimeout(() => { s.hidden = true; }, 3200);
+    const s = $('#dwSaid'); s.textContent = yes ? 'Words are on. Tap any word to see what it means.' : 'Words are off. Tapping a verse underlines it.'; s.hidden = false; clearTimeout(fade); fade = setTimeout(() => { s.hidden = true; }, 3200);
   }
   $('#dwBtn').onclick = () => set(!on());
   $('#dwOn').onchange = e => set(e.target.checked);
