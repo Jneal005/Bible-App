@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, usage
+from app import main, translations, usage
 from app.chat import check_citations, crude_stem, keywords_from_question
 from app.search import build_fts_query, connect
 
@@ -731,7 +731,7 @@ def test_reading_voice_files_match_what_the_app_expects():
     worker = client.get("/static/voices/worker.js").text
     version = re.search(r"VERSION = '(v\d+)'", worker)[1]
     files = json.loads(re.search(r"FILES = (\{.*?\});", worker)[1])
-    assert len(files) == 9
+    assert len(files) == 7
     for name, (sha, size) in files.items():
         data = (ROOT / "voices" / version / name).read_bytes()
         assert len(data) == size and hashlib.sha256(data).hexdigest() == sha
@@ -752,10 +752,28 @@ def test_every_chapter_has_a_recorded_opening_in_its_own_words():
         assert re.sub(r"\s+", "", words).startswith(re.sub(r"\s+", "", "".join(t for t, _ in said))), name
 
 
-def test_every_reading_voice_has_a_sample():
-    import re
-    ids = re.findall(r"\{ id: '(\w+)', name:", client.get("/static/voices.js").text)
-    assert len(ids) == 13 and all(client.get(f"/static/voices/{i}.mp3").status_code == 200 for i in ids)
+@pytest.mark.parametrize("who,bible", [("souer", "bsb"), ("hays", "bsb"), ("williams", "web")])
+def test_recordings_have_a_time_for_every_verse(who, bible):
+    """The page follows a person's recording with these. One time too few would light up the wrong verse."""
+    from app.main import ROOT
+
+    codes = translations.USFM
+    times = json.loads((ROOT / "voices" / "v1" / "times" / f"{who}.json").read_text())
+    rows = connect().execute(f"SELECT book_id, chapter, count(*) FROM {bible} GROUP BY 1, 2").fetchall()
+    assert {f"{codes[b - 1]} {c}": n for b, c, n in rows} == {k: len(v) for k, v in times.items()}
+    assert all(v == sorted(v) for v in times.values())
+
+
+def test_kjv_recording_times_match_its_chapters():
+    """LibriVox put several chapters in a file: [file, end, title, verse 1, ...]. A chapter left out is read by the app's voice."""
+    from app.main import ROOT
+
+    codes = translations.USFM
+    times = json.loads((ROOT / "voices" / "v1" / "times" / "armenta.json").read_text())
+    rows = {f"{codes[b - 1]} {c}": n for b, c, n in connect().execute("SELECT book_id, chapter, count(*) FROM verses GROUP BY 1, 2")}
+    assert len(times) > 1170
+    for k, (file, end, *starts) in times.items():
+        assert 1 <= file <= 127 and len(starts) == rows[k] + 1 and starts == sorted(starts) and starts[-1] < end, k
 
 
 # ---- accounts ----

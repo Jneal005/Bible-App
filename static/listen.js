@@ -1,4 +1,4 @@
-/* Listening together: everyone in the room hears the same verse at the same moment, each in their own device's voice.
+/* Listening together: everyone in the room hears the same verse at the same moment, read by a real person (NV.piece in voices.js).
    The server says "verse 5, at this exact time" (app/listen.py); here each verse is made ready before it is needed and
    started on that moment. Clocks on phones differ, so the room's clock is measured first (`ahead`). */
 const TOGETHER = (() => {
@@ -16,7 +16,8 @@ const TOGETHER = (() => {
     while (mine === making) {
       let v = Math.max(room.verse, 0); while (pieces[v]) v++;
       if (v > chapter.verses.length || v > room.verse + AHEAD) break;
-      const p = await NV.piece(text(v)); if (mine !== making) { p.free?.(); return; }
+      const p = await NV.piece(chapter.book, chapter.chapter, v, text(v)).catch(() => null); if (mine !== making) { p?.free?.(); return; }
+      if (!p) { making = null; said = 'The recording can\u2019t be reached. Trying again\u2026'; bar(); timers.push(setTimeout(() => { if (room) { said = ''; fill(); } }, 5000)); return; }
       pieces[v] = p; for (const old in pieces) if (+old < room.verse - 1) { pieces[old].free?.(); pieces[old] = { play: pieces[old].play, free: null, old: true }; }
       send({ t: 'ready', part, verse: v });
     }
@@ -94,7 +95,7 @@ const TOGETHER = (() => {
     if (!room || !chapter) { to.innerHTML = `<p role="status">${esc(said || 'Opening the chapter\u2026')}</p><div class="row"><button type="button" data-tg="leave">Leave</button></div>`; return; }
     const ready = room.people.filter(p => p.ready).length, all = room.people.length;
     to.innerHTML = `<div class="frWho">${room.people.map(p => `<span class="${p.ready || room.playing ? 'on' : ''}">${esc(p.name)}${p.ready || room.playing ? '' : '<small>getting ready</small>'}</span>`).join('')}</div>
-      <p class="meta" role="status">${esc(said || (room.over ? 'You finished this chapter together.' : room.playing ? 'Everyone hears the same verse at the same time.' : all === 1 ? 'Only you are here so far. Friends can join at any time.' : ready < all ? 'Someone\u2019s voice is still getting ready. You can start now, and they will join in.' : 'Everyone is ready.'))}</p>
+      <p class="meta" role="status">${esc(said || (room.over ? 'You finished this chapter together.' : room.playing ? 'Everyone hears the same verse at the same time.' : all === 1 ? 'Only you are here so far. Friends can join at any time.' : ready < all ? 'Someone\u2019s recording is still loading. You can start now, and they will join in.' : 'Everyone is ready.'))}</p>
       <div class="row">${room.playing ? '<button type="button" class="primary" data-tg="pause">Pause for everyone</button>' : room.over && chapter.next ? `<button type="button" class="primary" data-tg="next">Next: ${esc(chapter.next.book)} ${chapter.next.chapter}</button><button type="button" data-tg="play">Hear it again</button>`
         : `<button type="button" class="primary" data-tg="play"${ready ? '' : ' disabled'}>${room.verse ? 'Carry on' : 'Start for everyone'}</button>`}${said ? '<button type="button" data-tg="sound">Turn on sound</button>' : ''}<button type="button" data-tg="leave">Leave</button></div>`;
   }

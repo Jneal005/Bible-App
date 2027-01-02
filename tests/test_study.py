@@ -67,3 +67,9 @@ def test_the_page_and_the_server_keep_the_same_things():
 def test_everything_the_page_counts_is_known():
     code = "".join((STATIC / f).read_text() for f in ("study.js", "index.html"))
     assert set(re.findall(r"USAGE\.did\('(\w+)'\)", code)) <= set(usage.ACTIONS)
+
+
+def test_underlines_show_on_older_iphones():
+    """Before iOS 26.2, Safari ignores `text-decoration` when it has more than the line in it, and nothing is underlined."""
+    for f in [*STATIC.glob("*.css"), *STATIC.glob("*.html"), *STATIC.glob("*.js")]:
+        assert not re.search(r"text-decoration:\s*(underline|line-through)\s+[^;}!\s]", f.read_text()), f.name
