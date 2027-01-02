@@ -39,7 +39,8 @@ SURVEY = ["answered", "skipped"] + [f"goal:{k}" for k in GOALS] + [f"read:{k}" f
 # the messages that go out with a friend invite link: how often each was sent, and how many friends joined from it
 INVITES = {"grow": "I’d love for us to grow in our faith together. Come read with me.",
            "personal": "I’m reading the Bible and thought of you. Want to read it with me?",
-           "step": "Want to read one chapter a day with me? It only takes a few minutes.", "own": "Wrote their own"}
+           "step": "Want to read one chapter a day with me? It only takes a few minutes.",
+           "verses": "Hey, we can send scripture to each other through the app.", "own": "Wrote their own"}
 INVITED = [f"{what}:{k}" for what in ("sent", "joined") for k in INVITES]
 PEOPLE, VISITS, NEW = "people", "visits", "new"
 
