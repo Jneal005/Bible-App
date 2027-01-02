@@ -325,7 +325,7 @@
   <a href="/?tab=dictionary" class="nav" data-tab="dictionary"><svg class="ic"><use href="#i-dict"/></svg><span>Dictionary<small>What words mean, and who people were</small></span></a>
   <a href="/?tab=related" class="nav" data-tab="related"><svg class="ic"><use href="#i-link"/></svg><span>Script Relate<small>Passages that belong together</small></span></a>
   <a href="/?tab=journal" class="nav" data-tab="journal"><svg class="ic"><use href="#i-pen"/></svg><span>Journal<small>Your reflections and highlights</small></span></a>
-  <a href="/?tab=friends" class="nav" data-tab="friends"><svg class="ic"><use href="#i-friends"/></svg><span>Friends<small>Read, play and pray together</small></span></a>
+  <a href="/?tab=friends" class="nav" data-tab="friends"><svg class="ic"><use href="#i-friends"/></svg><span>Friends<small>Chat, read, play and pray together</small></span></a>
   <a href="/?tab=community" class="nav" data-tab="community"><svg class="ic"><use href="#i-people"/></svg><span>Community<small>Testimonies and prayer requests</small></span></a>
   <a href="/?tab=trivia" class="nav" data-tab="trivia"><svg class="ic"><use href="#i-quiz"/></svg><span>Trivia<small>Test what you know</small></span></a>
   <a href="/?tab=notify" class="nav" data-tab="notify"><svg class="ic"><use href="#i-bell"/></svg><span>Notifications<small>A daily verse and reminders</small></span></a>
@@ -1352,11 +1352,25 @@ async function drawAdmin(msg) {
   if (!sget('adminKey')) { if (!box.dataset.open) box.innerHTML = ''; return; }
   delete box.dataset.open;
   try {
-    const waiting = await adminCall('/api/community/admin/pending');
+    const [waiting, told] = await Promise.all([adminCall('/api/community/admin/pending'), adminCall('/api/friends/admin/reports')]);
     box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row"><b>Admin</b><span class="meta" style="margin:0">${waiting.length} waiting for review</span><span style="flex:1"></span><a class="btn" href="/usage">Time and usage</a><button type="button" id="cmOut">Sign out</button></div>
-      <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>`;
+      <div style="margin-top:12px">${waiting.map(p => postCard(p, true)).join('') || '<div class="meta">Nothing is waiting.</div>'}</div></div>${reportsCard(told)}`;
   } catch (err) { sset('adminKey', ''); adminForm(err.message); }
 }
+function reportsCard({ reports, paused }) {             // messages between friends that someone reported
+  if (!reports.length && !paused.length) return '';
+  return `<div class="card" style="margin-bottom:14px"><b>Reported messages</b>${reports.map(r => `<div class="post"><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</p><div class="meta">From ${esc(r.author)}, reported by ${esc(r.reporter)} ${ago(r.at)}${r.there ? '' : '. The writer has deleted it'}</div>
+    <div class="row">${r.there ? `<button type="button" data-rep="${r.id}" data-gone="1">Delete the message</button>` : ''}${r.paused ? '' : `<button type="button" data-hush="pause" data-pid="${r.pid}" data-name="${esc(r.author)}">Stop ${esc(r.author)} writing to friends</button>`}<button type="button" data-rep="${r.id}">Close the report</button></div></div>`).join('')}
+    ${paused.length ? `<p class="meta" style="margin-top:14px">Can\u2019t write to friends right now</p>${paused.map(p => `<div class="row"><span>${esc(p.name)}</span><button type="button" data-hush="resume" data-pid="${p.pid}">Let them write again</button></div>`).join('')}` : ''}</div>`;
+}
+$('#cmAdmin').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rep], [data-hush]'); if (!b) return; const s = b.dataset;
+  if (s.hush === 'pause' && !confirm(`Stop ${s.name} from sending anything to friends? You can undo this here.`)) return;
+  if (s.gone && !confirm('Delete this message for both people? This can\u2019t be undone.')) return;
+  b.disabled = true;
+  try { if (s.hush) await adminCall(`/api/friends/admin/people/${s.pid}/${s.hush}`, 'POST'); else await adminCall(`/api/friends/admin/reports/${s.rep}${s.gone ? '?message=true' : ''}`, 'DELETE'); } catch (err) { alert(err.message); }
+  drawAdmin();
+});
 function adminForm(msg) {
   const box = $('#cmAdmin'); box.dataset.open = '1';
   box.innerHTML = `<form class="card" id="cmKeyForm" style="margin-bottom:14px"><div class="qt">Admin sign-in</div>
