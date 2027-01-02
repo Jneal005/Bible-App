@@ -215,6 +215,9 @@
   /* app updates */
   #upBox { max-width:480px; margin-top:24px; } #upBox h3 { margin:0; font-size:17px; } #upBox p { min-height:1.55em; margin:4px 0 14px; color:var(--muted); }
 
+  #upPop { position:fixed; z-index:36; right:20px; bottom:calc(var(--foot) + 20px); width:min(360px,calc(100vw - 24px)); padding:18px 20px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 14px 44px rgba(0,0,0,.24); }
+  #upPop b { font-size:18px; letter-spacing:-.01em; } #upPop p { margin:2px 0 14px; color:var(--muted); font-size:15px; } @media (max-width:560px) { #upPop { right:12px; bottom:calc(var(--foot) + 12px); } }
+
   /* Home Screen invitation */
   #hsTip { padding:14px max(16px,calc((100vw - 1240px)/2)) 0; } #home:has(#hsTip:not([hidden]) ol) #trInvite { display:none; }   /* while the steps are open, the tour offer waits */  #hsTip .card { margin:0; padding:16px 18px; } #hsTip b { letter-spacing:-.01em; } #hsTip .card > b { font-size:17px; } #hsTip p { margin:2px 0 12px; color:var(--muted); font-size:15px; } #hsTip ol { padding-left:22px; margin:0 0 10px; } #hsTip li { margin-bottom:6px; }
 
@@ -538,6 +541,7 @@
     <div id="rend"></div>
   </section>
 </main>
+<div id="upPop" role="status" hidden></div>
 <footer id="foot"><div class="cols"><a href="/" class="nav logo"><svg aria-hidden="true"><use href="#logo"/></svg>Scripture</a>
   <div><b>Bible</b><a class="nav" href="/read/Genesis/1">Read</a><a class="nav" href="/?tab=verse">Today's verse</a><a class="nav" href="/?tab=search">Search</a><a class="nav" href="/?tab=dictionary">Dictionary</a><a class="nav" href="/?tab=ask">Ask</a></div>
   <div><b>Explore</b><a class="nav" href="/?tab=plans">Reading plans</a><a class="nav" href="/?tab=memory">Memorize</a><a class="nav" href="/?tab=stories">Stories</a><a class="nav" href="/?tab=picture">Picture Book</a><a class="nav" href="/?tab=related">Script Relate</a><a class="nav" href="/?tab=trivia">Trivia</a></div>
