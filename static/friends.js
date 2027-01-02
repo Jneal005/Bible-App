@@ -11,7 +11,10 @@ const FRIENDS = (() => {
   let data = null, msg = '', shown = '', fresh = new Set(), game = null, busy = false, turnNo = 0, chat = null;
   const post = (path, body = {}) => api('/api/friends/' + path, { method: 'POST', body: JSON.stringify(body) });
   const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const av = name => `<span class="frAv" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`;
+  const av = (name, pid) => {                            // their picture, if they are a friend who added one, or else their first letter
+    const me = pid && pid === data?.me?.pid, pic = pid && !me && data?.friends.find(f => f.pid === pid)?.pic;
+    return me && AC.user?.picture ? PIC.round('/api/account/picture?v=' + AC.user.picture, name) : PIC.round(pic ? `/api/friends/people/${pid}/picture?v=${pic}` : '', name);
+  };
   const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   const query = () => new URLSearchParams(location.search), here = () => !$('#friends').hidden;
   const today = ms => new Date(ms).toDateString() === new Date().toDateString();
@@ -78,24 +81,24 @@ const FRIENDS = (() => {
   function draw() {
     const d = data, none = !d.friends.length, asked = d.things.filter(t => t.status === 'asked'), going = d.things.filter(t => t.status === 'in' && !t.group), groups = d.groups.filter(g => g.status === 'in');
     const askedGroups = d.groups.filter(g => g.status === 'asked');
-    box.innerHTML = '<h2 class="pt">Friends</h2>' + note() + d.asked.map(p => `<div class="card frNew"><div class="frTop">${av(p.name)}<span><b>${esc(p.name)}</b> wants to be your friend</span></div><div class="row" style="margin-top:14px"><button type="button" class="primary" data-person="accept" data-pid="${p.pid}">Accept</button><button type="button" data-person="decline" data-pid="${p.pid}">No thanks</button><button type="button" class="frQuiet" data-person="block" data-pid="${p.pid}" data-name="${esc(p.name)}">Block</button></div></div>`).join('') +
+    box.innerHTML = '<h2 class="pt">Friends</h2>' + note() + d.asked.map(p => `<div class="card frNew"><div class="frTop">${av(p.name, p.pid)}<span><b>${esc(p.name)}</b> wants to be your friend</span></div><div class="row" style="margin-top:14px"><button type="button" class="primary" data-person="accept" data-pid="${p.pid}">Accept</button><button type="button" data-person="decline" data-pid="${p.pid}">No thanks</button><button type="button" class="frQuiet" data-person="block" data-pid="${p.pid}" data-name="${esc(p.name)}">Block</button></div></div>`).join('') +
       d.rooms.map(roomHtml).join('') + (none ? addHtml(true) : actions(DO.map(x => x[0]))) +
       (none ? '' : alerts() + '<h3 class="h3">Chats</h3><div class="card">' + [...d.friends].sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0)).map(friendRow).join('') + '</div>') + [...askedGroups, ...asked].map(t => thingHtml(t)).join('') +
       (d.feed.length ? '<h3 class="h3">From your friends</h3>' + d.feed.map(postHtml).join('') : none ? '' : '<h3 class="h3">From your friends</h3><div class="card">Nothing here yet. Be the first to send a verse.</div>') +
       (going.length ? '<h3 class="h3">Together</h3>' + going.map(t => thingHtml(t)).join('') : '') +
       (groups.length ? '<h3 class="h3">Groups</h3><div class="card">' + groups.map(g => `<div class="frRow">${av(g.title)}<span><b>${esc(g.title)}</b><small>${esc(listing(g.people.filter(p => p.status === 'in').map(p => p.me ? 'you' : p.name).slice(0, 6)))}</small></span><a class="btn nav" href="/?tab=friends&group=${g.id}">Open</a></div>`).join('') + '</div>' : '') +
       (none ? '' : '<h3 class="h3">Add a friend</h3>' + addHtml()) +
-      (d.waiting.length ? '<h3 class="h3">Waiting for an answer</h3><div class="card">' + d.waiting.map(p => `<div class="frRow">${av(p.name)}<span><b>${esc(p.name)}</b></span><button type="button" data-person="cancel" data-pid="${p.pid}">Take back</button></div>`).join('') + '</div>' : '') +
-      `<details data-set><summary>Your name and privacy</summary><form class="card" id="frMe">${nameFields(d.me.name, d.me.sharing)}<button class="primary">Save</button><div class="warn" role="alert"></div>
+      (d.waiting.length ? '<h3 class="h3">Waiting for an answer</h3><div class="card">' + d.waiting.map(p => `<div class="frRow">${av(p.name, p.pid)}<span><b>${esc(p.name)}</b></span><button type="button" data-person="cancel" data-pid="${p.pid}">Take back</button></div>`).join('') + '</div>' : '') +
+      `<details data-set><summary>Your name, picture and privacy</summary><form class="card" id="frMe">${PIC.block(d.me.name)}${nameFields(d.me.name, d.me.sharing)}<button class="primary">Save</button><div class="warn" role="alert"></div>
         <p class="meta">If your code or link reached someone you didn\u2019t mean it to, change them. The old ones stop working.</p><button type="button" data-fr="newcode">Change my code and link</button></form>
-        ${d.blocked.length ? '<div class="card"><h3>Blocked</h3>' + d.blocked.map(p => `<div class="frRow">${av(p.name)}<span><b>${esc(p.name)}</b></span><button type="button" data-person="unblock" data-pid="${p.pid}">Unblock</button></div>`).join('') + '</div>' : ''}</details>`;
+        ${d.blocked.length ? '<div class="card"><h3>Blocked</h3>' + d.blocked.map(p => `<div class="frRow">${av(p.name, p.pid)}<span><b>${esc(p.name)}</b></span><button type="button" data-person="unblock" data-pid="${p.pid}">Unblock</button></div>`).join('') + '</div>' : ''}</details>`;
     msg = '';
   }
   const addHtml = first => `${first ? '<p class="meta">Friends can send each other verses, chat, play trivia, read plans, listen and pray together.</p>' : ''}<div class="frAdd"><div class="card"><h3>Invite someone</h3><p>Send a link. They tap it, and you\u2019re friends. It works for a week, so share it only with people you know.</p><label class="b" for="frWords">Your message</label><textarea id="frWords" rows="3" maxlength="300" style="margin:8px 0 12px">${esc((letter || pick(suits())).text)}</textarea><div class="row"><button type="button" class="primary" data-fr="invite">Send an invite link</button><button type="button" data-fr="reword">Another message</button></div><p class="meta" id="frSaid" role="status"></p></div>
     <form class="card" id="frAddForm"><h3>Use a code</h3><p>Your code is <span class="frCode" style="display:block">${data.me.code.slice(0, 4)}-${data.me.code.slice(4)}</span></p><label class="b" for="frCode">Or type a friend\u2019s code</label><div class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="frCode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345"><button class="primary">Add</button></div><div class="warn" role="alert"></div></form></div>`;
   const cheered = pid => { const f = data.friends.find(x => x.pid === pid); return !f ? null : Date.now() / 1000 - f.cheered < 20 * 3600; };
   const cheers = (pid, name) => { const c = cheered(pid); return c === null ? '' : c ? '<small>You cheered them on</small>' : `<div class="row"><button type="button" data-cheer="keep" data-pid="${pid}" aria-label="Tell ${esc(name)}: Keep going">Keep going!</button><button type="button" data-cheer="amen" data-pid="${pid}" aria-label="Tell ${esc(name)}: Amen">Amen!</button></div>`; };
-  const friendRow = f => `<div class="frRow">${av(f.name)}<span><b>${esc(f.name)}${f.unread ? ` <span class="frDot" aria-label="${f.unread} new">${f.unread > 9 ? '9+' : f.unread}</span>` : ''}</b>${f.last ? `<small class="frLast${f.unread ? ' frBold' : ''}">${f.last.mine ? 'You: ' : ''}${esc(f.last.text)}</small>` : ''}${f.read && f.read >= todayStr() ? '<small>Read today</small>' : ''}</span>${f.read && f.read >= todayStr() ? cheers(f.pid, f.name) : ''}<div class="row"><a class="btn nav${f.unread ? ' primary' : ''}" href="/?tab=friends&chat=${f.pid}" aria-label="Chat with ${esc(f.name)}">Chat</a><button type="button" class="frQuiet" data-fr="person" data-pid="${f.pid}" aria-label="More about ${esc(f.name)}">${ic('dots')}</button></div></div>`;
+  const friendRow = f => `<div class="frRow">${av(f.name, f.pid)}<span><b>${esc(f.name)}${f.unread ? ` <span class="frDot" aria-label="${f.unread} new">${f.unread > 9 ? '9+' : f.unread}</span>` : ''}</b>${f.last ? `<small class="frLast${f.unread ? ' frBold' : ''}">${f.last.mine ? 'You: ' : ''}${esc(f.last.text)}</small>` : ''}${f.read && f.read >= todayStr() ? '<small>Read today</small>' : ''}</span>${f.read && f.read >= todayStr() ? cheers(f.pid, f.name) : ''}<div class="row"><a class="btn nav${f.unread ? ' primary' : ''}" href="/?tab=friends&chat=${f.pid}" aria-label="Chat with ${esc(f.name)}">Chat</a><button type="button" class="frQuiet" data-fr="person" data-pid="${f.pid}" aria-label="More about ${esc(f.name)}">${ic('dots')}</button></div></div>`;
 
   /* ---------- one post, one thing ---------- */
   /* Scripture in a message opens in the Bible at that verse. A verse that was sent opens in the version it was sent in
@@ -122,7 +125,7 @@ const FRIENDS = (() => {
   function postHtml(p) {
     const who = p.mine ? 'You' : esc(p.from.name), where = p.group ? ` in ${esc(p.group.name)}` : p.to ? ` to ${esc(p.to)}` : '', amen = p.kind === 'prayer' ? ['I prayed', 'Prayed', 'prayed for you'] : ['Amen', 'Amen', 'said Amen'];
     const head = { verse: `${who} sent ${p.verses?.length > 1 ? "some verses" : "a verse"}${where}`, prayer: `${who} asked for prayer${where}`, cheer: `${who}: ${esc(p.note)}` }[p.kind];
-    return `<div class="card${fresh.has(p.id) ? ' frNew' : ''}"><div class="frTop">${av(p.from.name)}<span><b>${head}</b><small>${ago(p.at)}</small></span></div>
+    return `<div class="card${fresh.has(p.id) ? ' frNew' : ''}"><div class="frTop">${av(p.from.name, p.from.pid)}<span><b>${head}</b><small>${ago(p.at)}</small></span></div>
       ${p.kind !== 'cheer' && p.note ? `<p class="frNote">${wordsHtml(p.note)}</p>` : ''}${versesHtml(p)}
       <div class="row">${p.mine ? `<span class="meta" style="margin:0">${p.names.length ? esc(listing(p.names)) + ' ' + amen[2] : ''}</span>` : `<button type="button" data-react="${p.id}"${p.reacted ? ' disabled' : ''}>${p.kind === 'prayer' ? '\ud83d\ude4f ' : ''}${p.reacted ? amen[1] : amen[0]}</button>${p.kind === 'verse' && !p.group ? `<button type="button" data-fr="verse" data-to="${p.from.pid}">Send one back</button>` : ''}`}<span style="flex:1"></span>${p.can_delete ? `<button type="button" class="frQuiet" data-unpost="${p.id}">Delete</button>` : ''}</div></div>`;
   }
@@ -133,7 +136,7 @@ const FRIENDS = (() => {
     else if (t.kind === 'plan') { const now = p.finished && today(p.finished); small = p.done >= t.of ? 'Finished the whole plan' : `${p.done} of ${count(t.of, 'day')} done${now ? ' \u00b7 finished today\u2019s reading' : ''}`; line = bar(p.done, t.of); if (now && !p.me) end = cheers(p.pid, p.name); }
     else if (t.kind === 'memory') { small = p.learned ? 'Has learned it' : p.level ? `Known ${p.level} of ${t.of} times` : 'Just starting'; if (p.me && p.learned) small = 'You\u2019ve learned it'; line = bar(p.learned ? t.of : p.level, t.of); }
     else if (t.kind === 'trivia') { small = p.played ? '' : 'Hasn\u2019t played yet'; if (p.me && !p.played) small = 'Your turn'; end = p.score !== undefined ? `<span class="frScore">${p.score} of ${t.of}</span>` : p.played ? '<small>Played</small>' : ''; }
-    return `<div class="frRow">${av(p.name)}<span><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span>${end}${line}</div>`;
+    return `<div class="frRow">${av(p.name, p.pid)}<span><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span>${end}${line}</div>`;
   }
   const KIND = { trivia: ['Trivia challenge', 'challenged you'], plan: ['Reading plan', 'wants to read this with you'], memory: ['Learn a verse', 'wants to learn this with you'], group: ['Group', 'invited you to this group'] };
   function thingHtml(t) {
@@ -153,7 +156,7 @@ const FRIENDS = (() => {
     if (t.status !== 'in') return drawOne(t);
     box.innerHTML = back() + note() + `<h3 class="h3" style="margin-top:10px">${esc(t.title)}</h3><p class="meta">Only the people in this group can see what is shared here.</p>${t.rooms.map(roomHtml).join('')}${actions(['verse', 'prayer', 'plan', 'listen', 'trivia', 'memory'], t.id)}
       ${t.feed.length ? '<h3 class="h3">Shared here</h3>' + t.feed.map(postHtml).join('') : '<div class="card">Nothing shared yet. Send the first verse or prayer request.</div>'}${t.things.length ? '<h3 class="h3">Together</h3>' + t.things.map(x => thingHtml(x)).join('') : ''}
-      <h3 class="h3">Who is here</h3><div class="card">${t.people.map(p => `<div class="frRow">${av(p.name)}<span><b>${p.me ? 'You' : esc(p.name)}</b>${p.status === 'asked' ? '<small>Hasn\u2019t answered yet</small>' : p.owner ? '<small>Looks after the group</small>' : ''}</span>${p.me ? '' : t.mine ? `<button type="button" class="frQuiet" data-out="${p.pid}" data-id="${t.id}" data-name="${esc(p.name)}">Remove</button>` : data.friends.some(f => f.pid === p.pid) ? '' : `<button type="button" class="frQuiet" data-person="block" data-pid="${p.pid}" data-name="${esc(p.name)}">Block</button>`}</div>`).join('')}</div>
+      <h3 class="h3">Who is here</h3><div class="card">${t.people.map(p => `<div class="frRow">${av(p.name, p.pid)}<span><b>${p.me ? 'You' : esc(p.name)}</b>${p.status === 'asked' ? '<small>Hasn\u2019t answered yet</small>' : p.owner ? '<small>Looks after the group</small>' : ''}</span>${p.me ? '' : t.mine ? `<button type="button" class="frQuiet" data-out="${p.pid}" data-id="${t.id}" data-name="${esc(p.name)}">Remove</button>` : data.friends.some(f => f.pid === p.pid) ? '' : `<button type="button" class="frQuiet" data-person="block" data-pid="${p.pid}" data-name="${esc(p.name)}">Block</button>`}</div>`).join('')}</div>
       <div class="row"><button type="button" data-fr="ask" data-id="${t.id}">Invite a friend</button><span style="flex:1"></span><button type="button" class="frQuiet" data-thing="leave" data-id="${t.id}" data-sure="1">Leave group</button>${t.mine ? `<button type="button" class="frQuiet" data-thing="delete" data-id="${t.id}">Delete group</button>` : ''}</div>`;
     msg = '';
   }
@@ -170,7 +173,7 @@ const FRIENDS = (() => {
     msg = ''; if (JSON.stringify(was.messages) !== JSON.stringify(c.messages)) fillChat(was.messages.at(-1)?.id !== c.messages.at(-1)?.id);
   }
   function drawChat() {
-    box.innerHTML = back() + `<div class="frTop frHead">${av(chat.name)}<div><h2>${esc(chat.name)}</h2><small>Just the two of you. <a href="/privacy">Privacy</a></small></div><button type="button" class="frQuiet" data-fr="person" data-pid="${chat.pid}" aria-label="More about ${esc(chat.name)}">${ic('dots')}</button></div>${note()}
+    box.innerHTML = back() + `<div class="frTop frHead">${av(chat.name, chat.pid)}<div><h2>${esc(chat.name)}</h2><small>Just the two of you. <a href="/privacy">Privacy</a></small></div><button type="button" class="frQuiet" data-fr="person" data-pid="${chat.pid}" aria-label="More about ${esc(chat.name)}">${ic('dots')}</button></div>${note()}
       <div id="frChat" class="card" tabindex="0" role="log" aria-label="Messages"></div>
       <form id="frSay"><button type="button" data-fr="verse" data-to="${chat.pid}" aria-label="Send a verse" title="Send a verse">${ic('book')}</button><textarea id="frText" rows="1" maxlength="1000" placeholder="Write a message" aria-label="Message to ${esc(chat.name)}"></textarea><button class="primary">Send</button><div class="warn" role="alert"></div></form>`;
     const f = data.friends.find(x => x.pid === chat.pid); if (f) { f.unread = 0; dot(unread()); }
@@ -338,9 +341,16 @@ const FRIENDS = (() => {
   }
   function personBox(pid) {
     const f = data.friends.find(x => x.pid === pid); if (!f) return;
-    STUDY.dialog(esc(f.name), `<div class="row" style="margin-bottom:14px"><a class="btn nav" href="/?tab=friends&chat=${pid}">Chat</a><button type="button" data-fr="verse" data-to="${pid}">Send a verse</button><button type="button" data-fr="trivia" data-to="${pid}">Trivia challenge</button><button type="button" data-fr="plan" data-to="${pid}">Read a plan</button></div>
-      <p class="meta">Removing or blocking ends what you are doing together. Blocking also stops them from adding you again. They aren\u2019t told.</p><div class="row"><button type="button" data-person="remove" data-pid="${pid}" data-name="${esc(f.name)}">Remove friend</button><button type="button" data-person="block" data-pid="${pid}" data-name="${esc(f.name)}">Block</button></div>`).onclick = null;
+    STUDY.dialog(esc(f.name), `${f.pic ? `<img class="picBig" src="/api/friends/people/${pid}/picture?v=${f.pic}" alt="${esc(f.name)}\u2019s picture">` : ''}<div class="row" style="margin-bottom:14px"><a class="btn nav" href="/?tab=friends&chat=${pid}">Chat</a><button type="button" data-fr="verse" data-to="${pid}">Send a verse</button><button type="button" data-fr="trivia" data-to="${pid}">Trivia challenge</button><button type="button" data-fr="plan" data-to="${pid}">Read a plan</button></div>
+      <p class="meta">Removing or blocking ends what you are doing together. Blocking also stops them from adding you again. They aren\u2019t told.</p><div class="row"><button type="button" data-person="remove" data-pid="${pid}" data-name="${esc(f.name)}">Remove friend</button><button type="button" data-person="block" data-pid="${pid}" data-name="${esc(f.name)}">Block</button>${f.pic ? `<button type="button" class="frQuiet" data-picrep="${pid}">Report their picture</button>` : ''}</div>`).onclick = null;
   }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-picrep]'), pid = b?.dataset.picrep, f = b && data.friends.find(x => x.pid === pid); if (!f) return; const name = esc(f.name);
+    if (!b.dataset.sure) { STUDY.dialog('Report this picture?', `<p>This sends a copy of ${name}\u2019s picture, and your name, to the person who runs Scripture. ${name} isn\u2019t told.</p><div class="row"><button type="button" class="primary" data-picrep="${pid}" data-sure="1">Report it</button><button type="button" data-x>Cancel</button></div><div class="warn" role="alert"></div>`); return; }
+    b.disabled = true;
+    try { await post(`people/${pid}/picture/report`); STUDY.dialog('Thank you for telling us', `<p>The person who runs Scripture will look at it. If you don\u2019t want to hear from ${name} any more, you can block them.</p><div class="row"><button type="button" data-person="block" data-pid="${pid}" data-name="${name}">Block ${name}</button><button type="button" data-x>Done</button></div>`); }
+    catch (err) { b.disabled = false; const w = $('#stBox .warn'); if (w) w.textContent = err.message; }
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('#frBox button, #stBox [data-person]'); if (!b) return; const s = b.dataset;
     if (s.person) {
@@ -385,6 +395,10 @@ const FRIENDS = (() => {
   setInterval(look, 30000); document.addEventListener('visibilitychange', () => { if (document.hidden) return; used = Date.now(); look(); news(); });
   return {
     show, dot,
+    pictured() {                                         // their own picture changed: draw it without closing what is open or losing a half-typed name
+      if (!here() || !data?.me) return; const at = box.querySelector('.picMe');
+      if (at) at.outerHTML = PIC.block(data.me.name); shown = '';
+    },
     leaving() { if (TOGETHER.in() && query().get('listen') !== TOGETHER.in()) TOGETHER.leave(); },      // another page was opened
     ready() {                                            // account.js knows who is signed in, or that someone just did or left
       data = null; if (!AC.user) dot(0);
