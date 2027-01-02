@@ -239,6 +239,7 @@
 
   /* reviews and ideas */
   #fbForm { max-width:620px; margin-top:24px; } #fbForm fieldset { border:0; margin:0 0 20px; padding:0; } #fbForm legend { padding:0; } #fbForm label.qt { display:block; } #fbForm textarea { margin:8px 0 20px; }
+  .fbWhy { margin:0 0 18px; font-size:22px; line-height:1.25; font-weight:700; letter-spacing:-.01em; }
   #fbStars { display:flex; gap:2px; margin:6px 0 0 -8px; } #fbStars label { position:relative; width:48px; height:48px; display:grid; place-items:center; border-radius:12px; cursor:pointer; } #fbStars input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
   #fbStars svg { width:34px; height:34px; fill:none; stroke:var(--muted); stroke-width:1.6; stroke-linejoin:round; } #fbStars .lit svg { fill:#f0a81c; stroke:#f0a81c; } #fbStars label:has(:focus-visible) { outline:3px solid #3b82f6; } #fbWord { min-height:21px; margin:2px 0 0; }
 
@@ -504,6 +505,7 @@
     <h2 class="pt">Reviews and ideas</h2>
     <div class="meta">Tell us how the app is working for you and what you would like added. Only the person who runs Scripture reads this. It is never shown to other visitors.</div>
     <form id="fbForm" class="qb">
+      <p class="fbWhy">Help us make a platform you’ll enjoy.</p>
       <fieldset><legend class="qt">How would you rate the app?</legend><div id="fbStars" class="fbStars"></div><p class="meta" id="fbWord" aria-live="polite"></p></fieldset>
       <label class="qt" for="fbReview">Your review</label>
       <textarea id="fbReview" rows="3" maxlength="1200" placeholder="What do you like? What could be better?"></textarea>
