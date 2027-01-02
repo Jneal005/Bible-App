@@ -763,6 +763,18 @@ def test_recordings_have_a_time_for_every_verse():
     assert all(v == sorted(v) for v in times.values())
 
 
+def test_kjv_recording_times_match_its_chapters():
+    """LibriVox put several chapters in a file: [file, end, title, verse 1, ...]. A chapter left out is read by the app's voice."""
+    from app.main import ROOT
+
+    codes = translations.USFM
+    times = json.loads((ROOT / "voices" / "v1" / "times" / "armenta.json").read_text())
+    rows = {f"{codes[b - 1]} {c}": n for b, c, n in connect().execute("SELECT book_id, chapter, count(*) FROM verses GROUP BY 1, 2")}
+    assert len(times) > 1170
+    for k, (file, end, *starts) in times.items():
+        assert 1 <= file <= 127 and len(starts) == rows[k] + 1 and starts == sorted(starts) and starts[-1] < end, k
+
+
 def test_every_reading_voice_has_a_sample():
     import re
     ids = re.findall(r"\{ id: '(\w+)', name:", client.get("/static/voices.js").text)
