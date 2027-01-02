@@ -102,7 +102,7 @@ const NV = (() => {
     return out.flatMap(s => s.length > 200 ? s.match(/.{60,}?(?:,(?=\s)|$)|.+$/gs) : [s]).map(s => s.trim()).filter(s => /\w/.test(s));
   }
 
-  function stop() { au.pause(); au.onended = au.onerror = null; if (worker) worker.postMessage({ drop: true }); waiting = {}; note(''); drawHear(null); }
+  function stop() { au.pause(); au.onended = au.onerror = au.ontimeupdate = au.onpause = au.onplaying = null; taping = null; if (worker) worker.postMessage({ drop: true }); waiting = {}; note(''); drawHear(null); }
 
   // the first sound must start inside the tap itself, or phones refuse the ones that come after a download
   function wake() { au.src = HUSH; au.play().catch(() => {}); }
@@ -140,6 +140,35 @@ const NV = (() => {
     }
     clearTimeout(slow); end();
   }
+
+  /* ---------- recordings of real people ----------
+     One sound file for each chapter, streamed from the Internet Archive. voices/v1/times/<translation>.json says when each
+     verse begins, {"GEN 1": [seconds of verse 1, of verse 2, ...]}, so the page can follow along. Without it the recording still plays. */
+  const TAPES = { BSB: { by: 'Barry Hays', bible: 'Berean', file: 'https://archive.org/download/cover-to-cover-audio-bsb-hays/' } };
+  const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+  const times = {}, timesOf = id => times[id] ||= fetch(START.replace('start/', `times/${id}.json`)).then(r => r.ok ? r.json() : {}).catch(() => { delete times[id]; return {}; });
+  // the recording of a chapter (`book` counts from 0), or null if there is none or they would rather have the app's voice
+  const tape = (id, book, chapter) => { const t = TAPES[id], code = CODES[book]; return t && code && ls('realPeople', '1') === '1' ? { ...t, id, key: `${code} ${chapter}`, src: `${t.file}${code}_${String(chapter).padStart(3, '0')}.mp3` } : null; };
+  let taping = null;                                        // the recording being played, so a new speed reaches it at once
+  function playTape(t, items, { live, mark, end, instead }) {
+    let at = 0, starts = null, stuck = 0;
+    const over = i => { clearTimeout(stuck); au.ontimeupdate = null; taping = null; if (live()) { au.pause(); au.onended = au.onerror = null; note(''); i < 0 ? end() : instead(i); } };
+    const wait = ms => { clearTimeout(stuck); stuck = setTimeout(() => over(at), ms); };      // the internet is too slow or the Archive is down: the app's voice goes on from here
+    timesOf(t.id).then(all => { starts = all[t.key] || null; });
+    taping = t; au.onended = () => over(-1); au.onerror = () => over(at);
+    au.ontimeupdate = () => {
+      if (!live()) return over(-1);
+      if (au.currentTime > 0) wait(20000);
+      if (!starts) return; let i = 0; while (i < starts.length && au.currentTime >= starts[i]) i++;
+      if (i !== at && items[i]) mark(items[at = i]);
+    };
+    au.onpause = () => clearTimeout(stuck);                  // paused from the phone's lock screen, not stuck
+    au.onplaying = () => { if (taping === t) { wait(20000); note(`Read by ${t.by}`, 4000); } };
+    au.src = t.src; au.playbackRate = +ls('rate', 1); wait(12000);
+    setTimeout(() => live() && taping === t && !au.currentTime && note(`Getting ${t.by}\u2019s recording\u2026`), 900);
+    au.play().catch(e => { if (e.name !== 'NotAllowedError' || !live()) return; clearTimeout(stuck); stopSpeech(); note('Tap Listen again to hear it.', 6000); });
+  }
+  $('#rate').addEventListener('change', e => { if (taping) au.playbackRate = +e.target.value; });
 
   /* For listening together (listen.js): a piece of text made ready now, to be started later at an exact moment, always at the
      usual speed so that nobody runs ahead. play() gives true once it has been read to the end. */
@@ -189,17 +218,20 @@ const NV = (() => {
       box = document.createElement('dialog'); box.id = 'vcBox'; box.setAttribute('aria-labelledby', 'vcTitle');
       const row = (id, name, about, extra = '') => `<div class="vcRow"><label><input type="radio" name="vc" value="${id}"><span><b>${name}</b><small>${about}</small></span></label><button type="button" data-hear="${id}" aria-label="Hear ${name}"></button>${extra}</div>`;
       box.innerHTML = `<div class="vcTop"><h2 id="vcTitle">Choose a voice</h2><button type="button" data-vc="close" aria-label="Close">\u00d7</button></div>
+        <h3>Real people</h3><div class="vcRow"><label><input type="checkbox" id="realPeople"><span><b>Use a person\u2019s recording when there is one</b><small>${Object.values(TAPES).map(t => `${t.by} reads the ${t.bible}`).join('. ')}. Everything else uses the voice you choose below.</small></span></label></div>
         ${able ? SETS.map(([set, title, about]) => `<h3>${title}</h3><p>${about}</p>` + LIST.filter(v => v.set === set).map(v => row(v.id, v.name, v.about)).join('')).join('') : ''}
         ${syn ? '<h3>On this device</h3>' + row('device', 'Your device\u2019s voice', 'Choose from the ones already on it', '<select id="voice" aria-label="Voice on this device"></select>') : ''}
         ${able ? '' : '<p>More voices are available in newer browsers.</p>'}
         <button type="button" class="primary" data-vc="close">Done</button>
-        ${able ? '<p class="vcBy">All of these are computer voices, not people. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
+        ${able ? '<p class="vcBy">Recordings: in the public domain, from the <a href="https://archive.org/details/cover-to-cover-audio-bsb-hays" target="_blank" rel="noopener">Internet Archive</a>. Every voice below them is a computer voice, not a person. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
       document.body.append(box); fillVoices(); drawHear(null);
       box.addEventListener('click', e => {
         const b = e.target.closest('[data-hear]'); if (b) return hear(b.dataset.hear);
         if (e.target === box || e.target.closest('[data-vc=close]')) box.close();
       });
+      $('#realPeople').checked = ls('realPeople', '1') === '1';
       box.addEventListener('change', e => {
+        if (e.target.id === 'realPeople') return lset('realPeople', e.target.checked ? '1' : '0');
         skipped = false; quit('changed');
         if (e.target.name === 'vc') lset('voice', e.target.value === 'device' ? $('#voice').value : 'app:' + e.target.value);
         else if (e.target.id === 'voice') { stopSpeech(); lset('voice', e.target.value); }
@@ -222,5 +254,5 @@ const NV = (() => {
   if (syn) syn.onvoiceschanged = fillVoices;
   document.addEventListener('click', e => { if (e.target.closest('[data-voices]')) { e.preventDefault(); settings(false); menu(false); open(); } });
   draw();
-  return { chosen, read, stop, note, open, deviceVoice, piece, hush, wake() { wake(); if (syn && !chosen()) syn.speak(new SpeechSynthesisUtterance('')); } };
+  return { tape, playTape, chosen, read, stop, note, open, deviceVoice, piece, hush, wake() { wake(); if (syn && !chosen()) syn.speak(new SpeechSynthesisUtterance('')); } };
 })();
