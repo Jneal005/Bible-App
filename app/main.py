@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, messages, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -672,6 +672,44 @@ def api_friends_react(post: Id, request: Request, bg: BackgroundTasks, user=Depe
 @app.delete("/api/friends/posts/{post}")
 def api_friends_post_delete(post: Id, user=Depends(friend_limit)):
     friends.delete_post(user["id"], post)
+    return {"ok": True}
+
+
+class ChatSay(BaseModel):
+    text: str = Field(min_length=1, max_length=messages.TEXT_MAX)
+
+
+@app.get("/api/friends/chat/{pid}")
+def api_friends_chat(pid: Pid, n: int = Query(messages.PAGE, ge=1, le=messages.PAGE_MAX), user=Depends(signed_in), con=Depends(get_con)):
+    return private(messages.page(con, user["id"], pid, n))
+
+
+@app.post("/api/friends/chat/{pid}")
+def api_friends_chat_say(pid: Pid, req: ChatSay, request: Request, bg: BackgroundTasks, user=Depends(signed_in)):
+    count_hit(f"chat|{user['id']}", 60, 300, "That was a lot at once. Please wait a few minutes.")
+    return messages.say(user["id"], pid, req.text, teller(bg, request))
+
+
+@app.post("/api/friends/posts/{post}/report")
+def api_friends_report(post: Id, user=Depends(friend_limit)):
+    messages.report(user["id"], post)
+    return {"ok": True}
+
+
+@app.get("/api/friends/admin/reports", dependencies=[Depends(admin)])
+def api_friends_reports():
+    return private(messages.reports())
+
+
+@app.delete("/api/friends/admin/reports/{item}", dependencies=[Depends(admin)])
+def api_friends_report_settle(item: Id, message: bool = False):
+    messages.settle(item, message)
+    return {"ok": True}
+
+
+@app.post("/api/friends/admin/people/{pid}/{act}", dependencies=[Depends(admin)])
+def api_friends_pause(pid: Pid, act: Literal["pause", "resume"]):
+    messages.pause(pid, act == "pause")
     return {"ok": True}
 
 

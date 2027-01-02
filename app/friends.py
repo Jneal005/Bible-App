@@ -7,14 +7,14 @@
   ADDING          a code that someone types sends a request, which its owner answers. An invite link is made by someone who
                   wants to be added, so opening it and saying yes is enough. It stops working after INVITE_DAYS.
   LINKS           friend_links has one row for each direction: 'asked', 'friends' (always both ways) or 'blocked'.
-  POSTS           a verse with a short note, a prayer request or a one-tap cheer. Sent to one friend (to_id), one group
+  POSTS           a verse with a short note, a prayer request, a one-tap cheer or a chat message. Sent to one friend (to_id), one group
                   (group_id) or, when both are empty, to all of the sender's friends.
   THINGS          what people do together: a trivia challenge, a reading plan, a verse to memorize, or a small group.
                   A thing with a group_id belongs to that group, and any member may join it.
   PROGRESS        how far someone is in a shared plan or verse is worked out from what their account already keeps
                   (chapters, memory), so nothing extra is reported. Joining is what lets the others see it.
 
-There is no open chat, on purpose: notes are short, tied to a verse, and only reach friends. Listening together is in listen.py.
+Chats between two friends are in messages.py, and listening together is in listen.py.
 """
 import json
 import re
@@ -95,6 +95,8 @@ db.register(
     )""",
     "CREATE INDEX IF NOT EXISTS friend_members_user ON friend_members (user_id)",
 )
+db.add_column("friend_links", "seen", "BIGINT NOT NULL DEFAULT 0")           # the newest message user_id has seen in the chat with other_id
+db.add_column("friend_profiles", "paused", "INTEGER NOT NULL DEFAULT 0")     # 1: the owner has stopped them writing to friends
 
 
 class FriendError(Exception):
@@ -137,6 +139,11 @@ def _me(con, uid: str) -> dict:
     if not rows:
         raise FriendError("Choose the name your friends will see first.", 409)
     return dict(zip(("pid", "name", "code", "sharing", "seen_post"), rows[0]))
+
+
+def may_write(con, uid: str) -> None:
+    if con.run("SELECT 1 FROM friend_profiles WHERE user_id = ? AND paused = 1", (uid,)):
+        raise FriendError("Sending to friends is turned off for your account after a report. If you think that's a mistake, write to us under Reviews and ideas.", 403)
 
 
 def _status(con, a: str, b: str) -> str:
@@ -339,6 +346,8 @@ def send(bible, uid: str, kind: str, to: list[str], group: int, reference: str, 
     with db.transaction() as con:
         me = _me(con, uid)
         name = me["name"]
+        if kind != "cheer":                                    # a cheer has no words of their own
+            may_write(con, uid)
         where = _in_group(con, uid, group) if group else None
         if kind == "verse":
             reference, note = "; ".join(p["reference"] for p in _passages(bible, reference)), _words(note, NOTE_MAX)
@@ -575,6 +584,21 @@ def learned(uid: str, changes: list[dict], tell) -> None:
 
 
 # ---------- the page ----------
+def _unread(con, uid: str) -> dict[str, int]:
+    """Chat messages not seen yet: account id of the friend -> how many"""
+    return dict(con.run("SELECT p.user_id, COUNT(*) FROM friend_posts p JOIN friend_links l ON l.user_id = p.to_id AND l.other_id = p.user_id "
+                        "WHERE p.to_id = ? AND p.kind = 'chat' AND l.status = 'friends' AND p.id > l.seen GROUP BY p.user_id", (uid,)))
+
+
+def _latest(con, uid: str) -> dict[str, dict]:
+    """The last thing in each chat, to show beside the friend's name"""
+    rows = con.run("SELECT user_id, to_id, kind, reference, note, created_at FROM friend_posts WHERE id IN (SELECT MAX(id) FROM friend_posts "
+                   "WHERE group_id = 0 AND to_id <> '' AND (user_id = ? OR to_id = ?) GROUP BY CASE WHEN user_id < to_id THEN user_id ELSE to_id END, "
+                   "CASE WHEN user_id < to_id THEN to_id ELSE user_id END)", (uid, uid))
+    return {to if a == uid else a: {"mine": a == uid, "text": reference or CHEERS.get(note, note)[:80] if kind != "chat" else note[:80], "at": at}
+            for a, to, kind, reference, note, at in rows}
+
+
 def news(uid: str) -> int:
     """How many things are waiting, for the dot on the menu"""
     with db.connect() as con:
@@ -583,7 +607,7 @@ def news(uid: str) -> int:
             return 0
         return (con.run("SELECT COUNT(*) FROM friend_links WHERE other_id = ? AND status = 'asked'", (uid,))[0][0]
                 + con.run("SELECT COUNT(*) FROM friend_members WHERE user_id = ? AND status = 'asked'", (uid,))[0][0]
-                + sum(p["new"] for p in _feed(con, uid, rows[0][0], _names(con, uid))))
+                + sum(_unread(con, uid).values()) + sum(p["new"] for p in _feed(con, uid, rows[0][0], _names(con, uid))))
 
 
 def _names(con, uid: str) -> dict[str, dict]:
@@ -596,7 +620,7 @@ def _names(con, uid: str) -> dict[str, dict]:
 def _feed(con, uid: str, seen_post: int, friends: dict, bible=None, group: int = 0) -> list[dict]:
     apart, since = _blocked(con, uid), _now() - FEED_DAYS * DAY
     columns = ("SELECT p.id, p.kind, p.user_id, f.pid, f.name, p.to_id, p.group_id, p.reference, p.note, p.created_at, g.body, g.owner_id FROM friend_posts p "
-               "JOIN friend_profiles f ON f.user_id = p.user_id LEFT JOIN friend_things g ON g.id = p.group_id WHERE p.created_at > ? AND ")
+               "JOIN friend_profiles f ON f.user_id = p.user_id LEFT JOIN friend_things g ON g.id = p.group_id WHERE p.created_at > ? AND p.kind <> 'chat' AND ")
     if group:
         rows = con.run(columns + "p.group_id = ? ORDER BY p.id DESC LIMIT 100", (since, group))
     else:
@@ -718,9 +742,9 @@ def page(bible, uid: str) -> dict:
         people = lambda status, mine: [{"pid": p, "name": n} for p, n in con.run(
             f"SELECT p.pid, p.name FROM friend_links l JOIN friend_profiles p ON p.user_id = l.{'other_id' if mine else 'user_id'} "
             f"WHERE l.{'user_id' if mine else 'other_id'} = ? AND l.status = ? ORDER BY l.at", (uid, status))]
-        things = _things(con, bible, uid, apart)
+        things, unread, latest = _things(con, bible, uid, apart), _unread(con, uid), _latest(con, uid)
         data = {"me": {"name": me["name"], "pid": me["pid"], "code": me["code"], "sharing": bool(me["sharing"])},
-                "friends": sorted(({"pid": f["pid"], "name": f["name"], "read": read.get(u, ""), "cheered": cheered.get(u, 0)} for u, f in friends.items()), key=lambda f: f["name"].lower()),
+                "friends": sorted(({"pid": f["pid"], "name": f["name"], "read": read.get(u, ""), "cheered": cheered.get(u, 0), "unread": unread.get(u, 0), "last": latest.get(u)} for u, f in friends.items()), key=lambda f: f["name"].lower()),
                 "asked": people("asked", False), "waiting": people("asked", True), "blocked": people("blocked", True),
                 "feed": _feed(con, uid, me["seen_post"], friends, bible), "things": [t for t in things if t["kind"] != "group"],
                 "groups": [t for t in things if t["kind"] == "group"], "rooms": listen.open_to(uid)}
