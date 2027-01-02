@@ -12,6 +12,7 @@ function drawAccountLabels() {
   document.querySelectorAll('[data-kept]').forEach(e => e.textContent = AC.user ? 'your account' : 'this browser');
   document.querySelectorAll('[data-acct]').forEach(e => e.hidden = !AC.on);
   document.querySelectorAll('[data-acct-label]').forEach(e => e.textContent = AC.user ? 'Account' : 'Sign in');
+  PIC.label();
 }
 
 /* ---------- reading and writing what this browser holds ---------- */
@@ -100,7 +101,7 @@ function drawAccount() {
   const note = AC.msg ? `<div class="note" role="status">${esc(AC.msg)}</div>` : '', off = AC.busy ? ' disabled' : '';
   if (!AC.on) { box.innerHTML = '<div class="card">Accounts are not switched on for this site yet. Your journal and highlights are kept in this browser.</div>'; return; }
   if (AC.user) {
-    box.innerHTML = `<div class="card"><div class="qt">${esc(AC.user.name || AC.user.email)}</div>${AC.user.name ? `<div class="meta" style="margin:2px 0 0">${esc(AC.user.email)}</div>` : ''}
+    box.innerHTML = `<div class="card">${PIC.block(AC.user.name || AC.user.email)}<div class="qt">${esc(AC.user.name || AC.user.email)}</div>${AC.user.name ? `<div class="meta" style="margin:2px 0 0">${esc(AC.user.email)}</div>` : ''}
       <p id="acState" role="status">${esc(AC.state)}</p><p class="meta">Your journal, highlights, notes, reading progress, saved verses and previous questions follow you to any device where you sign in.</p>
       <div class="row"><button type="button" class="primary" data-ac="out"${off}>Sign out</button><button type="button" data-ac="delete"${off}>Delete account</button></div>${note}</div>`;
   } else if (AC.step === 'code') {

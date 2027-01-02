@@ -14,3 +14,5 @@ pywebpush>=2.0
 tzdata
 # listening together: a live connection to each device
 websockets>=13
+# profile pictures: made small, and cleared of where and when a photo was taken
+pillow>=11

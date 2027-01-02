@@ -14,7 +14,7 @@
   PROGRESS        how far someone is in a shared plan or verse is worked out from what their account already keeps
                   (chapters, memory), so nothing extra is reported. Joining is what lets the others see it.
 
-Chats between two friends are in messages.py, and listening together is in listen.py.
+Chats between two friends are in messages.py, profile pictures in pictures.py, and listening together is in listen.py.
 """
 import json
 import re
@@ -612,8 +612,9 @@ def news(uid: str) -> int:
 
 def _names(con, uid: str) -> dict[str, dict]:
     """This person's friends: account id -> what the page may know"""
-    return {u: {"pid": pid, "name": name, "sharing": bool(sharing), "since": at} for u, pid, name, sharing, at in
-            con.run("SELECT p.user_id, p.pid, p.name, p.sharing, l.at FROM friend_links l JOIN friend_profiles p ON p.user_id = l.other_id "
+    return {u: {"pid": pid, "name": name, "sharing": bool(sharing), "since": at, "pic": pic or ""} for u, pid, name, sharing, at, pic in
+            con.run("SELECT p.user_id, p.pid, p.name, p.sharing, l.at, c.pic FROM friend_links l JOIN friend_profiles p ON p.user_id = l.other_id "
+                    "LEFT JOIN profile_pictures c ON c.user_id = p.user_id "
                     "WHERE l.user_id = ? AND l.status = 'friends'", (uid,))}
 
 
@@ -744,7 +745,7 @@ def page(bible, uid: str) -> dict:
             f"WHERE l.{'user_id' if mine else 'other_id'} = ? AND l.status = ? ORDER BY l.at", (uid, status))]
         things, unread, latest = _things(con, bible, uid, apart), _unread(con, uid), _latest(con, uid)
         data = {"me": {"name": me["name"], "pid": me["pid"], "code": me["code"], "sharing": bool(me["sharing"])},
-                "friends": sorted(({"pid": f["pid"], "name": f["name"], "read": read.get(u, ""), "cheered": cheered.get(u, 0), "unread": unread.get(u, 0), "last": latest.get(u)} for u, f in friends.items()), key=lambda f: f["name"].lower()),
+                "friends": sorted(({"pid": f["pid"], "name": f["name"], "pic": f["pic"], "read": read.get(u, ""), "cheered": cheered.get(u, 0), "unread": unread.get(u, 0), "last": latest.get(u)} for u, f in friends.items()), key=lambda f: f["name"].lower()),
                 "asked": people("asked", False), "waiting": people("asked", True), "blocked": people("blocked", True),
                 "feed": _feed(con, uid, me["seen_post"], friends, bible), "things": [t for t in things if t["kind"] != "group"],
                 "groups": [t for t in things if t["kind"] == "group"], "rooms": listen.open_to(uid)}

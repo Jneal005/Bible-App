@@ -9,13 +9,13 @@ from urllib.parse import urlsplit
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from typing import Annotated, Literal
 
-from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, messages, moments, personal, plans, prayer, push, related, search, stories, translations, trivia, usage, words
+from . import accounts, chat, community, dictionary, feedback, friends, home, inspire, learn, listen, llm, messages, moments, personal, pictures, plans, prayer, push, related, search, stories, translations, trivia, usage, words
 
 ROOT = Path(__file__).parent.parent
 
@@ -455,6 +455,8 @@ class VerifyRequest(BaseModel):
 @app.get("/api/account")
 def api_account(request: Request):
     user = accounts.session_user(request.cookies.get(COOKIE))
+    if user:
+        user["picture"] = pictures.of(user["id"])
     return JSONResponse({"enabled": accounts.enabled(), "user": user}, headers={"Cache-Control": "no-store"})
 
 
@@ -475,7 +477,7 @@ def api_account_verify(req: VerifyRequest, request: Request):
     rate_limit(request, limit=20, window=600, bucket="verify", message=slow)
     count_hit(f"verify-of|{email}", 10, 600, slow)
     user = accounts.check_code(email, req.code, site(request))
-    response = JSONResponse({"user": user})
+    response = JSONResponse({"user": {**user, "picture": pictures.of(user["id"])}})
     start_session(response, request, user)
     return response
 
@@ -543,6 +545,33 @@ def api_account_delete(user=Depends(signed_in)):
     response = JSONResponse({"ok": True})
     response.delete_cookie(COOKIE, path="/")
     return response
+
+
+# ---- profile pictures: see pictures.py for who may see one ----
+class PictureRequest(BaseModel):
+    picture: str = Field(min_length=1, max_length=pictures.SEND_MAX)
+
+
+def picture_file(data: bytes):
+    # the address changes with each new picture, so this browser may keep its copy; nothing in between may
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800", "Vary": "Cookie", "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/account/picture")
+def api_picture(user=Depends(signed_in)):
+    return picture_file(pictures.mine(user["id"]))
+
+
+@app.post("/api/account/picture")
+def api_picture_save(req: PictureRequest, user=Depends(signed_in)):
+    count_hit(f"picture|{user['id']}", 10, 600, "You've changed your picture a lot just now. Please wait a few minutes.")
+    return {"picture": pictures.save(user["id"], req.picture)}
+
+
+@app.delete("/api/account/picture")
+def api_picture_remove(user=Depends(signed_in)):
+    pictures.remove(user["id"])
+    return {"ok": True}
 
 
 # ---- friends: see friends.py for who may see what, and listen.py for listening together ----
@@ -698,9 +727,27 @@ def api_friends_report(post: Id, request: Request, bg: BackgroundTasks, user=Dep
     return {"ok": True}
 
 
+@app.get("/api/friends/people/{pid}/picture")
+def api_friends_picture(pid: Pid, user=Depends(signed_in)):
+    return picture_file(pictures.friends_picture(user["id"], pid))
+
+
+@app.post("/api/friends/people/{pid}/picture/report")
+def api_friends_picture_report(pid: Pid, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    if pictures.report(user["id"], pid):
+        bg.add_task(push.tell_owner, site(request))
+    return {"ok": True}
+
+
 @app.get("/api/friends/admin/reports", dependencies=[Depends(admin)])
 def api_friends_reports():
-    return private(messages.reports())
+    return private({**messages.reports(), "pictures": pictures.reports()})
+
+
+@app.delete("/api/friends/admin/pictures/{item}", dependencies=[Depends(admin)])
+def api_friends_picture_settle(item: Id, picture: bool = False):
+    pictures.settle(item, picture)
+    return {"ok": True}
 
 
 @app.delete("/api/friends/admin/reports/{item}", dependencies=[Depends(admin)])
