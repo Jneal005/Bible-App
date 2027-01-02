@@ -1,4 +1,4 @@
-"""Prayer for today: one short prayer a day, written by the AI from the verse of the day.
+"""Today's Prayer: one short prayer a day, written by the AI from the verse of the day.
 
   ONE A DAY     the first visitor of the day has it written; it is saved, and everyone else gets that same prayer.
                 So it costs one AI request a day, however many people visit.

@@ -1341,7 +1341,7 @@ def test_words_are_not_mistaken_for_a_place(typed):
     assert client.get("/api/search", params={"q": typed}).json()["passage"] is None
 
 
-# ---- prayer for today ----
+# ---- today's prayer ----
 PRAYER = "Father, thank You for the love this verse shows us. " + "Help us to trust You and to be kind today. " * 4 + "In Jesus' name, amen."
 
 

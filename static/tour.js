@@ -63,7 +63,7 @@ const TOUR = (() => {
       tries: [{ ask: 'Tap the arrow to see yesterday\u2019s verse.', at: '#dp', done: n => { n.was ??= $('#dv').textContent; return off < 0 && $('#dv').textContent !== n.was; }, show: () => tap('#dp') }],
       then: { at: '#dcard > .row', text: 'You can also listen to a verse, save it, or start its devotional from here.' },
       after: () => { off = 0; } },
-    { part: 'Every day', title: 'Prayer for today', when: () => !!prayer, url: () => '/', at: '#prcard', live: true, text: 'A new prayer every day, written by AI from the verse of the day. Read it, or tap Listen and pray along.',
+    { part: 'Every day', title: 'Today\u2019s Prayer', when: () => !!prayer, url: () => '/', at: '#prcard', live: true, text: 'A new prayer every day, written by AI from the verse of the day. Read it, or tap Listen and pray along.',
       before: () => { off = 0; drawPrayer(); } },
     { part: 'Every day', title: 'Daily devotional', url: () => devoUrl(cur.d ? cur.d.reference : 'John 3:16'), text: 'Four short steps take you deeper into a verse: read, understand, apply and reflect.',
       tries: [{ ask: 'Tap Next to go to the second step.', at: '#dnext', wait: '#dsteps span', done: () => step > 0 && !!$('#dsteps .on')?.textContent.startsWith('2'), show: () => tap('#dnext') }],
