@@ -7,6 +7,8 @@
      at                   what to light up: a selector, or a function that finds it (not there: the card sits in the middle)
      tries                things to do, in order. `ask` says what to do, `at` is what to tap, `done` says whether it worked,
                           and `show` does it for them (the "Show me" button). `links: true` lets a page link work.
+                          Leave `show` out where only they should decide. `skip` renames the Skip button, and `end: true`
+                          brings the end of something tall into view instead of its start
      then                 what the card says and lights up once the tries are done. `live: true` leaves the lit part usable
      when, before, after  leave the stop out; run before the first try; put things back when they move on
    `note` in before, done and after is a scratch object for that stop. Whatever a try changes in someone's own things, such
@@ -73,9 +75,10 @@ const TOUR = (() => {
       before: () => { $('#tcard').hidden = true; $('#tv').textContent = $('#tnote').textContent = $('#tblank').value = ''; $('#tpick').hidden = false; },
       tries: [{ ask: 'Type in the blank, or tap the words that fit today.', at: '#tform', done: () => !$('#tcard').hidden && !!$('#tv').textContent, show: () => tap('#tc .chip') }],
       then: { at: '#tcard', text: 'Here is one for you. Another gives you a different verse for the same moment.' } },
-    { part: 'Every day', title: 'A devotional for you', url: () => '/', at: '#pcard', text: 'AI can read your recent journal answers and pick a verse to fit. It is off unless you turn it on.',
-      tries: [{ ask: 'Tap this to see how it works.', at: '#pcard summary', when: () => !pOn(), done: () => !!$('#pcard .pcover')?.open, show: () => tap('#pcard summary') }],
-      then: { at: '#pcard', text: 'The button at the end turns it on. We\u2019ve left it off, so it\u2019s here on Home if you want it later.' },
+    { part: 'Every day', title: 'A devotional for you', url: () => '/', at: '#pcard', text: () => pOn() ? 'This is already on. AI reads your recent journal answers and picks a verse to fit, and a new one is here on Home each day.' : 'AI can read your recent journal answers and pick a verse to fit. It is off unless you turn it on.',
+      tries: [{ ask: 'Tap this to see how it works.', at: '#pcard summary', when: () => !pOn(), done: () => !!$('#pcard .pcover')?.open, show: () => tap('#pcard summary') },
+              { ask: 'Turn it on if you\u2019d like it. Your journal answers go to the app\u2019s AI, which may be an outside service, only to do this. It stays on after the tour.', at: '#pcard', end: true, skip: 'Not now', when: () => !pOn(), done: () => pOn() }],
+      then: { at: '#pcard', text: 'It\u2019s on. Look here on Home each day for a new one. You can turn it off here any time.' },
       after: () => { const c = $('#pcard .pcover'); if (c) c.open = false; } },
     { part: 'Find answers', title: 'Ask the Bible', url: () => '/?tab=ask', text: 'Ask in your own words and get an answer beside the verses it came from.',
       before: n => { n.log = $('#log').innerHTML; n.chat = [...chat]; n.asked = A.get(); n.chips = $('#chips').hidden; $('#chips').hidden = false; $('#log').innerHTML = ''; },
@@ -119,13 +122,14 @@ const TOUR = (() => {
       after: () => menu(false) },
   ];
   const GAP = 14, EDGE = 12, PATIENCE = 5000, SETTLE = 1500;      // px, px, ms to wait for a page, ms to follow a page still filling in
-  let box = null, stop = null, turn = 0, note = {}, ready = false, since = 0, held = false, frame = 0, lit, readWas = '';
+  let box = null, stop = null, todo = [], turn = 0, note = {}, ready = false, since = 0, held = false, frame = 0, lit, readWas = '';
   const tried = new Set(), shut = new Set();
 
   const list = () => STOPS.filter(s => !s.when || s.when());
-  const tries = () => (stop.tries || []).filter(t => !t.when || t.when());
-  const now = () => tries()[turn];                                  // what they are being asked to do, if anything is left
-  const over = () => tries().length > 0 && !now();
+  const kept = () => STOPS.find(s => s.part && s.title === ls('tourAt', ''));      // where they left off; gone once they reach the end
+  const resume = () => { const all = list(); return all.find(s => STOPS.indexOf(s) >= STOPS.indexOf(kept())); };
+  const now = () => todo[turn];                                        // what they are being asked to do, if anything is left
+  const over = () => todo.length > 0 && !now();
   const spot = () => now() || (over() ? stop.then : stop);
   const usable = () => !!now() || !!spot().live;
   const visible = e => e && e.isConnected && e.getClientRects().length ? e : null;
@@ -135,20 +139,20 @@ const TOUR = (() => {
   /* ---------- the card ---------- */
   const TICK = '<svg class="ic" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', HAND = '<svg class="ic" aria-hidden="true"><path d="M5 3l14 7.5-6 1.8L10 18z"/></svg>';
   function draw() {
-    const all = list(), i = all.indexOf(stop), first = i === 0, last = i === all.length - 1, t = now(), done = over();
-    const parts = [...new Set(all.map(s => s.part).filter(Boolean))], words = done ? stop.then.text : stop.text;
+    const all = list(), i = all.indexOf(stop), first = i === 0, last = i === all.length - 1, t = now(), done = over(), was = first && kept();
+    const parts = [...new Set(all.map(s => s.part).filter(Boolean))], words = was ? `You left off at \u201c${was.title}\u201d. Pick it up from there, or start from the beginning.` : done ? stop.then.text : stop.text;
     $('#trCard').innerHTML = `<div class="trTop"><span>${stop.part ? `${esc(stop.part)} \u00b7 ${i} of ${all.length - 2}` : ''}</span><button type="button" data-tr="close" aria-label="Close the tour">\u00d7</button></div>
-      <div aria-live="polite"><h2 id="trTitle">${done && stop.part ? TICK : ''}${esc(stop.title)}</h2>${turn && t ? '' : `<p>${esc(typeof words === 'function' ? words() : words)}</p>`}${t ? `<p class="trDo">${HAND}<span>${esc(t.ask)}</span></p>` : ''}</div>
+      <div aria-live="polite"><h2 id="trTitle">${done && stop.part ? TICK : ''}${was ? 'Welcome back' : esc(stop.title)}</h2>${turn && t ? '' : `<p>${esc(typeof words === 'function' ? words() : words)}</p>`}${t ? `<p class="trDo">${HAND}<span>${esc(t.ask)}</span></p>` : ''}</div>
       ${first ? `<div class="trJump"><span>Or go straight to a part</span>${parts.map(p => `<button type="button" data-part="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
-      ${turn && t ? '<div class="trBar thin"></div>' : `<div class="trBar" aria-hidden="true"><i style="width:${Math.round(100 * i / (all.length - 1))}%"></i></div>`}
-      <div class="row">${first ? '<button type="button" data-tr="close">Not now</button>' : '<button type="button" data-tr="back">Back</button>'}${t ? '<button type="button" data-tr="show">Show me</button>' : ''}<button type="button"${t ? '' : ' class="primary"'} data-tr="${last ? 'done' : 'next'}">${first ? 'Start the tour' : last ? 'Done' : t ? 'Skip' : 'Next'}</button></div>`;
-    $('#trCard').querySelector(t ? '[data-tr=show]' : '.primary').focus({ preventScroll: true });
+      ${turn && t ? '<div class="trBar thin"></div>' : `<div class="trBar" aria-hidden="true"><i style="width:${Math.round(100 * (was ? all.indexOf(resume()) : i) / (all.length - 1))}%"></i></div>`}
+      <div class="row">${was ? '<button type="button" data-tr="next">Start over</button>' : first ? '<button type="button" data-tr="close">Not now</button>' : '<button type="button" data-tr="back">Back</button>'}${t?.show ? '<button type="button" data-tr="show">Show me</button>' : ''}<button type="button"${t ? '' : ' class="primary"'} data-tr="${was ? 'resume' : last ? 'done' : 'next'}">${was ? 'Continue the tour' : first ? 'Start the tour' : last ? 'Done' : t ? t.skip || 'Skip' : 'Next'}</button></div>`;
+    $('#trCard').querySelector(t ? t.show ? '[data-tr=show]' : '[data-tr=next]' : '.primary').focus({ preventScroll: true });
   }
 
   function leave() { if (stop && ready) stop.after?.(note); stopSpeech(); closeHlBar(); }
   function visit(s) {
-    if (s !== STOPS[0]) ended(true);
-    leave(); stop = s; turn = 0; note = {}; ready = false; held = false; since = performance.now();
+    if (s !== STOPS[0]) { ended(true); lset('tourAt', s.part ? s.title : ''); }      // the last stop has no part: they have seen it all
+    leave(); stop = s; todo = (s.tries || []).filter(t => !t.when || t.when()); turn = 0; note = {}; ready = false; held = false; since = performance.now();
     draw(); dark(); middle();
     history.replaceState({}, '', s.url()); route(); window.scrollTo({ top: 0 });
   }
@@ -195,10 +199,11 @@ const TOUR = (() => {
     let r = target.getBoundingClientRect();
     if (!held && time - since < SETTLE && !pinned(target)) {          // bring it into view, leaving room for the card under it
       const spare = innerHeight - top - r.height - h - 3 * GAP;
-      const shift = r.top - (top + GAP + Math.max(0, spare / 2));
+      const shift = spot().end && spare < 0 ? r.bottom - (innerHeight - h - EDGE - 2 * GAP) : r.top - (top + GAP + Math.max(0, spare / 2));
       if (Math.abs(shift) > 1) { window.scrollBy({ top: shift, behavior: 'instant' }); r = target.getBoundingClientRect(); }
     }
-    const pad = 6, a = { top: Math.max(4, r.top - pad), left: Math.max(4, r.left - pad), bottom: Math.min(innerHeight - 4, r.bottom + pad), right: Math.min(innerWidth - 4, r.right + pad) };
+    const pad = 6, roof = r.top < top && !pinned(target) ? top : 4;      // never lights up the bar at the top by accident
+    const a = { top: Math.max(roof, r.top - pad), left: Math.max(4, r.left - pad), bottom: Math.min(innerHeight - 4, r.bottom + pad), right: Math.min(innerWidth - 4, r.right + pad) };
     if (a.bottom - a.top < 8) dark();                                // scrolled out of sight
     else { ring.className = now() ? 'go' : ''; put(ring, { top: a.top, left: a.left, width: a.right - a.left, height: a.bottom - a.top }); cover(usable() ? a : null); only(usable() ? target : null); }
     const clampX = x => Math.min(innerWidth - w - EDGE, Math.max(EDGE, x)), midX = clampX((a.left + a.right - w) / 2), low = innerHeight - h - EDGE;
@@ -222,6 +227,7 @@ const TOUR = (() => {
       const b = e.target.closest('button'), act = b?.dataset.tr; if (!b) return;
       if (b.dataset.part) visit(list().find(s => s.part === b.dataset.part));
       else if (act === 'next') move(1);
+      else if (act === 'resume') visit(resume());
       else if (act === 'back') move(-1);
       else if (act === 'show') { if (!ready || !now()) return; b.disabled = true; b.textContent = 'Watch\u2026'; now().show(note); }
       else { box.close(); if (act === 'done') window.scrollTo({ top: 0 }); }
@@ -229,12 +235,16 @@ const TOUR = (() => {
     box.addEventListener('close', () => {
       cancelAnimationFrame(frame); leave(); stop = null; free(); delete history.pushState;
       if (readWas) lset('lastRead', readWas); else try { localStorage.removeItem('lastRead'); } catch (e) {}      // the tour's chapters are not where they left off
-      drawStart();
+      drawStart(); label();
     });
   }
   function move(by) { const all = list(), s = all[all.indexOf(stop) + by]; if (s) visit(s); }
   /* The offer: "Not now" puts it away until their next visit; ticking the box, or going past the first card, ends it for good. */
   const ended = yes => { if (yes) lset('tourSeen', '1'); else try { localStorage.removeItem('tourSeen'); } catch (e) {} };
+  function label() {                                                // under More, the tour says when there is a place to pick up
+    const was = kept(), a = document.querySelector('#menu [data-tour] span'); if (!a) return;
+    a.firstChild.data = was ? 'Continue the tour' : 'Take the tour'; a.querySelector('small').textContent = was ? `You left off at ${was.title}` : 'Try everything the app can do';
+  }
   function later() { sset('tourLater', '1'); $('#trInvite').hidden = true; }
   function open() {
     if (!box) build();
@@ -258,6 +268,7 @@ const TOUR = (() => {
   $('#trNever').addEventListener('change', e => ended(e.target.checked));
   return {
     start() {
+      label();
       const p = new URLSearchParams(location.search);
       if (p.has('tour')) { history.replaceState({}, '', '/'); open(); }
       else $('#trInvite').hidden = !!(ls('tourSeen', '') || sget('tourLater') || NT.due());      // one invitation at a time
