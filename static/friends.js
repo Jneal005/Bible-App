@@ -41,7 +41,7 @@ const FRIENDS = (() => {
     const q = query(), mine = turnNo, one = +q.get('group') || +q.get('thing') || 0;
     if (q.get('chat') && data?.me && !ls('frInvite', '')) return loadChat(q.get('chat'), quiet);
     chat = null;
-    const [all, thing] = await Promise.all([api('/api/friends'), one ? api('/api/friends/things/' + one).catch(err => ({ error: err.message })) : null]);
+    const [all, thing] = await Promise.all([api('/api/friends'), one ? api('/api/friends/things/' + one).catch(err => ({ error: err.message })) : null, books.length ? null : loadBooks().catch(() => {})]);
     if (mine !== turnNo || !here()) return;
     data = all; dot(unread());
     for (const p of [...(data.feed || []), ...(thing?.feed || [])]) if (p.new) fresh.add(p.id);
@@ -98,12 +98,32 @@ const FRIENDS = (() => {
   const friendRow = f => `<div class="frRow">${av(f.name)}<span><b>${esc(f.name)}${f.unread ? ` <span class="frDot" aria-label="${f.unread} new">${f.unread > 9 ? '9+' : f.unread}</span>` : ''}</b>${f.last ? `<small class="frLast${f.unread ? ' frBold' : ''}">${f.last.mine ? 'You: ' : ''}${esc(f.last.text)}</small>` : ''}${f.read && f.read >= todayStr() ? '<small>Read today</small>' : ''}</span>${f.read && f.read >= todayStr() ? cheers(f.pid, f.name) : ''}<div class="row"><a class="btn nav${f.unread ? ' primary' : ''}" href="/?tab=friends&chat=${f.pid}" aria-label="Chat with ${esc(f.name)}">Chat</a><button type="button" class="frQuiet" data-fr="person" data-pid="${f.pid}" aria-label="More about ${esc(f.name)}">${ic('dots')}</button></div></div>`;
 
   /* ---------- one post, one thing ---------- */
-  const versesHtml = p => (p.verses || []).map(verseRow).join('');      // one verse, or several sent together
+  /* Scripture in a message opens in the Bible at that verse. A verse that was sent opens in the version it was sent in
+     (?v=BSB, for that visit only: the reader's own choice is kept); a reference someone typed opens in the reader's version. */
+  const SHORT = { jn: 'John', jhn: 'John', mt: 'Matthew', mk: 'Mark', mrk: 'Mark', lk: 'Luke', ps: 'Psalms', psa: 'Psalms', gn: 'Genesis', ex: 'Exodus', lv: 'Leviticus', nm: 'Numbers', dt: 'Deuteronomy', jdg: 'Judges', pr: 'Proverbs', prv: 'Proverbs', rm: 'Romans', php: 'Philippians', phm: 'Philemon', philem: 'Philemon', jas: 'James', jude: 'Jude', rv: 'Revelation', 'song of songs': 'Song of Solomon' };
+  function bookOf(num, word, whole) {                    // 'john', 'Jn', '1 cor' -> the book's own name; whole: no short forms
+    const w = word.toLowerCase(), n = num ? num + ' ' : ''; if (w === 'psalm' && !n) return books.find(b => b.name === 'Psalms');
+    return books.find(b => b.name.toLowerCase() === n + w) || (whole ? null : (!n && books.find(b => b.name === SHORT[w])) || (n && { jn: 1, jhn: 1 }[w] ? books.find(b => b.name === n + 'John') : w.length > 2 && books.find(b => b.name.toLowerCase().startsWith(n + w))));
+  }
+  function wordsHtml(text) {
+    const re = /(?<![\w:.])(?:([1-3])\s?)?(song of (?:solomon|songs)|[a-z]+)\.?\s+(\d{1,3})(?::(\d{1,3})(?:\s*[-\u2013]\s*(\d{1,3}))?)?(?![\w:])/gi; let out = '', end = 0, m;
+    while ((m = re.exec(text))) {
+      const [all, num, word, ch, v, to] = m, b = v ? bookOf(num, word) : /^[A-Z]/.test(word) && bookOf(num, word, true);      // "Psalm 23" is a chapter, "mark 5" may not be
+      if (!b || !+ch || +ch > b.chapters || v === '0') { re.lastIndex = m.index + (num ? 1 : word.length); continue; }      // "See 1 Cor 13:4": look again from the 1
+      out += esc(text.slice(end, m.index)) + `<a class="nav" href="/read/${encodeURIComponent(b.name)}/${+ch}${to > +v ? '?to=' + +to : ''}${v ? '#verse-' + +v : ''}">${esc(all)}</a>`; end = m.index + all.length;
+    }
+    return out + esc(text.slice(end));
+  }
+  function verseLink(v) {
+    const to = v.reference.match(/:\d+-(\d+)/), [path, at] = v.link.split('#');
+    return `<a class="verse nav" href="${path}?v=${v.reference.match(/\((\w+)\)$/)?.[1] || 'KJV'}${to ? '&to=' + to[1] : ''}#${at}" aria-label="Open ${esc(v.reference)} in the Bible. ${esc(v.text)}"><b class="ref">${esc(v.reference)}</b>${esc(v.text)}</a>`;
+  }
+  const versesHtml = p => (p.verses || []).map(verseLink).join('');      // one verse, or several sent together
   function postHtml(p) {
     const who = p.mine ? 'You' : esc(p.from.name), where = p.group ? ` in ${esc(p.group.name)}` : p.to ? ` to ${esc(p.to)}` : '', amen = p.kind === 'prayer' ? ['I prayed', 'Prayed', 'prayed for you'] : ['Amen', 'Amen', 'said Amen'];
     const head = { verse: `${who} sent ${p.verses?.length > 1 ? "some verses" : "a verse"}${where}`, prayer: `${who} asked for prayer${where}`, cheer: `${who}: ${esc(p.note)}` }[p.kind];
     return `<div class="card${fresh.has(p.id) ? ' frNew' : ''}"><div class="frTop">${av(p.from.name)}<span><b>${head}</b><small>${ago(p.at)}</small></span></div>
-      ${p.kind !== 'cheer' && p.note ? `<p class="frNote">${esc(p.note)}</p>` : ''}${versesHtml(p)}
+      ${p.kind !== 'cheer' && p.note ? `<p class="frNote">${wordsHtml(p.note)}</p>` : ''}${versesHtml(p)}
       <div class="row">${p.mine ? `<span class="meta" style="margin:0">${p.names.length ? esc(listing(p.names)) + ' ' + amen[2] : ''}</span>` : `<button type="button" data-react="${p.id}"${p.reacted ? ' disabled' : ''}>${p.kind === 'prayer' ? '\ud83d\ude4f ' : ''}${p.reacted ? amen[1] : amen[0]}</button>${p.kind === 'verse' && !p.group ? `<button type="button" data-fr="verse" data-to="${p.from.pid}">Send one back</button>` : ''}`}<span style="flex:1"></span>${p.can_delete ? `<button type="button" class="frQuiet" data-unpost="${p.id}">Delete</button>` : ''}</div></div>`;
   }
   const bar = (n, of) => `<div class="stBar" aria-hidden="true"><i style="width:${Math.round(100 * n / of)}%"></i></div>`;
@@ -142,7 +162,7 @@ const FRIENDS = (() => {
   const unread = () => (data?.friends || []).reduce((n, f) => n + f.unread, 0);
   async function loadChat(pid, quiet) {
     const mine = turnNo, n = chat?.pid === pid ? chat.n : 50; let c;
-    try { c = await api(`/api/friends/chat/${encodeURIComponent(pid)}?n=${n}`); }
+    try { if (!books.length) await loadBooks().catch(() => {}); c = await api(`/api/friends/chat/${encodeURIComponent(pid)}?n=${n}`); }
     catch (err) { if (quiet && err.status !== 403) return; if (mine !== turnNo || !here()) return; chat = null; msg = err.status === 422 ? 'That chat could not be found.' : err.message; history.replaceState({}, '', '/?tab=friends'); shown = ''; data = null; return load(); }
     if (mine !== turnNo || !here() || query().get('chat') !== pid) return;
     const was = chat; chat = { ...c, n, warn: '' };
@@ -163,7 +183,7 @@ const FRIENDS = (() => {
     const list = $('#frChat'), low = list.scrollHeight - list.scrollTop - list.clientHeight < 80, mine = chat.messages.at(-1)?.mine; let day = '';
     list.innerHTML = (chat.more && chat.n < 1000 ? '<p style="text-align:center"><button type="button" data-chat="older">Show earlier messages</button></p>' : '') + (chat.messages.map(m => {
       const d = dayName(m.at), line = d === day ? '' : `<p class="frDay">${d}</p>`; day = d;
-      return `${line}<div class="frMsg${m.mine ? ' mine' : ''}"><div><span class="frSr">${m.mine ? 'You' : esc(chat.name)}: </span>${m.text ? `<p>${esc(m.text)}</p>` : ''}${versesHtml(m)}<small>${clock(m.at)}</small></div><button type="button" class="frQuiet" data-chat="more" data-id="${m.id}" aria-label="${m.mine ? 'Delete' : 'Report'} this message">${ic('dots')}</button></div>`;
+      return `${line}<div class="frMsg${m.mine ? ' mine' : ''}"><div><span class="frSr">${m.mine ? 'You' : esc(chat.name)}: </span>${m.text ? `<p>${wordsHtml(m.text)}</p>` : ''}${versesHtml(m)}<small>${clock(m.at)}</small></div><button type="button" class="frQuiet" data-chat="more" data-id="${m.id}" aria-label="${m.mine ? 'Delete' : 'Report'} this message">${ic('dots')}</button></div>`;
     }).join('') || `<p class="meta" style="text-align:center">No messages yet. Say hello to ${esc(chat.name)}.</p>`);
     if (more && (low || mine || !list.dataset.drawn)) { const end = () => { list.scrollTop = list.scrollHeight; }; end(); document.fonts?.ready.then(end); } list.dataset.drawn = 1;      // a verse gets taller once its own letters have loaded
   }

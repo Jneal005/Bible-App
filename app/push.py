@@ -10,6 +10,7 @@ encouragement at a surprise hour, and a weekly ask for a review.
                 with, not the account, so signing out (or the session ending) is enough to stop it.
   GOING QUIET   someone who hasn't opened the app for a week is not asked questions, encouraged, or told community news, and the
                 nudge to read comes once a week. Messages people ignore teach them to switch everything off.
+  THE OWNER     a device becomes the owner's in Community's Admin box, which needs the admin key. Only those hear of reports.
   OUR KEY       push services want every message signed by the same sender. The key is made once and kept in the
                 database beside the sign-ups, because neither is any use without the other.
 """
@@ -87,6 +88,7 @@ db.add_column("push_devices", "session", "TEXT NOT NULL DEFAULT ''")
 db.add_column("push_devices", "inspire", "INTEGER NOT NULL DEFAULT 0",
               then=f"UPDATE push_devices SET inspire = {OFF} WHERE verse = {OFF} AND reading = {OFF} AND community = {OFF} AND feedback = {OFF} AND learn = {OFF} AND friends = {OFF}")
 db.add_column("push_devices", "inspire_day", "TEXT NOT NULL DEFAULT ''")
+db.add_column("push_devices", "reports", "INTEGER NOT NULL DEFAULT 0")       # 1: the owner's own device, told when a message is reported
 
 
 # ---------- our key ----------
@@ -318,6 +320,27 @@ def send_due(bible, site: str) -> dict[str, int]:
     usage.record_sent(sent)
     log.info("Notifications: %s", counts)
     return counts
+
+
+REPORT_NOTICE = {"title": "Someone reported a message", "tag": "report", "url": "/?tab=community&admin=1",      # never who or what: it can show on a locked phone
+                 "body": "Open the Admin box to see it and decide what to do."}
+
+
+def owner_device(endpoint: str, on: bool | None) -> bool | None:
+    """Turn reports on or off for a device (None only asks). Returns whether they are on, or None if the device isn't signed up."""
+    if on is None:
+        rows = db.run("SELECT reports FROM push_devices WHERE endpoint = ?", (endpoint,))
+    else:
+        rows = db.run("UPDATE push_devices SET reports = ? WHERE endpoint = ? RETURNING reports", (int(on), endpoint))
+    return bool(rows[0][0]) if rows else None
+
+
+def tell_owner(site: str) -> None:
+    rows = db.run("SELECT endpoint, p256dh, auth FROM push_devices WHERE reports = 1")
+    key = _key() if rows else None
+    for device in rows:
+        if deliver(key, site, device, REPORT_NOTICE) == "gone":
+            forget(device[0])
 
 
 def tell(site: str, people: list[str], notice: dict) -> None:

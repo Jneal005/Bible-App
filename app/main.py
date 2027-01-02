@@ -691,8 +691,9 @@ def api_friends_chat_say(pid: Pid, req: ChatSay, request: Request, bg: Backgroun
 
 
 @app.post("/api/friends/posts/{post}/report")
-def api_friends_report(post: Id, user=Depends(friend_limit)):
-    messages.report(user["id"], post)
+def api_friends_report(post: Id, request: Request, bg: BackgroundTasks, user=Depends(friend_limit)):
+    if messages.report(user["id"], post):
+        bg.add_task(push.tell_owner, site(request))
     return {"ok": True}
 
 
@@ -824,6 +825,10 @@ class PushSettings(PushDevice):
     friends: Literal[push.OFF, 0] | None = None
 
 
+class OwnerDevice(PushDevice):
+    on: bool | None = None      # left out: only ask
+
+
 def push_limit(request: Request):
     rate_limit(request, limit=30, window=600, bucket="push", message="That's a lot of changes. Please wait a few minutes.")
 
@@ -848,6 +853,15 @@ def api_push_save(req: PushSettings, request: Request):
 def api_push_off(req: PushDevice):
     push.forget(req.endpoint)
     return {"ok": True}
+
+
+@app.post("/api/push/reports", dependencies=[Depends(admin)])
+def api_push_reports(req: OwnerDevice):
+    """Whether this device is told about reported messages. Only the owner, who has the admin key, can choose that."""
+    on = push.owner_device(req.endpoint, req.on)
+    if on is None and req.on:
+        raise HTTPException(404, "This device isn't signed up for notifications yet. Please try again.")
+    return {"on": bool(on)}
 
 
 @app.post("/api/push/test")
