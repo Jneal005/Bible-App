@@ -29,6 +29,7 @@ const PBK = (() => {
       return el;
     }
     const pg = st.pages[i]; let text;
+    if (!books.length) await loadBooks().catch(() => {});                // for its recording
     try { const c = await chapter(bookOf(st, pg), pg.v[0]);
       text = pg.v[1].map(v => c.verses.find(x => x.verse === v)).filter(Boolean).map((v, i) => { const t = tidy(v.text); return i ? `<p><sup>${v.verse}</sup>${esc(t)}</p>` : `<p><span class="pb-cap">${esc(t[0])}</span>${esc(t.slice(1))}</p>`; }).join('');
     } catch (e) { text = '<div>The words for this page could not be loaded. Check your connection, then turn the page back and forth to try again.</div>'; }
@@ -77,7 +78,7 @@ const PBK = (() => {
     speak(ps.map(el => ({ el, text: [...el.childNodes].filter(x => x.nodeName !== 'SUP').map(x => x.textContent).join('') })), () => {
       if (Date.now() - t0 < 700) { hush(); alert('This browser has no voice for reading aloud.'); return; }   // nothing was actually spoken
       if (auto && st) setTimeout(() => auto && st && turn(n + 1), 900);
-    });
+    }, NV.tape('KJV', books.findIndex(b => b.name === bookOf(st, st.pages[n])), ...st.pages[n].v));
   }
 
   /* ---------- drift: the picture leans gently with the mouse, and sways a little by itself ---------- */
