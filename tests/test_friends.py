@@ -373,3 +373,9 @@ def test_a_room_lets_in_only_the_people_asked(three):
             ws.send_json({"t": "done", "turn": say["turn"]})
         assert ws.receive_json()["over"]
     assert naomi.page()["rooms"] == []
+
+
+def test_an_invite_link_says_what_it_is_in_a_message():
+    from test_api import client
+    assert "invited to be friends on Scripture" in client.get("/?tab=friends&add=abc").text.split("<title>")[0]
+    assert "og:title" not in client.get("/?tab=friends").text
