@@ -58,7 +58,9 @@ def test_verses_and_cheers_show_in_the_chat_too(three):
     naomi.post("send", kind="cheer", to=[ruth.pid], note="keep")
     ruth.post("send", kind="prayer", note="Pray for my exam")
     first, second = chat(naomi, ruth)["messages"]                          # a prayer request is for all friends, so not here
-    assert first["verse"]["reference"] == "John 3:16" and first["text"] == "For you" and second["text"] == "Keep going!"
+    assert first["verses"][0]["reference"] == "John 3:16" and first["text"] == "For you" and second["text"] == "Keep going!"
+    ruth.post("send", kind="verse", to=[naomi.pid], reference="John 3:16-17; Romans 8:28 (BSB)")
+    assert [v["reference"] for v in chat(naomi, ruth)["messages"][-1]["verses"]] == ["John 3:16-17", "Romans 8:28 (BSB)"]
 
 
 def test_nobody_else_can_read_or_write(three):

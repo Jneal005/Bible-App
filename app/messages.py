@@ -52,7 +52,7 @@ def page(bible, uid: str, pid: str, n: int = PAGE) -> dict:
     WATCHING[uid, other] = now
     return {"pid": pid, "name": name, "more": len(rows) > n,
             "messages": [{"id": i, "kind": kind, "mine": author == uid, "text": friends.CHEERS.get(note, note) if kind == "cheer" else note,
-                          "verse": friends._passage(bible, reference) if reference else None, "at": at}
+                          "verses": friends._passages(bible, reference) if reference else [], "at": at}
                          for i, kind, author, reference, note, at in reversed(rows[:n])]}
 
 

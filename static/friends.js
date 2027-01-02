@@ -163,7 +163,7 @@ const FRIENDS = (() => {
     const list = $('#frChat'), low = list.scrollHeight - list.scrollTop - list.clientHeight < 80, mine = chat.messages.at(-1)?.mine; let day = '';
     list.innerHTML = (chat.more && chat.n < 1000 ? '<p style="text-align:center"><button type="button" data-chat="older">Show earlier messages</button></p>' : '') + (chat.messages.map(m => {
       const d = dayName(m.at), line = d === day ? '' : `<p class="frDay">${d}</p>`; day = d;
-      return `${line}<div class="frMsg${m.mine ? ' mine' : ''}"><div><span class="frSr">${m.mine ? 'You' : esc(chat.name)}: </span>${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.verse ? verseRow(m.verse) : ''}<small>${clock(m.at)}</small></div><button type="button" class="frQuiet" data-chat="more" data-id="${m.id}" aria-label="${m.mine ? 'Delete' : 'Report'} this message">${ic('dots')}</button></div>`;
+      return `${line}<div class="frMsg${m.mine ? ' mine' : ''}"><div><span class="frSr">${m.mine ? 'You' : esc(chat.name)}: </span>${m.text ? `<p>${esc(m.text)}</p>` : ''}${versesHtml(m)}<small>${clock(m.at)}</small></div><button type="button" class="frQuiet" data-chat="more" data-id="${m.id}" aria-label="${m.mine ? 'Delete' : 'Report'} this message">${ic('dots')}</button></div>`;
     }).join('') || `<p class="meta" style="text-align:center">No messages yet. Say hello to ${esc(chat.name)}.</p>`);
     if (more && (low || mine || !list.dataset.drawn)) { const end = () => { list.scrollTop = list.scrollHeight; }; end(); document.fonts?.ready.then(end); } list.dataset.drawn = 1;      // a verse gets taller once its own letters have loaded
   }
