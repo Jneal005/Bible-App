@@ -875,7 +875,7 @@ async function drawPrayer() {
   if (off !== 0) return box.hidden = true;          // it goes with today's verse, not an earlier one
   if (prayer?.day !== day) {
     try { const r = await fetch('/api/prayer'); if (!r.ok) throw 0; prayer = { ...await r.json(), day }; } catch (e) { return box.hidden = true; }
-    box.innerHTML = `<h2>Prayer for today</h2><p id="prText">${esc(prayer.text)}</p>
+    box.innerHTML = `<h2>Today’s Prayer</h2><p id="prText">${esc(prayer.text)}</p>
       <div class="row"><button type="button" id="prListen" data-listen>${LISTEN}</button></div><div class="meta" style="margin:16px 0 0">${
       prayer.mode === 'ai' ? `Written by AI from today\u2019s verse, ${esc(prayer.reference)}. A prayer to pray, not words of Scripture.` : 'A prayer to pray, not words of Scripture.'}</div>`;
     labels();
