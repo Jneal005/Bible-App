@@ -148,14 +148,14 @@ const NV = (() => {
      follow along. Without it the recording still plays. */
   const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
   const three = n => String(n).padStart(3, '0');
-  const TAPES = { KJV: { bible: 'King James Version', usual: 'app', readers: [      // LibriVox put several chapters in each file, so its times say where a chapter is: [file, end, title, verse 1, ...]
+  const TAPES = { KJV: { bible: 'King James Version', readers: [      // LibriVox put several chapters in each file, so its times say where a chapter is: [file, end, title, verse 1, ...]
     { id: 'armenta', by: 'Michael Armenta', part: n => `https://archive.org/download/bible_kjv_complete_2001_librivox/bible_${three(n)}_kjv_64kb.mp3` },
   ] }, BSB: { bible: 'Berean Standard Bible', readers: [
     { id: 'souer', by: 'Bob Souer', src: (b, c) => `https://openbible.com/audio/souer/BSB_${three(b + 1).slice(1)}_${CODES[b] === 'TIT' ? 'Tts' : CODES[b].toLowerCase().replace(/[a-z]/, x => x.toUpperCase())}_${three(c)}.mp3` },
     { id: 'hays', by: 'Barry Hays', src: (b, c) => `https://archive.org/download/cover-to-cover-audio-bsb-hays/${CODES[b]}_${three(c)}.mp3` },
   ] } };
   const times = {}, timesOf = id => times[id] ||= fetch(START.replace('start/', `times/${id}.json`)).then(r => r.ok ? r.json() : {}).catch(() => { delete times[id]; return {}; });
-  const readerOf = id => ls('tape-' + id, TAPES[id].usual || TAPES[id].readers[0].id);
+  const readerOf = id => ls('tape-' + id, TAPES[id].readers[0].id);
   // the recordings of a chapter, the chosen reader first (`book` counts from 0), or null if there are none or they would rather have the app's voice
   function tape(id, book, chapter) {
     const pick = TAPES[id] && readerOf(id); if (!pick || pick === 'app' || !CODES[book]) return null;
