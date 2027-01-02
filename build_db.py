@@ -2,6 +2,7 @@
 Step 2: load cross-references (which verses point to which) for the Script Relate tab.
 Step 3: load the Hebrew and Greek word behind each English one, for Words in the reader (files made by build_words.py).
 Step 4: load the Dictionary (file made by build_dictionary.py).
+Step 5: load the Berean Standard Bible, for reading (file made by build_bsb.py).
 
 Run:  python build_db.py
 Makes: data/bible.db
@@ -101,6 +102,7 @@ def build():
     build_xrefs(con)
     build_words(con)
     build_dictionary(con)
+    build_bsb(con)
     con.close()
 
 
@@ -236,6 +238,22 @@ def build_dictionary(con):
     con.execute("CREATE INDEX dictionary_plain ON dictionary (plain)")
     con.commit()
     print(f"Loaded {len(rows)} dictionary entries and {len(forms)} other forms")
+
+
+def build_bsb(con):
+    """Its own table, so search, Ask and everything else that reads `verses` stays on the KJV."""
+    con.executescript("""
+        CREATE TABLE bsb (
+            book_id INTEGER NOT NULL,
+            chapter INTEGER NOT NULL,
+            verse   INTEGER NOT NULL,      -- 0 is a psalm's own title
+            text    TEXT NOT NULL,
+            PRIMARY KEY (book_id, chapter, verse)
+        ) WITHOUT ROWID;""")
+    lines = gzip.decompress((Path(__file__).parent / "bibles" / "bsb.txt.gz").read_bytes()).decode().split("\n")
+    con.executemany("INSERT INTO bsb VALUES (?, ?, ?, ?)", [line.split("\t") for line in lines])
+    con.commit()
+    print(f"Loaded {len(lines)} lines of the Berean Standard Bible")
 
 
 if __name__ == "__main__":

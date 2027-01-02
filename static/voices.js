@@ -115,7 +115,7 @@ const NV = (() => {
         if (e.message === 'skipped') return instead(queue[n].i);
         console.warn('Reading voice:', e);
         if (!own() && v.set === 'human' && e.message !== 'sound') { backup = true; return smaller(queue[n].i); }
-        instead(queue[n].i); note(`${v.name} isn\u2019t available right now, so this is your device\u2019s own voice.`, 6000); return;
+        if (instead(queue[n].i) !== false) note(`${v.name} isn\u2019t available right now, so this is your device\u2019s own voice.`, 6000); return;
       } finally { if (url) URL.revokeObjectURL(url); }
       if (!live()) return;
     }
@@ -203,5 +203,5 @@ const NV = (() => {
   if (syn) syn.onvoiceschanged = fillVoices;
   document.addEventListener('click', e => { if (e.target.closest('[data-voices]')) { e.preventDefault(); settings(false); menu(false); open(); } });
   draw();
-  return { chosen, read, stop, open, deviceVoice, piece, hush, wake() { wake(); if (syn && !chosen()) syn.speak(new SpeechSynthesisUtterance('')); } };
+  return { chosen, read, stop, note, open, deviceVoice, piece, hush, wake() { wake(); if (syn && !chosen()) syn.speak(new SpeechSynthesisUtterance('')); } };
 })();
