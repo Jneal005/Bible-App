@@ -102,7 +102,7 @@ const NV = (() => {
     return out.flatMap(s => s.length > 200 ? s.match(/.{60,}?(?:,(?=\s)|$)|.+$/gs) : [s]).map(s => s.trim()).filter(s => /\w/.test(s));
   }
 
-  function stop() { au.pause(); au.onended = au.onerror = au.ontimeupdate = au.onpause = au.onplaying = null; taping = null; if (worker) worker.postMessage({ drop: true }); waiting = {}; note(''); drawHear(null); }
+  function stop() { au.pause(); au.onended = au.onerror = au.ontimeupdate = au.onpause = au.onplaying = au.onloadedmetadata = null; au.muted = false; taping = null; if (worker) worker.postMessage({ drop: true }); waiting = {}; note(''); drawHear(null); }
 
   // the first sound must start inside the tap itself, or phones refuse the ones that come after a download
   function wake() { au.src = HUSH; au.play().catch(() => {}); }
@@ -148,7 +148,9 @@ const NV = (() => {
      follow along. Without it the recording still plays. */
   const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
   const three = n => String(n).padStart(3, '0');
-  const TAPES = { BSB: { bible: 'Berean Standard Bible', readers: [
+  const TAPES = { KJV: { bible: 'King James Version', readers: [      // LibriVox put several chapters in each file, so its times say where a chapter is: [file, end, title, verse 1, ...]
+    { id: 'armenta', by: 'Michael Armenta', part: n => `https://archive.org/download/bible_kjv_complete_2001_librivox/bible_${three(n)}_kjv_64kb.mp3` },
+  ] }, BSB: { bible: 'Berean Standard Bible', readers: [
     { id: 'souer', by: 'Bob Souer', src: (b, c) => `https://openbible.com/audio/souer/BSB_${three(b + 1).slice(1)}_${CODES[b] === 'TIT' ? 'Tts' : CODES[b].toLowerCase().replace(/[a-z]/, x => x.toUpperCase())}_${three(c)}.mp3` },
     { id: 'hays', by: 'Barry Hays', src: (b, c) => `https://archive.org/download/cover-to-cover-audio-bsb-hays/${CODES[b]}_${three(c)}.mp3` },
   ] } };
@@ -157,26 +159,35 @@ const NV = (() => {
   // the recordings of a chapter, the chosen reader first (`book` counts from 0), or null if there are none or they would rather have the app's voice
   function tape(id, book, chapter) {
     const pick = TAPES[id] && readerOf(id); if (!pick || pick === 'app' || !CODES[book]) return null;
-    return [...TAPES[id].readers].sort((a, b) => (b.id === pick) - (a.id === pick)).map(r => ({ ...r, src: r.src(book, chapter), key: `${CODES[book]} ${chapter}` }));
+    return [...TAPES[id].readers].sort((a, b) => (b.id === pick) - (a.id === pick)).map(r => ({ ...r, src: r.src?.(book, chapter), key: `${CODES[book]} ${chapter}` }));
   }
   let taping = null;                                        // the recording being played, so a new speed reaches it at once
   function playTape([t, ...others], items, { live, mark, end, instead }) {
-    let at = 0, heard = false, starts = null, stuck = 0;
-    const over = i => { clearTimeout(stuck); au.ontimeupdate = null; taping = null; if (live()) { au.pause(); au.onended = au.onerror = null; note(''); i < 0 ? end() : !heard && others.length ? playTape(others, items, { live, mark, end, instead }) : instead(i); } };
+    let at = 0, heard = false, starts = null, stuck = 0, from = 0, to = Infinity, begun = false;      // not begun: only the silence that keeps the tap alive is playing
+    const over = i => { clearTimeout(stuck); au.ontimeupdate = au.onloadedmetadata = null; au.muted = false; taping = null; if (live()) { au.pause(); au.onended = au.onerror = null; note(''); i < 0 ? end() : !heard && others.length ? playTape(others, items, { live, mark, end, instead }) : instead(i); } };
     const wait = ms => { clearTimeout(stuck); stuck = setTimeout(() => over(at), ms); };      // the internet is too slow or the Archive is down: the app's voice goes on from here
-    timesOf(t.id).then(all => { starts = all[t.key] || null; });
-    taping = t; au.onended = () => over(-1); au.onerror = () => over(at);
+    taping = t; au.onended = () => begun && over(-1); au.onerror = () => begun && over(at);
     au.ontimeupdate = () => {
-      if (!live()) return over(-1);
-      if (au.currentTime > 0) { heard = true; wait(20000); }
+      if (!live()) return over(-1); if (!begun) return;
+      if (au.currentTime < from - 1) return;                   // still on its way to the chapter
+      au.muted = false; if (au.currentTime >= to) return over(-1);
+      if (au.currentTime > from) { heard = true; wait(20000); }
       if (!starts) return; let i = 0; while (i < starts.length && au.currentTime >= starts[i]) i++;
       if (i !== at && items[i]) mark(items[at = i]);
     };
     au.onpause = () => clearTimeout(stuck);                  // paused from the phone's lock screen, not stuck
-    au.onplaying = () => { if (taping === t) { wait(20000); note(`Read by ${t.by}`, 4000); } };
-    au.src = t.src; au.playbackRate = +ls('rate', 1); wait(8000);
-    setTimeout(() => live() && taping === t && !au.currentTime && note(`Getting ${t.by}\u2019s recording\u2026`), 900);
-    au.play().catch(e => { if (e.name !== 'NotAllowedError' || !live()) return; clearTimeout(stuck); stopSpeech(); note('Tap Listen again to hear it.', 6000); });
+    au.onplaying = () => { if (taping === t && begun) { wait(20000); note(`Read by ${t.by}`, 4000); } };
+    const begin = () => { begun = true; au.src = t.src; au.playbackRate = +ls('rate', 1); if (from) { au.muted = true; au.onloadedmetadata = () => { if (Math.abs(au.currentTime - from) > 1) au.currentTime = from; }; }
+      au.play().catch(e => { if (e.name !== 'NotAllowedError' || !live()) return; clearTimeout(stuck); stopSpeech(); note('Tap Listen again to hear it.', 6000); }); };
+    wait(8000); if (t.part) wake();
+    timesOf(t.id).then(all => {
+      const mine = all[t.key]; if (!live() || taping !== t) return;
+      if (!t.part) { starts = mine || null; return; }
+      if (!mine) return over(0);
+      let file; [file, to, from, ...starts] = mine; t = taping = { ...t, src: t.part(file) + `#t=${from}` }; begin();
+    });
+    if (!t.part) begin();
+    setTimeout(() => live() && taping === t && !heard && note(`Getting ${t.by}\u2019s recording\u2026`), 900);
   }
   $('#rate').addEventListener('change', e => { if (taping) au.playbackRate = +e.target.value; });
 
@@ -233,7 +244,7 @@ const NV = (() => {
         ${syn ? '<h3>On this device</h3>' + row('device', 'Your device\u2019s voice', 'Choose from the ones already on it', '<select id="voice" aria-label="Voice on this device"></select>') : ''}
         ${able ? '' : '<p>More voices are available in newer browsers.</p>'}
         <button type="button" class="primary" data-vc="close">Done</button>
-        ${able ? '<p class="vcBy">Recordings: in the public domain, published by the <a href="https://bereanbible.com/audio/" target="_blank" rel="noopener">Berean Bible</a>. Every voice below them is a computer voice, not a person. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
+        ${able ? '<p class="vcBy">Recordings: in the public domain, published by the <a href="https://bereanbible.com/audio/" target="_blank" rel="noopener">Berean Bible</a> and <a href="https://librivox.org" target="_blank" rel="noopener">LibriVox</a>. Every voice below them is a computer voice, not a person. More human: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE" target="_blank" rel="noopener">Supertonic by Supertone (OpenRAIL-M licence and its use limits)</a>. Smaller: made from recordings in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK Corpus</a> (University of Edinburgh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with <a href="https://github.com/Jneal005/Bible-App/tree/main/voices" target="_blank" rel="noopener">Piper and other free software</a>.</p>' : ''}`;
       document.body.append(box); fillVoices(); drawHear(null);
       box.addEventListener('click', e => {
         const b = e.target.closest('[data-hear]'); if (b) return hear(b.dataset.hear);

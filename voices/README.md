@@ -27,3 +27,8 @@ The sound itself is not kept here: it streams from its publisher. `souer.json` h
 chapter begins in Bob Souer's reading of the Berean Standard Bible (https://openbible.com/audio/souer/, dedicated to the public
 domain under CC0 1.0, https://bereanbible.com/audio/). The times were worked out by lining the recording up with a computer
 voice reading the same text. Barry Hays's reading (https://openbible.com/audio/hays/, also CC0) is the other choice.
+
+`armenta.json` is for Michael Armenta's reading of the KJV for LibriVox (public domain,
+https://archive.org/details/bible_kjv_complete_2001_librivox). Its 127 files hold several chapters each, so an entry is
+`[file, end, title, verse 1, ...]`. Ten chapters are missing or incomplete in the recording and have no entry (Exodus 22, Leviticus 4,
+1 Samuel 25, 2 Samuel 19, 2 Chronicles 4 and 8, Nehemiah 7, Job 14, Ezekiel 40 and 42): the app's own voice reads those.
