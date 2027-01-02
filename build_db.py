@@ -2,7 +2,7 @@
 Step 2: load cross-references (which verses point to which) for the Script Relate tab.
 Step 3: load the Hebrew and Greek word behind each English one, for Words in the reader (files made by build_words.py).
 Step 4: load the Dictionary (file made by build_dictionary.py).
-Step 5: load the Berean Standard Bible, for reading (file made by build_bsb.py).
+Step 5: load the other public-domain Bibles, for reading and Ask (files made by build_bibles.py).
 
 Run:  python build_db.py
 Makes: data/bible.db
@@ -18,6 +18,7 @@ from pathlib import Path
 DATA = Path(__file__).parent / "data"
 SOURCE = DATA / "en_kjv.json"
 DB_PATH = DATA / "bible.db"
+BIBLES = ("bsb", "bbe", "web")
 SOURCE_URL = "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json"
 
 # Cross-references from OpenBible.info (CC-BY). Each line: a verse, a verse or range it relates to, and votes
@@ -102,7 +103,7 @@ def build():
     build_xrefs(con)
     build_words(con)
     build_dictionary(con)
-    build_bsb(con)
+    build_bibles(con)
     con.close()
 
 
@@ -240,20 +241,25 @@ def build_dictionary(con):
     print(f"Loaded {len(rows)} dictionary entries and {len(forms)} other forms")
 
 
-def build_bsb(con):
-    """Its own table, so search, Ask and everything else that reads `verses` stays on the KJV."""
-    con.executescript("""
-        CREATE TABLE bsb (
-            book_id INTEGER NOT NULL,
-            chapter INTEGER NOT NULL,
-            verse   INTEGER NOT NULL,      -- 0 is a psalm's own title
-            text    TEXT NOT NULL,
-            PRIMARY KEY (book_id, chapter, verse)
-        ) WITHOUT ROWID;""")
-    lines = gzip.decompress((Path(__file__).parent / "bibles" / "bsb.txt.gz").read_bytes()).decode().split("\n")
-    con.executemany("INSERT INTO bsb VALUES (?, ?, ?, ?)", [line.split("\t") for line in lines])
-    con.commit()
-    print(f"Loaded {len(lines)} lines of the Berean Standard Bible")
+def build_bibles(con):
+    """Each in a table of its own, so search and everything else that reads `verses` stays on the KJV. Ask looks words up in
+    the one that was picked, through an index like the KJV's. Verse 0 is a psalm's own title, which is not in the index."""
+    for name in BIBLES:
+        con.executescript(f"""
+            CREATE TABLE {name} (
+                id      INTEGER PRIMARY KEY,
+                book_id INTEGER NOT NULL,
+                chapter INTEGER NOT NULL,
+                verse   INTEGER NOT NULL,
+                text    TEXT NOT NULL,
+                UNIQUE (book_id, chapter, verse)
+            );
+            CREATE VIRTUAL TABLE {name}_fts USING fts5(text, content='{name}', content_rowid='id', tokenize='unicode61 remove_diacritics 2');""")
+        lines = gzip.decompress((Path(__file__).parent / "bibles" / f"{name}.txt.gz").read_bytes()).decode().split("\n")
+        con.executemany(f"INSERT INTO {name} (book_id, chapter, verse, text) VALUES (?, ?, ?, ?)", [line.split("\t") for line in lines])
+        con.execute(f"INSERT INTO {name}_fts (rowid, text) SELECT id, text FROM {name} WHERE verse > 0")
+        con.commit()
+        print(f"Loaded {len(lines)} lines of {name.upper()}")
 
 
 if __name__ == "__main__":

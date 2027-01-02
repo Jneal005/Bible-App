@@ -1,6 +1,7 @@
 """Other translations for the reader.
 
-  BSB   in the app's own database, like the KJV. Public domain, so it is always on and can be read aloud.
+  BSB, BBE, WEB   in the app's own database, like the KJV. Public domain, so they are always on, can be read aloud, and
+                  can be what Ask answers from (`ask`).
 
 The others are copyrighted, so their text is never part of this app: it is fetched from the publisher's official
 service, shown with the notice they require, and never used for anything but reading.
@@ -39,9 +40,19 @@ FRESH, KEEP = 14 * 86400, 29 * 86400               # refetch after 14 days; neve
 
 INFO = {
     "BSB": {
-        "id": "BSB", "name": "Berean Standard Bible", "env": None, "listen": True,
+        "id": "BSB", "name": "Berean Standard Bible", "env": None, "listen": True, "ask": True,
         "notice": "The Berean Standard Bible is in the public domain.",
         "links": [["berean.bible", "https://berean.bible"]],
+    },
+    "BBE": {
+        "id": "BBE", "name": "Bible in Basic English", "env": None, "listen": True, "ask": True,
+        "notice": "The Bible in Basic English uses a small set of simple words. It is in the public domain in the United States.",
+        "links": [["ebible.org", "https://ebible.org/engBBE/copyright.htm"]],
+    },
+    "WEB": {
+        "id": "WEB", "name": "World English Bible", "env": None, "listen": True, "ask": True,
+        "notice": "The World English Bible is in the public domain. Its name is a trademark of eBible.org.",
+        "links": [["worldenglish.bible", "https://worldenglish.bible"]],
     },
     "ESV": {
         "id": "ESV", "name": "English Standard Version", "env": "ESV_API_KEY",
@@ -183,10 +194,10 @@ def fetch(url: str, headers: dict, params: dict) -> dict:
         raise Unavailable from e
 
 
-def bsb(con, book, chapter: int, part: int = 1) -> dict:
+def ours(con, version: str, book, chapter: int) -> dict:
     try:
-        rows = con.execute("SELECT verse, text FROM bsb WHERE book_id = ? AND chapter = ? ORDER BY verse", (book["id"], chapter)).fetchall()
-    except sqlite3.OperationalError as e:          # a database built before the BSB was added: run build_db.py again
+        rows = con.execute(f"SELECT verse, text FROM {version.lower()} WHERE book_id = ? AND chapter = ? ORDER BY verse", (book["id"], chapter)).fetchall()
+    except sqlite3.OperationalError as e:          # a database built before this one was added: run build_db.py again
         warn(e)
         raise Unavailable from e
     return {"intro": "".join(r["text"] for r in rows if not r["verse"]),
@@ -269,8 +280,10 @@ def chapter(con, version: str, book_name: str, number: int, part: int = 1) -> di
         return None
     if INFO[version].get("via"):
         out = api_bible(version, book, number)
+    elif version == "ESV":
+        out = esv(con, book, number, part)
     else:
-        out = (bsb if version == "BSB" else esv)(con, book, number, part)
+        out = ours(con, version, book, number)
     if not out["verses"]:
         raise Unavailable
     return {"version": version, "book": book["name"], "chapter": number, **out}

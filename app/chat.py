@@ -20,7 +20,7 @@ STOPWORDS = set(
     into over under up down out has have had get got let make made""".split()
 )
 
-SYSTEM_PROMPT = """You are a Bible study assistant. You answer ONLY from the King James Version passages \
+SYSTEM_PROMPT = """You are a Bible study assistant. You answer ONLY from the {name} passages \
 supplied in the user's message.
 
 Rules:
@@ -30,6 +30,10 @@ Rules:
 - The passages are listed most relevant first. Build your answer around the first ones, and skip any passage that does not clearly address the question.
 - If the passages do not address the question, say so plainly and suggest a different search.
 - Be clear and gentle. Describe what the text says; do not push a denominational position."""
+
+# The Bibles Ask can answer from: the name, and the tables in bible.db. Only ones in the public domain belong here.
+VERSIONS = {"KJV": ("King James Version", "verses"), "BSB": ("Berean Standard Bible", "bsb"),
+            "BBE": ("Bible in Basic English", "bbe"), "WEB": ("World English Bible", "web")}
 
 BOOKS = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation']
 ALIASES = {"Psalm": "Psalms", "Song of Songs": "Song of Solomon"}
@@ -60,12 +64,13 @@ def keywords_from_question(question: str) -> list[str]:
     return out
 
 
-def expand_keywords(llm, question: str) -> list[str]:
-    """Optional: ask the AI for KJV-style search words (forgive -> forgave, mercy, pardon)."""
+def expand_keywords(llm, question: str, version: str = "KJV") -> list[str]:
+    """Optional: ask the AI for search words in that Bible's style (forgive -> forgave, mercy, pardon)."""
+    style = {"KJV": "King James English", "BBE": "very simple modern English"}.get(version, "plain modern English")
     try:
         text = llm.complete(
-            "Return ONLY a JSON array of up to 8 single lowercase words, in King James English, "
-                   "best for searching the KJV for the user's question. Include synonyms.",
+            f"Return ONLY a JSON array of up to 8 single lowercase words, in {style}, "
+            f"best for searching the {VERSIONS[version][0]} for the user's question. Include synonyms.",
             [{"role": "user", "content": question}], max_tokens=200)
         words = json.loads(text[text.index("["): text.rindex("]") + 1])
         return [w.lower() for w in words if isinstance(w, str) and w.isalpha()]
@@ -74,7 +79,20 @@ def expand_keywords(llm, question: str) -> list[str]:
         return []
 
 
-def retrieve(con, keywords: list[str], limit: int = 12) -> list[dict]:
+def in_version(con, verses: list[dict], version: str) -> list[dict]:
+    """The same verses in the words of another Bible. Ones it doesn't have are left out."""
+    if version == "KJV":
+        return verses
+    out = []
+    for v in verses:
+        row = con.execute(f"""SELECT t.text FROM {VERSIONS[version][1]} t JOIN books b ON b.id = t.book_id
+                              WHERE b.name = ? AND t.chapter = ? AND t.verse = ?""", (v["book"], v["chapter"], v["verse"])).fetchone()
+        if row:
+            out.append({**v, "text": row["text"]})
+    return out
+
+
+def retrieve(con, keywords: list[str], limit: int = 12, version: str = "KJV") -> list[dict]:
     """Rank verses by how well they match ANY keyword (rare words count for more: BM25)."""
     terms = []
     for k in keywords:
@@ -82,13 +100,14 @@ def retrieve(con, keywords: list[str], limit: int = 12) -> list[dict]:
         terms.append(f'"{stem}"*' if len(stem) >= 3 else f'"{stem}"')
     if not terms:
         return []
+    table = VERSIONS[version][1]
     rows = con.execute(
-        """SELECT b.name, v.chapter, v.verse, v.text
-           FROM verses_fts
-           JOIN verses v ON v.id = verses_fts.rowid
+        f"""SELECT b.name, v.chapter, v.verse, v.text
+           FROM {table}_fts
+           JOIN {table} v ON v.id = {table}_fts.rowid
            JOIN books  b ON b.id = v.book_id
-           WHERE verses_fts MATCH ?
-           ORDER BY bm25(verses_fts)
+           WHERE {table}_fts MATCH ?
+           ORDER BY bm25({table}_fts)
            LIMIT ?""",
         (" OR ".join(terms), limit),
     ).fetchall()
@@ -165,14 +184,15 @@ def curated(con, question: str, keywords: list[str]) -> list[dict]:
     return out
 
 
-def gather(con, question: str, keywords: list[str], limit: int = 14, extra=()) -> list[dict]:
+def gather(con, question: str, keywords: list[str], limit: int = 14, extra=(), version: str = "KJV") -> list[dict]:
     """Curated verses first. When we have them, send only those, because extra loosely related
     verses make the AI pad its answer with noise. With nothing curated, fall back to plain word matching."""
-    out = curated(con, question, keywords)[:limit]
-    if not out:                                   # the person's own words come first; AI-suggested words only fill in
-        out = retrieve(con, keywords, 8)
+    picks = curated(con, question, keywords)[:limit]
+    out = in_version(con, picks, version)
+    if not picks:                                  # the person's own words come first; AI-suggested words only fill in
+        out = retrieve(con, keywords, 8, version)
         seen = {v["reference"] for v in out}
-        for v in (retrieve(con, list(extra), 10) if extra else []):
+        for v in (retrieve(con, list(extra), 10, version) if extra else []):
             if len(out) >= 10:
                 break
             if v["reference"] not in seen:
@@ -219,15 +239,18 @@ def tidy_answer(text: str) -> str:
     return re.sub(r"[ \t]+([.,;:])", r"\1", text)
 
 
-def answer_question(con, llm, question: str, history: list[dict]) -> dict:
+def answer_question(con, llm, question: str, history: list[dict], version: str = "KJV") -> dict:
     keywords = keywords_from_question(question)
     extra: list[str] = []
     if llm is not None and not curated(con, question, keywords):    # nothing curated: ask the AI for extra search words
-        extra = [w for w in expand_keywords(llm, question) if w not in keywords]
-    verses = gather(con, question, keywords, extra=extra)
+        extra = [w for w in expand_keywords(llm, question, version) if w not in keywords]
+    verses = gather(con, question, keywords, extra=extra, version=version)
     keywords = list(dict.fromkeys(keywords + extra))
 
-    base = {"keywords": keywords, "verses": verses, "cited": [], "unverified": [], "quotes": {}}
+    base = {"keywords": keywords, "verses": verses, "cited": [], "unverified": [], "quotes": {}, "version": version}
+    if not verses and curated(con, question, keywords):            # a few verses are only in some Bibles (Acts 8:37)
+        return {**base, "mode": "no_results",
+                "answer": f"The {VERSIONS[version][0]} doesn't have that verse in its text. Try the King James Version."}
     if not verses:
         return {**base, "mode": "no_results",
                 "answer": "I couldn't find passages matching that. Try different words, or use the Search tab."}
@@ -241,7 +264,7 @@ def answer_question(con, llm, question: str, history: list[dict]) -> dict:
     messages = [{"role": t["role"], "content": t["content"]} for t in history[-6:]]
     messages.append({"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {question}"})
     try:
-        answer = llm.complete(SYSTEM_PROMPT, messages, max_tokens=700).strip()
+        answer = llm.complete(SYSTEM_PROMPT.replace("{name}", VERSIONS[version][0]), messages, max_tokens=700).strip()
     except Exception as e:
         log_failure(e)
         return {**base, "mode": "retrieval_only",

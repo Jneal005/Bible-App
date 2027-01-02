@@ -250,7 +250,7 @@ const STUDY = (() => {
   $('#reader').addEventListener('click', e => {
     const mark = e.target.closest('.stMark'), t = e.target.closest('[data-tool]'); if (!mark && !t) return;
     e.stopImmediatePropagation();                        // not a tap on the verse
-    const n = mark ? +mark.closest('p').dataset.v : +$('.reader p.picked').dataset.v, v = { ref: hlRef(current.book, current.chapter, n), text: current.verses.find(x => x.verse === n)?.text || '', link: readUrl(current.book, current.chapter, n) };
+    const n = mark ? +mark.closest('p').dataset.v : +$('.reader p.picked').dataset.v, v = { ref: hlRef(current.book, current.chapter, n), text: wordsOf(n), link: readUrl(current.book, current.chapter, n) };
     closeHlBar();
     if (mark || t.dataset.tool === 'note') noteBox(v);
     else ({ words: wordBox, memorize: x => memorize(x.ref, x.text, x.link), share })[t.dataset.tool](v);
