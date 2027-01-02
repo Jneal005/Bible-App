@@ -770,6 +770,8 @@ def test_kjv_recording_times_match_its_chapters():
 
     codes = translations.USFM
     times = json.loads((ROOT / "voices" / "v1" / "times" / "armenta.json").read_text())
+    heads = times.pop("heads")
+    assert len(heads) == 127 and all(h > 0 for h in heads)
     rows = {f"{codes[b - 1]} {c}": n for b, c, n in connect().execute("SELECT book_id, chapter, count(*) FROM verses GROUP BY 1, 2")}
     assert len(times) > 1170
     for k, (file, end, *starts) in times.items():
